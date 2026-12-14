@@ -1,16 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { Download, Printer } from 'lucide-react';
 import { ChannelComparisonGrid } from '../components/ChannelComparisonGrid';
 import { ChannelFeeDrawer } from '../components/ChannelFeeDrawer';
 import { ControlPanel } from '../components/ControlPanel';
 import { GuardrailBanner } from '../components/GuardrailBanner';
 import { OptimalPriceChart } from '../components/OptimalPriceChart';
 import { PresetSelector } from '../components/PresetSelector';
-import { simulateBuyers } from '../lib/core/buyer-simulator';
-import { evaluateAllChannels } from '../lib/core/channel-fees';
-import { evaluateGuardrail } from '../lib/core/guardrail';
 import type {
+  BuyerSimulationResult,
+  ChannelEvaluation,
   ChannelId,
   ChannelRule,
+  GuardrailSummary,
   SkuInput,
   SkuPreset,
 } from '../lib/core/types';
@@ -21,6 +22,9 @@ interface MarginStudioPageProps {
   sku: SkuInput;
   referencePriceRp: number;
   channelRules: ChannelRule[];
+  evaluations: ChannelEvaluation[];
+  guardrail: GuardrailSummary;
+  simulation: BuyerSimulationResult;
   selectedSimChannelId: ChannelId;
   onSelectPreset: (preset: SkuPreset) => void;
   onUpdateSku: (patch: Partial<SkuInput>) => void;
@@ -31,6 +35,8 @@ interface MarginStudioPageProps {
     patch: { ratePct?: number; amountRp?: number; capPerItemRp?: number | null }
   ) => void;
   onResetDefaultFees: () => void;
+  onExportCsv: () => void;
+  onPrintReport: () => void;
 }
 
 export function MarginStudioPage({
@@ -38,42 +44,24 @@ export function MarginStudioPage({
   sku,
   referencePriceRp,
   channelRules,
+  evaluations,
+  guardrail,
+  simulation,
   selectedSimChannelId,
   onSelectPreset,
   onUpdateSku,
   onSelectSimChannel,
   onUpdateFee,
   onResetDefaultFees,
+  onExportCsv,
+  onPrintReport,
 }: MarginStudioPageProps) {
   const [showCustomCosts, setShowCustomCosts] = useState(false);
   const [feeDrawerOpen, setFeeDrawerOpen] = useState(false);
 
-  const evaluations = useMemo(
-    () => evaluateAllChannels(sku, channelRules),
-    [sku, channelRules]
-  );
-
-  const guardrail = useMemo(
-    () => evaluateGuardrail(evaluations, sku),
-    [evaluations, sku]
-  );
-
-  const activeSimChannelRule = useMemo(() => {
-    const activeIds = new Set(evaluations.map((e) => e.channelId));
-    const chosenId = activeIds.has(selectedSimChannelId)
-      ? selectedSimChannelId
-      : evaluations[0]?.channelId ?? 'tokopedia';
-    return channelRules.find((r) => r.id === chosenId) ?? channelRules[0];
-  }, [channelRules, evaluations, selectedSimChannelId]);
-
-  const simulation = useMemo(
-    () => simulateBuyers(sku, activeSimChannelRule, referencePriceRp),
-    [sku, activeSimChannelRule, referencePriceRp]
-  );
-
   return (
     <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink">
             Studio Margin Kanal
@@ -83,9 +71,26 @@ export function MarginStudioPage({
             sebelum memasang harga atau ikut promo.
           </p>
         </div>
-        <p className="text-xs text-ink-muted">
-          Produk aktif: <strong className="text-ink">{sku.name}</strong>
-        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onExportCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onPrintReport}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
+          >
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            <span>Cetak Laporan</span>
+          </button>
+        </div>
       </div>
 
       <PresetSelector
@@ -120,7 +125,7 @@ export function MarginStudioPage({
         <div className="space-y-5 lg:col-span-8">
           <ChannelComparisonGrid
             evaluations={evaluations}
-            selectedChannelId={activeSimChannelRule.id}
+            selectedChannelId={selectedSimChannelId}
             onSelectChannel={onSelectSimChannel}
             onApplyChannelSafePrice={(safePrice) =>
               onUpdateSku({ hargaJual: safePrice })
@@ -129,7 +134,7 @@ export function MarginStudioPage({
 
           <OptimalPriceChart
             evaluations={evaluations}
-            selectedChannelId={activeSimChannelRule.id}
+            selectedChannelId={selectedSimChannelId}
             simulation={simulation}
             onSelectChannel={onSelectSimChannel}
             onApplyOptimalPrice={(optimalPrice) =>

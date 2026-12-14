@@ -1,0 +1,422 @@
+import type { CSSProperties } from 'react';
+import { Download, Printer, Sparkles, TrendingUp, Users } from 'lucide-react';
+import { BuyerSwarmCanvas } from '../components/BuyerSwarmCanvas';
+import { formatRupiah } from '../lib/core/channel-fees';
+import type {
+  BuyerSimulationResult,
+  ChannelEvaluation,
+  ChannelId,
+  SkuInput,
+  SkuPreset,
+} from '../lib/core/types';
+import { SKU_PRESETS } from '../lib/storage/demo-store';
+
+interface BuyerSimPageProps {
+  activePresetId: string;
+  sku: SkuInput;
+  referencePriceRp: number;
+  evaluations: ChannelEvaluation[];
+  selectedChannelId: ChannelId;
+  simulation: BuyerSimulationResult;
+  onSelectPreset: (preset: SkuPreset) => void;
+  onUpdateSku: (patch: Partial<SkuInput>) => void;
+  onSelectChannel: (channelId: ChannelId) => void;
+  onExportCsv: () => void;
+  onPrintReport: () => void;
+}
+
+function sliderProgressStyle(
+  value: number,
+  min: number,
+  max: number
+): CSSProperties {
+  const clamped = Math.min(max, Math.max(min, value));
+  const pct = max > min ? ((clamped - min) / (max - min)) * 100 : 0;
+  return { '--slider-progress': `${pct.toFixed(1)}%` } as CSSProperties;
+}
+
+const COHORT_NOTES: Record<string, string> = {
+  mahasiswa: '35% populasi · Daya beli 0,85×–1,02× harga acuan, peka promo.',
+  pemburu_promo:
+    '30% populasi · Konversi melonjak saat diskon promo ≥ 10%.',
+  pelanggan_loyal:
+    '20% populasi · Toleransi hingga 1,22× harga acuan, percaya kanal langsung.',
+  pembeli_hadiah:
+    '15% populasi · Toleransi hingga 1,35× harga acuan, sensitivitas promo rendah.',
+};
+
+export function BuyerSimPage({
+  activePresetId,
+  sku,
+  referencePriceRp,
+  evaluations,
+  selectedChannelId,
+  simulation,
+  onSelectPreset,
+  onUpdateSku,
+  onSelectChannel,
+  onExportCsv,
+  onPrintReport,
+}: BuyerSimPageProps) {
+  const priceStep = referencePriceRp <= 40000 ? 500 : 1000;
+  const minPrice = Math.max(
+    5000,
+    Math.round((referencePriceRp * 0.5) / priceStep) * priceStep
+  );
+  const maxPrice = Math.max(
+    minPrice + 50000,
+    Math.round((Math.max(referencePriceRp, sku.hargaJual) * 1.8) / priceStep) *
+      priceStep
+  );
+
+  const { riskBand, optimalPricePoint } = simulation;
+
+  return (
+    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      {/* Header + Export Actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+            Simulasi Stress-Test 300 Pembeli
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+            Uji elastisitas harga pada 4 segmen pembeli Indonesia sebelum
+            mempublikasikan harga atau promo kampanye.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onExportCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>Export CSV Strategi</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onPrintReport}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
+          >
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            <span>Cetak Laporan Margin</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Quick Preset + Price/Promo Stress Controls */}
+      <section
+        aria-label="Kontrol cepat simulasi pembeli"
+        className="rounded-lg border border-line bg-surface p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {SKU_PRESETS.map((preset) => {
+              const selected = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onSelectPreset(preset)}
+                  className={`min-h-10 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    selected
+                      ? 'border-accent bg-accent-tint text-accent'
+                      : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-subtle'
+                  }`}
+                >
+                  {preset.label} ({formatRupiah(preset.sku.hargaJual)})
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-xs text-ink-muted">
+            Produk: <strong className="text-ink">{sku.name}</strong> ·{' '}
+            <span className="font-mono-num">
+              {sku.bundleQty}× pcs
+              {sku.sapaUmkmVerified ? ' · SAPA -50%' : ''}
+            </span>
+          </p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line pt-4 md:grid-cols-2">
+          <div>
+            <div className="flex items-baseline justify-between">
+              <label
+                htmlFor="sim-slider-price"
+                className="text-xs font-semibold text-ink"
+              >
+                Harga Jual / Unit
+              </label>
+              <span className="font-mono-num text-sm font-bold text-accent">
+                {formatRupiah(sku.hargaJual)}
+              </span>
+            </div>
+            <input
+              id="sim-slider-price"
+              type="range"
+              min={minPrice}
+              max={maxPrice}
+              step={priceStep}
+              value={sku.hargaJual}
+              aria-valuetext={formatRupiah(sku.hargaJual)}
+              style={sliderProgressStyle(sku.hargaJual, minPrice, maxPrice)}
+              onChange={(e) =>
+                onUpdateSku({ hargaJual: Number(e.target.value) })
+              }
+              className="studio-slider"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-baseline justify-between">
+              <label
+                htmlFor="sim-slider-promo"
+                className="text-xs font-semibold text-ink"
+              >
+                Diskon Promo / Voucher
+              </label>
+              <span className="font-mono-num text-sm font-bold text-ink">
+                {sku.diskonPromoPct}%
+              </span>
+            </div>
+            <input
+              id="sim-slider-promo"
+              type="range"
+              min={0}
+              max={50}
+              step={1}
+              value={sku.diskonPromoPct}
+              aria-valuetext={`${sku.diskonPromoPct} persen`}
+              style={sliderProgressStyle(sku.diskonPromoPct, 0, 50)}
+              onChange={(e) =>
+                onUpdateSku({ diskonPromoPct: Number(e.target.value) })
+              }
+              className="studio-slider"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Main 60-fps HTML5 Canvas */}
+      <BuyerSwarmCanvas
+        simulation={simulation}
+        evaluations={evaluations}
+        selectedChannelId={selectedChannelId}
+        onSelectChannel={onSelectChannel}
+      />
+
+      {/* 25-Trial Monte Carlo Risk Band + Optimal Price Card */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <section
+          aria-label="Rentang risiko Monte Carlo 25 percobaan"
+          className="rounded-lg border border-line bg-surface p-4 sm:p-5 lg:col-span-7"
+        >
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-accent" aria-hidden="true" />
+            <h2 className="text-base font-bold text-ink">
+              Rentang Risiko Laba ({riskBand.trials} Percobaan Monte Carlo)
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-ink-muted">
+            Simulasi fluktuasi trafik harian (±20%) pada harga{' '}
+            <span className="font-mono-num font-semibold text-ink">
+              {formatRupiah(sku.hargaJual)}
+            </span>{' '}
+            di {simulation.channelName}.
+          </p>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-md border border-line bg-subtle p-3">
+              <span className="block text-xs font-semibold text-ink-muted">
+                P10 · Hari Sepi
+              </span>
+              <span
+                className={`font-mono-num mt-1 block text-lg font-bold ${
+                  riskBand.p10NetProfitRp <= 0 ? 'text-danger-fg' : 'text-ink'
+                }`}
+              >
+                {formatRupiah(riskBand.p10NetProfitRp)}
+              </span>
+              <span className="font-mono-num mt-0.5 block text-[11px] text-ink-muted">
+                ~{riskBand.p10ConvertedBuyers} pembeli beli
+              </span>
+            </div>
+
+            <div className="rounded-md border border-accent bg-accent-tint p-3">
+              <span className="block text-xs font-semibold text-accent">
+                P50 · Hari Normal
+              </span>
+              <span
+                className={`font-mono-num mt-1 block text-lg font-bold ${
+                  riskBand.p50NetProfitRp <= 0
+                    ? 'text-danger-fg'
+                    : 'text-accent'
+                }`}
+              >
+                {formatRupiah(riskBand.p50NetProfitRp)}
+              </span>
+              <span className="font-mono-num mt-0.5 block text-[11px] text-ink-muted">
+                ~{riskBand.p50ConvertedBuyers} pembeli beli
+              </span>
+            </div>
+
+            <div className="rounded-md border border-line bg-subtle p-3">
+              <span className="block text-xs font-semibold text-ink-muted">
+                P90 · Hari Ramai
+              </span>
+              <span
+                className={`font-mono-num mt-1 block text-lg font-bold ${
+                  riskBand.p90NetProfitRp <= 0 ? 'text-danger-fg' : 'text-ink'
+                }`}
+              >
+                {formatRupiah(riskBand.p90NetProfitRp)}
+              </span>
+              <span className="font-mono-num mt-0.5 block text-[11px] text-ink-muted">
+                ~{riskBand.p90ConvertedBuyers} pembeli beli
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section
+          aria-label="Rekomendasi harga optimal"
+          className="flex flex-col justify-between rounded-lg border border-line bg-surface p-4 sm:p-5 lg:col-span-5"
+        >
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+              <h2 className="text-base font-bold text-ink">
+                Rekomendasi Harga Optimal
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-ink-muted">
+              Titik harga yang memaksimalkan total laba bersih (bukan omzet
+              kotor) di <strong>{simulation.channelName}</strong>.
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-md bg-subtle p-3">
+              <div>
+                <span className="block text-xs text-ink-muted">
+                  Harga Optimal
+                </span>
+                <span className="font-mono-num mt-0.5 block text-xl font-extrabold text-accent">
+                  {formatRupiah(optimalPricePoint.hargaJual)}
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="block text-xs text-ink-muted">
+                  Total Laba Bersih
+                </span>
+                <span className="font-mono-num mt-0.5 block text-xl font-extrabold text-ink">
+                  {formatRupiah(optimalPricePoint.totalNetProfitRp)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <span className="font-mono-num text-xs text-ink-muted">
+              {optimalPricePoint.convertedBuyers}/300 beli (
+              {optimalPricePoint.conversionPct}%)
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateSku({ hargaJual: optimalPricePoint.hargaJual })
+              }
+              className="min-h-11 rounded-md border border-accent bg-surface px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-tint"
+            >
+              Terapkan {formatRupiah(optimalPricePoint.hargaJual)}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* 4 Indonesian Cohort Breakdown */}
+      <section
+        aria-label="Rincian 4 segmen pembeli Indonesia"
+        className="rounded-lg border border-line bg-surface p-4 sm:p-5"
+      >
+        <div className="flex items-center gap-2">
+          <Users className="h-4 w-4 text-accent" aria-hidden="true" />
+          <h2 className="text-base font-bold text-ink">
+            Rincian 4 Segmen Pembeli Indonesia (300 Persona)
+          </h2>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          {simulation.cohorts.map((cohort) => {
+            const beliPct = (cohort.beli / cohort.total) * 100;
+            const tungguPct = (cohort.tungguPromo / cohort.total) * 100;
+            const batalPct = (cohort.batalMahal / cohort.total) * 100;
+
+            return (
+              <div
+                key={cohort.cohort}
+                className="rounded-md border border-line bg-ground p-3.5"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-bold text-ink">{cohort.label}</h3>
+                  <span className="font-mono-num text-xs font-bold text-accent">
+                    {cohort.conversionPct}% beli
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  {COHORT_NOTES[cohort.cohort]}
+                </p>
+
+                {/* Stacked bar */}
+                <div
+                  className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-subtle"
+                  aria-hidden="true"
+                >
+                  <div
+                    className="bg-accent"
+                    style={{ width: `${beliPct}%` }}
+                  />
+                  <div
+                    className="bg-[#D97706]"
+                    style={{ width: `${tungguPct}%` }}
+                  />
+                  <div
+                    className="bg-[#DC2626]"
+                    style={{ width: `${batalPct}%` }}
+                  />
+                </div>
+
+                <dl className="font-mono-num mt-2.5 grid grid-cols-3 gap-2 text-xs">
+                  <div className="text-safe-fg">
+                    <dt className="text-[11px] opacity-80">Beli</dt>
+                    <dd className="font-bold">
+                      {cohort.beli}/{cohort.total}
+                    </dd>
+                  </div>
+                  <div className="text-warn-fg">
+                    <dt className="text-[11px] opacity-80">Tunggu</dt>
+                    <dd className="font-bold">{cohort.tungguPromo}</dd>
+                  </div>
+                  <div className="text-danger-fg">
+                    <dt className="text-[11px] opacity-80">Batal</dt>
+                    <dd className="font-bold">{cohort.batalMahal}</dd>
+                  </div>
+                </dl>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <footer className="rounded-lg border border-line bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-muted">
+        <strong className="text-ink">Catatan Metodologi:</strong> Mesin 300
+        pembeli dan 25 percobaan Monte Carlo (P10/P50/P90) adalah{' '}
+        <em>deterministic sensitivity stress-test</em> menggunakan PRNG
+        ter-seed (<code>mulberry32</code>) untuk menguji elastisitas harga dan
+        risiko promo — bukan prediksi atau jaminan volume penjualan aktual.
+      </footer>
+    </main>
+  );
+}

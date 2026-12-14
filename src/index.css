@@ -181,3 +181,31 @@ dialog.fee-drawer::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Clean print stylesheet for Laporan Analisis Margin & Strategi Harga UMKM */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
