@@ -1,0 +1,62 @@
+[
+  {
+    "id": "batik-tulis-lokal",
+    "label": "Batik Tulis Lokal",
+    "description": "Kemeja / Kain Batik Tulis UMKM — langsung memperlihatkan tekanan potongan kanal marketplace vs jual langsung.",
+    "referencePriceRp": 90000,
+    "sku": {
+      "name": "Kemeja / Kain Batik Tulis Lokal",
+      "category": "Fashion & Kriya",
+      "hppBahan": 52000,
+      "biayaKemasan": 5500,
+      "biayaOperasionalUnit": 4500,
+      "hargaJual": 90000,
+      "diskonPromoPct": 10,
+      "kenaikanBahanPct": 0,
+      "targetMarginPct": 20,
+      "bundleQty": 1,
+      "sapaUmkmVerified": false,
+      "enableFoodChannel": false
+    }
+  },
+  {
+    "id": "kopi-susu-gula-aren",
+    "label": "Kopi Susu Gula Aren",
+    "description": "Kopi Susu Gula Aren 250ml — memperlihatkan risiko promo 20% di kanal pesan-antar makanan.",
+    "referencePriceRp": 28000,
+    "sku": {
+      "name": "Kopi Susu Gula Aren 250ml",
+      "category": "F&B",
+      "hppBahan": 11500,
+      "biayaKemasan": 2500,
+      "biayaOperasionalUnit": 2000,
+      "hargaJual": 28000,
+      "diskonPromoPct": 20,
+      "kenaikanBahanPct": 0,
+      "targetMarginPct": 20,
+      "bundleQty": 1,
+      "sapaUmkmVerified": false,
+      "enableFoodChannel": true
+    }
+  },
+  {
+    "id": "hampers-kue-kering",
+    "label": "Hampers Kue Kering",
+    "description": "Hampers Kue Kering Rumahan — seimbang hingga inflasi bahan baku +25% menekan margin.",
+    "referencePriceRp": 145000,
+    "sku": {
+      "name": "Hampers Kue Kering Rumahan",
+      "category": "Kuliner & Hampers",
+      "hppBahan": 82000,
+      "biayaKemasan": 14000,
+      "biayaOperasionalUnit": 6000,
+      "hargaJual": 145000,
+      "diskonPromoPct": 5,
+      "kenaikanBahanPct": 0,
+      "targetMarginPct": 20,
+      "bundleQty": 1,
+      "sapaUmkmVerified": false,
+      "enableFoodChannel": true
+    }
+  }
+]

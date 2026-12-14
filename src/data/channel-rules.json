@@ -1,0 +1,123 @@
+[
+  {
+    "id": "tokopedia",
+    "name": "Tokopedia / TikTok Shop",
+    "shortName": "Tokopedia",
+    "sapaUmkmEligible": true,
+    "isFoodChannel": false,
+    "fees": [
+      {
+        "id": "platform_commission",
+        "label": "Komisi Platform",
+        "type": "percent",
+        "ratePct": 9,
+        "capPerItemRp": null,
+        "sapaDiscountable": true
+      },
+      {
+        "id": "dynamic_service_fee",
+        "label": "Biaya Layanan Dinamis",
+        "type": "percent",
+        "ratePct": 8,
+        "capPerItemRp": 60000,
+        "sapaDiscountable": true
+      },
+      {
+        "id": "fixed_order_fee",
+        "label": "Biaya Proses Pesanan",
+        "type": "fixed_order",
+        "amountRp": 1250,
+        "sapaDiscountable": false
+      },
+      {
+        "id": "pph_22",
+        "label": "PPh Pasal 22",
+        "type": "percent",
+        "ratePct": 0.5,
+        "capPerItemRp": null,
+        "sapaDiscountable": false
+      }
+    ]
+  },
+  {
+    "id": "shopee",
+    "name": "Shopee",
+    "shortName": "Shopee",
+    "sapaUmkmEligible": true,
+    "isFoodChannel": false,
+    "fees": [
+      {
+        "id": "admin_fee",
+        "label": "Biaya Administrasi",
+        "type": "percent",
+        "ratePct": 8,
+        "capPerItemRp": null,
+        "sapaDiscountable": true
+      },
+      {
+        "id": "gratis_ongkir_xtra",
+        "label": "Gratis Ongkir XTRA",
+        "type": "percent",
+        "ratePct": 4.5,
+        "capPerItemRp": 40000,
+        "sapaDiscountable": true
+      },
+      {
+        "id": "fixed_order_fee",
+        "label": "Biaya Proses Pesanan",
+        "type": "fixed_order",
+        "amountRp": 1250,
+        "sapaDiscountable": false
+      },
+      {
+        "id": "pph_22",
+        "label": "PPh Pasal 22",
+        "type": "percent",
+        "ratePct": 0.5,
+        "capPerItemRp": null,
+        "sapaDiscountable": false
+      }
+    ]
+  },
+  {
+    "id": "gofood",
+    "name": "GoFood / ShopeeFood",
+    "shortName": "GoFood",
+    "sapaUmkmEligible": false,
+    "isFoodChannel": true,
+    "fees": [
+      {
+        "id": "food_commission",
+        "label": "Komisi Layanan Pesan-Antar",
+        "type": "percent",
+        "ratePct": 20,
+        "capPerItemRp": null,
+        "sapaDiscountable": false
+      },
+      {
+        "id": "food_platform_fee",
+        "label": "Biaya Platform Pesanan",
+        "type": "fixed_order",
+        "amountRp": 1000,
+        "sapaDiscountable": false
+      }
+    ]
+  },
+  {
+    "id": "direct",
+    "name": "Jual Langsung (Direct / QRIS)",
+    "shortName": "Direct QRIS",
+    "sapaUmkmEligible": false,
+    "isFoodChannel": false,
+    "fees": [
+      {
+        "id": "qris_mdr",
+        "label": "MDR QRIS",
+        "type": "percent",
+        "ratePct": 0.7,
+        "capPerItemRp": null,
+        "sapaDiscountable": false
+      }
+    ]
+  }
+]
