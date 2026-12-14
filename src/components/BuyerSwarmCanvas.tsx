@@ -36,7 +36,7 @@ const BUCKET_META: Record<
 };
 
 const FONT = '"Plus Jakarta Sans", system-ui, sans-serif';
-const MONO = '"JetBrains Mono", ui-monospace, monospace';
+const MONO = '"Plus Jakarta Sans", system-ui, sans-serif';
 const SPREAD_MS = 1500;
 const TOTAL_MS = 2500;
 const TOP_ZONE = 132; // gate + flight path height

@@ -1,4 +1,4 @@
-import { Download, Printer } from 'lucide-react';
+import { Download, Gift, GraduationCap, Heart, Printer, Tag, type LucideIcon } from 'lucide-react';
 import { BuyerSwarmCanvas } from '../components/BuyerSwarmCanvas';
 import { priceRange } from '../components/ControlPanel';
 import { SliderField } from '../components/SliderField';
@@ -25,6 +25,13 @@ interface BuyerSimPageProps {
   onExportCsv: () => void;
   onPrintReport: () => void;
 }
+
+const COHORT_PERSONA: Record<string, { Icon: LucideIcon; color: string; tint: string }> = {
+  mahasiswa: { Icon: GraduationCap, color: '#4338CA', tint: '#EEF2FF' },
+  pemburu_promo: { Icon: Tag, color: '#C2410C', tint: '#FFF7ED' },
+  pelanggan_loyal: { Icon: Heart, color: '#BE123C', tint: '#FFF1F2' },
+  pembeli_hadiah: { Icon: Gift, color: '#047857', tint: '#ECFDF5' },
+};
 
 const COHORT_NOTES: Record<string, string> = {
   mahasiswa: '35% populasi · Daya beli 0,85×–1,02× harga acuan, peka promo.',
@@ -57,7 +64,7 @@ export function BuyerSimPage({
   const { riskBand, optimalPricePoint } = simulation;
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
+    <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-10 lg:px-10">
       {/* Header + Export Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -65,8 +72,8 @@ export function BuyerSimPage({
             Simulasi 300 pembeli
           </h1>
           <p className="mt-2 max-w-xl text-[15px] text-ink-muted">
-            Uji harga Anda pada empat segmen pembeli Indonesia sebelum
-            memasang harga atau promo kampanye.
+            Lihat bagaimana 300 calon pembeli bereaksi pada hargamu, sebelum
+            promo benar-benar tayang.
           </p>
         </div>
 
@@ -306,10 +313,26 @@ export function BuyerSimPage({
             return (
               <div
                 key={cohort.cohort}
-                className="rounded-[var(--radius-inner)] border border-line bg-ground p-4"
+                className="rounded-[18px] bg-ground p-4 shadow-[0_0_0_1px_var(--border-subtle)]"
               >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-bold text-ink">{cohort.label}</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    {(() => {
+                      const persona = COHORT_PERSONA[cohort.cohort];
+                      if (!persona) return null;
+                      const { Icon } = persona;
+                      return (
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-[12px]"
+                          style={{ backgroundColor: persona.tint, color: persona.color }}
+                        >
+                          <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                        </span>
+                      );
+                    })()}
+                    <h3 className="text-sm font-semibold text-ink">{cohort.label}</h3>
+                  </div>
                   <span
                     className={`font-mono-num text-xs font-semibold ${
                       cohort.conversionPct === 0
@@ -322,7 +345,7 @@ export function BuyerSimPage({
                     {cohort.conversionPct}% beli
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-ink-muted">
+                <p className="mt-2 text-xs text-ink-muted">
                   {COHORT_NOTES[cohort.cohort]}
                 </p>
 

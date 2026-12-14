@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { RotateCcw, X } from 'lucide-react';
+import { ChannelAvatar } from './ChannelAvatar';
 import type { ChannelId, ChannelRule } from '../lib/core/types';
 
 interface ChannelFeeDrawerProps {
@@ -80,15 +81,16 @@ export function ChannelFeeDrawer({
         pressedOutsideRef.current = false;
       }}
     >
-      <div className="flex h-full flex-col">
+      <div className="flex h-full max-h-[inherit] flex-col">
+        <div aria-hidden="true" className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-[#D4D2CC] sm:hidden" />
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
-            <h1 id={titleId} className="text-base font-bold text-ink">
-              Edit Tarif &amp; Potongan Kanal
+            <h1 id={titleId} className="heading text-lg text-ink">
+              Tarif kanal
             </h1>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Sesuaikan tarif sesuai kategori toko Anda. Perubahan berlaku
-              langsung.
+              Sesuaikan dengan kategori tokomu. Perubahan langsung
+              berlaku.
             </p>
           </div>
           <form method="dialog">
@@ -96,73 +98,75 @@ export function ChannelFeeDrawer({
               type="submit"
               aria-label="Tutup panel tarif kanal"
               autoFocus
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-ink-muted hover:bg-subtle hover:text-ink"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-subtle text-ink-muted transition-colors hover:bg-line hover:text-ink"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </form>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        <div className="flex-1 space-y-6 overflow-y-auto bg-ground px-5 py-5">
           {channelRules.map((rule) => (
-            <fieldset
-              key={rule.id}
-              className="rounded-lg border border-line bg-ground p-3.5"
-            >
-              <legend className="px-1 text-sm font-bold text-ink">
+            <fieldset key={rule.id} className="min-w-0">
+              <legend className="flex items-center gap-2.5 pb-2 text-sm font-semibold text-ink">
+                <ChannelAvatar id={rule.id} size={24} />
                 {rule.name}
               </legend>
 
-              <div className="mt-2 space-y-3">
+              <div className="ios-group">
                 {rule.fees.map((fee) => (
                   <div
                     key={fee.id}
-                    className="flex flex-wrap items-center justify-between gap-2"
+                    className="ios-row grid grid-cols-[1fr_7rem] gap-3"
                   >
                     <label
                       htmlFor={`fee-${rule.id}-${fee.id}`}
-                      className="text-xs font-medium text-ink-muted"
+                      className="text-[13px] leading-snug text-ink"
                     >
                       {fee.label}
-                      {fee.type === 'percent' ? ' (%)' : ' (Rp/order)'}
+                      <span className="block text-xs text-ink-muted">
+                        {fee.type === 'percent' ? 'persen dari harga' : 'Rupiah per pesanan'}
+                      </span>
                     </label>
 
                     {fee.type === 'percent' ? (
-                      <input
-                        id={`fee-${rule.id}-${fee.id}`}
-                        type="number"
-                        min={0}
-                        max={60}
-                        step={0.1}
-                        value={fee.ratePct ?? 0}
-                        onChange={(e) =>
-                          onUpdateFee(rule.id, fee.id, {
-                            ratePct: Math.max(
-                              0,
-                              Math.min(60, Number(e.target.value) || 0)
-                            ),
-                          })
-                        }
-                        className="font-mono-num min-h-10 w-24 rounded-md border border-line bg-surface px-2.5 py-1 text-right text-base text-ink sm:text-sm"
-                      />
+                      <div className="relative">
+                        <input
+                          id={`fee-${rule.id}-${fee.id}`}
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          max={60}
+                          step={0.1}
+                          value={fee.ratePct ?? 0}
+                          onChange={(e) =>
+                            onUpdateFee(rule.id, fee.id, {
+                              ratePct: Math.max(0, Math.min(60, Number(e.target.value) || 0)),
+                            })
+                          }
+                          className="font-mono-num h-11 w-full rounded-[10px] bg-subtle pl-3 pr-7 text-right text-base text-ink outline-none transition-shadow focus-visible:shadow-[0_0_0_2px_var(--accent)] sm:text-sm"
+                        />
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">%</span>
+                      </div>
                     ) : (
-                      <input
-                        id={`fee-${rule.id}-${fee.id}`}
-                        type="number"
-                        min={0}
-                        max={50000}
-                        step={250}
-                        value={fee.amountRp ?? 0}
-                        onChange={(e) =>
-                          onUpdateFee(rule.id, fee.id, {
-                            amountRp: Math.max(
-                              0,
-                              Math.round(Number(e.target.value) || 0)
-                            ),
-                          })
-                        }
-                        className="font-mono-num min-h-10 w-28 rounded-md border border-line bg-surface px-2.5 py-1 text-right text-base text-ink sm:text-sm"
-                      />
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">Rp</span>
+                        <input
+                          id={`fee-${rule.id}-${fee.id}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={50000}
+                          step={250}
+                          value={fee.amountRp ?? 0}
+                          onChange={(e) =>
+                            onUpdateFee(rule.id, fee.id, {
+                              amountRp: Math.max(0, Math.round(Number(e.target.value) || 0)),
+                            })
+                          }
+                          className="font-mono-num h-11 w-full rounded-[10px] bg-subtle pl-9 pr-3 text-right text-base text-ink outline-none transition-shadow focus-visible:shadow-[0_0_0_2px_var(--accent)] sm:text-sm"
+                        />
+                      </div>
                     )}
                   </div>
                 ))}
@@ -171,11 +175,11 @@ export function ChannelFeeDrawer({
           ))}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-t border-line bg-surface px-5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3.5">
           <button
             type="button"
             onClick={onResetDefaultFees}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line px-3 py-2 text-xs font-semibold text-ink-muted hover:border-line-strong hover:text-ink"
+            className="btn btn-ghost btn-sm"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Reset Tarif 2026</span>
@@ -184,7 +188,7 @@ export function ChannelFeeDrawer({
           <form method="dialog">
             <button
               type="submit"
-              className="min-h-11 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="btn btn-primary px-6"
             >
               Selesai
             </button>

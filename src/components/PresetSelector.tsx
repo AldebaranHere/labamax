@@ -58,7 +58,7 @@ export function PresetSelector({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 px-1 lg:px-0">
+        <div className="flex items-center justify-between gap-2 px-1 lg:justify-end lg:px-0">
           <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-sm font-medium text-ink">
             <input
               type="checkbox"
@@ -78,7 +78,8 @@ export function PresetSelector({
             className="btn btn-secondary btn-sm"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            Edit Tarif Kanal
+            <span className="sm:hidden">Tarif</span>
+            <span className="hidden sm:inline">Edit Tarif Kanal</span>
           </button>
         </div>
       </div>

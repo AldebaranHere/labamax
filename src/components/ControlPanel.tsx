@@ -45,7 +45,7 @@ export function ControlPanel({
     <aside aria-label="Kontrol harga dan biaya" className="card p-5">
       <h2 className="heading text-base text-ink">Parameter harga &amp; promo</h2>
       <p className="mt-0.5 text-[13px] text-ink-muted">
-        Geser untuk melihat laba berubah seketika.
+        Geser, dan lihat labamu berubah seketika.
       </p>
 
       <div className="mt-5 space-y-4">

@@ -4,6 +4,7 @@ import { ChannelComparisonGrid } from '../components/ChannelComparisonGrid';
 import { ChannelFeeDrawer } from '../components/ChannelFeeDrawer';
 import { ControlPanel } from '../components/ControlPanel';
 import { GuardrailBanner } from '../components/GuardrailBanner';
+import { InsightCard } from '../components/InsightCard';
 import { OptimalPriceChart } from '../components/OptimalPriceChart';
 import { PresetSelector } from '../components/PresetSelector';
 import type {
@@ -60,15 +61,15 @@ export function MarginStudioPage({
   const [feeDrawerOpen, setFeeDrawerOpen] = useState(false);
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
+    <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-10 lg:px-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="display text-3xl text-ink sm:text-4xl">
             Studio margin
           </h1>
           <p className="mt-2 max-w-xl text-[15px] text-ink-muted">
-            Laba bersih per kanal, dihitung sampai Rupiah terakhir, sebelum Anda
-            memasang harga atau ikut promo.
+            Geser harga dan promo, lalu lihat berapa yang benar-benar masuk ke
+            kantongmu di tiap kanal.
           </p>
         </div>
 
@@ -113,6 +114,16 @@ export function MarginStudioPage({
         onApplySafePrice={(safePrice) => onUpdateSku({ hargaJual: safePrice })}
       />
 
+      {/* Phones: answer first, controls second */}
+      <div className="lg:hidden">
+        <InsightCard
+          evaluations={evaluations}
+          sku={sku}
+          selectedChannelId={selectedSimChannelId}
+          onSelectChannel={onSelectSimChannel}
+        />
+      </div>
+
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="lg:col-span-4 [@media(min-width:1024px)_and_(min-height:960px)]:sticky [@media(min-width:1024px)_and_(min-height:960px)]:top-20">
           <ControlPanel
@@ -123,6 +134,15 @@ export function MarginStudioPage({
         </div>
 
         <div className="space-y-5 lg:col-span-8">
+          <div className="hidden lg:block">
+            <InsightCard
+              evaluations={evaluations}
+              sku={sku}
+              selectedChannelId={selectedSimChannelId}
+              onSelectChannel={onSelectSimChannel}
+            />
+          </div>
+
           <ChannelComparisonGrid
             evaluations={evaluations}
             selectedChannelId={selectedSimChannelId}

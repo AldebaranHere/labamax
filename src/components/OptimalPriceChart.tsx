@@ -101,7 +101,7 @@ function OptimumCallout({ viewBox, text }: CalloutProps) {
         fill="#FFFFFF"
         fontSize={11.5}
         fontWeight={600}
-        fontFamily="JetBrains Mono, ui-monospace, monospace"
+        fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
       >
         {text}
       </text>
@@ -213,7 +213,7 @@ export function OptimalPriceChart({
               type="number"
               domain={[minX, maxX]}
               tickFormatter={formatCompactRp}
-              tick={{ fontSize: 11, fill: INK_MUTED, fontFamily: 'JetBrains Mono' }}
+              tick={{ fontSize: 11, fill: INK_MUTED, fontFamily: 'Plus Jakarta Sans' }}
               axisLine={false}
               tickLine={false}
               tickMargin={10}
@@ -221,7 +221,7 @@ export function OptimalPriceChart({
             />
             <YAxis
               tickFormatter={formatCompactRp}
-              tick={{ fontSize: 11, fill: INK_MUTED, fontFamily: 'JetBrains Mono' }}
+              tick={{ fontSize: 11, fill: INK_MUTED, fontFamily: 'Plus Jakarta Sans' }}
               axisLine={false}
               tickLine={false}
               width={52}
@@ -239,7 +239,7 @@ export function OptimalPriceChart({
                 stroke="#94A3B8"
                 strokeDasharray="3 4"
                 label={{
-                  value: 'Harga Anda',
+                  value: 'Hargamu',
                   position: 'insideTopRight',
                   fill: INK_MUTED,
                   fontSize: 11,

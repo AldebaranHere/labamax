@@ -1,4 +1,5 @@
-import { CheckCircle2, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, ChevronRight, ShieldAlert } from 'lucide-react';
+import { ChannelAvatar } from './ChannelAvatar';
 import { formatRupiah } from '../lib/core/channel-fees';
 import type { ChannelEvaluation, ChannelId } from '../lib/core/types';
 import { ProfitBar, ProfitLegend } from './ProfitBar';
@@ -45,9 +46,9 @@ export function ChannelComparisonGrid({
     <section aria-label="Perbandingan margin bersih per kanal">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 className="heading text-base text-ink">Laba bersih per kanal</h2>
+          <h2 className="heading text-base text-ink">Detail per kanal</h2>
           <p className="mt-0.5 text-[13px] text-ink-muted">
-            Pilih kanal untuk melihat kurva harga optimalnya.
+            Ketuk kanal untuk melihat kurva harga terbaiknya.
           </p>
         </div>
         <ProfitLegend />
@@ -79,13 +80,16 @@ export function ChannelComparisonGrid({
                 className="-m-2 rounded-[10px] p-2 text-left"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-ink">
-                      {ev.channelName}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-ink-muted">
-                      Per pesanan ({ev.bundleQty}× pcs)
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <ChannelAvatar id={ev.channelId} size={36} />
+                    <div>
+                      <h3 className="text-sm font-semibold text-ink">
+                        {ev.channelName}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        Per pesanan ({ev.bundleQty}× pcs)
+                      </p>
+                    </div>
                   </div>
                   <StatusBadge status={ev.status} />
                 </div>
@@ -122,47 +126,46 @@ export function ChannelComparisonGrid({
                 </div>
               </button>
 
-              <dl className="mt-4 space-y-1.5 text-[13px]">
-                <div className="flex justify-between gap-2 text-ink-muted">
-                  <dt>Harga setelah promo</dt>
-                  <dd className="font-mono-num text-ink">
-                    {formatRupiah(ev.hargaSetelahPromo)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2 text-ink-muted">
-                  <dt>HPP efektif ({ev.bundleQty}×)</dt>
-                  <dd className="font-mono-num text-ink">
-                    −{formatRupiah(ev.effectiveHpp)}
-                  </dd>
-                </div>
-
-                <div className="!my-2.5 border-t border-dashed border-line" />
-
-                {ev.breakdown.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`flex justify-between gap-2 ${
-                      item.isSavings
-                        ? '-mx-2 rounded-md bg-accent-tint px-2 py-0.5 font-medium text-accent'
-                        : 'text-ink-muted'
-                    }`}
-                  >
-                    <dt>{item.label}</dt>
-                    <dd className="font-mono-num shrink-0">
-                      {item.amountRp < 0
-                        ? `+${formatRupiah(Math.abs(item.amountRp))}`
-                        : `−${formatRupiah(item.amountRp)}`}
-                    </dd>
+              <details className="disclosure mt-4">
+                <summary className="flex min-h-11 items-center justify-between rounded-[12px] px-1 text-[13px] font-medium text-ink-muted hover:text-ink">
+                  <span>
+                    Rincian potongan{' '}
+                    <span className="font-mono-num text-ink">
+                      −{formatRupiah(ev.totalPotongan)}
+                    </span>
+                  </span>
+                  <ChevronRight className="chev h-4 w-4" aria-hidden="true" />
+                </summary>
+                <dl className="ios-group mt-2">
+                  <div className="ios-row">
+                    <dt className="text-ink-muted">Harga setelah promo</dt>
+                    <dd className="font-mono-num text-ink">{formatRupiah(ev.hargaSetelahPromo)}</dd>
                   </div>
-                ))}
+                  <div className="ios-row">
+                    <dt className="text-ink-muted">HPP efektif ({ev.bundleQty}×)</dt>
+                    <dd className="font-mono-num text-ink">−{formatRupiah(ev.effectiveHpp)}</dd>
+                  </div>
+                  {ev.breakdown.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`ios-row ${item.isSavings ? 'bg-accent-tint text-accent' : ''}`}
+                    >
+                      <dt className={item.isSavings ? 'font-medium' : 'text-ink-muted'}>{item.label}</dt>
+                      <dd className="font-mono-num shrink-0">
+                        {item.amountRp < 0
+                          ? `+${formatRupiah(Math.abs(item.amountRp))}`
+                          : `−${formatRupiah(item.amountRp)}`}
+                      </dd>
+                    </div>
+                  ))}
+                  <div className="ios-row font-semibold text-ink">
+                    <dt>Total potongan kanal</dt>
+                    <dd className="font-mono-num">−{formatRupiah(ev.totalPotongan)}</dd>
+                  </div>
+                </dl>
+              </details>
 
-                <div className="flex justify-between gap-2 border-t border-line pt-2 font-semibold text-ink">
-                  <dt>Total potongan kanal</dt>
-                  <dd className="font-mono-num">−{formatRupiah(ev.totalPotongan)}</dd>
-                </div>
-              </dl>
-
-              <div className="mt-auto pt-4">
+              <div className="mt-auto pt-2">
               <div className="flex min-h-11 items-center justify-between gap-2 border-t border-line pt-3 text-[13px]">
                 <span className="text-ink-muted">
                   Harga aman min{' '}

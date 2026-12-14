@@ -40,27 +40,33 @@ function NavTabs({
   );
 }
 
+export function BrandMark({ size = 32 }: { size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-flex items-center justify-center overflow-hidden bg-[linear-gradient(160deg,#10B981,#047857)] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_2px_6px_-2px_rgb(4_120_87/0.5)]"
+      style={{ width: size, height: size, borderRadius: size * 0.3 }}
+    >
+      <svg viewBox="0 0 20 20" style={{ width: size / 2, height: size / 2 }} fill="currentColor">
+        <rect x="3" y="11" width="3.2" height="6" rx="1.2" opacity="0.6" />
+        <rect x="8.4" y="7" width="3.2" height="10" rx="1.2" opacity="0.85" />
+        <rect x="13.8" y="3" width="3.2" height="14" rx="1.2" />
+      </svg>
+    </span>
+  );
+}
+
 export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line/80 bg-ground/85 backdrop-blur-md backdrop-saturate-150">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-line/60 bg-ground/75 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <button
           type="button"
           onClick={() => onNavigate('ringkasan')}
           className="-ml-1 flex min-h-11 items-center gap-2.5 rounded-lg px-1"
           aria-label="LABAMAX, kembali ke ringkasan"
         >
-          <span
-            aria-hidden="true"
-            className="relative inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-[9px] bg-accent text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]"
-          >
-            {/* Monogram: rising bar mark, reads as "laba naik" */}
-            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor">
-              <rect x="3" y="11" width="3.2" height="6" rx="1" opacity="0.55" />
-              <rect x="8.4" y="7" width="3.2" height="10" rx="1" opacity="0.8" />
-              <rect x="13.8" y="3" width="3.2" height="14" rx="1" />
-            </svg>
-          </span>
+          <BrandMark />
           <span className="text-[15px] font-bold tracking-[-0.02em] text-ink">
             LABAMAX
           </span>
@@ -83,7 +89,7 @@ export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
 
       <nav
         aria-label="Navigasi utama (seluler)"
-        className="mx-auto max-w-7xl px-4 pb-2.5 md:hidden"
+        className="mx-auto max-w-6xl px-4 pb-2.5 md:hidden"
       >
         <NavTabs activeRoute={activeRoute} onNavigate={onNavigate} compact />
       </nav>
