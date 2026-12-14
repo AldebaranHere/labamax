@@ -60,15 +60,15 @@ export function MarginStudioPage({
   const [feeDrawerOpen, setFeeDrawerOpen] = useState(false);
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <main className="mx-auto max-w-7xl space-y-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Studio Margin Kanal
+          <h1 className="display text-3xl text-ink sm:text-4xl">
+            Studio margin
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Hitung laba bersih rupiah secara presisi di tiap kanal jualan
-            sebelum memasang harga atau ikut promo.
+          <p className="mt-2 max-w-xl text-[15px] text-ink-muted">
+            Laba bersih per kanal, dihitung sampai Rupiah terakhir, sebelum Anda
+            memasang harga atau ikut promo.
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export function MarginStudioPage({
           <button
             type="button"
             onClick={onExportCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
+            className="btn btn-ghost btn-sm"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>Export CSV</span>
@@ -85,7 +85,7 @@ export function MarginStudioPage({
           <button
             type="button"
             onClick={onPrintReport}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
+            className="btn btn-ghost btn-sm"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
             <span>Cetak Laporan</span>
@@ -114,7 +114,7 @@ export function MarginStudioPage({
       />
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4 [@media(min-width:1024px)_and_(min-height:960px)]:sticky [@media(min-width:1024px)_and_(min-height:960px)]:top-20">
           <ControlPanel
             sku={sku}
             referencePriceRp={referencePriceRp}
@@ -136,6 +136,7 @@ export function MarginStudioPage({
             evaluations={evaluations}
             selectedChannelId={selectedSimChannelId}
             simulation={simulation}
+            currentPrice={sku.hargaJual}
             onSelectChannel={onSelectSimChannel}
             onApplyOptimalPrice={(optimalPrice) =>
               onUpdateSku({ hargaJual: optimalPrice })
@@ -144,8 +145,8 @@ export function MarginStudioPage({
         </div>
       </div>
 
-      <footer className="rounded-lg border border-line bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-muted">
-        <strong className="text-ink">Catatan Metodologi:</strong> Tarif bawaan
+      <footer className="max-w-3xl pt-4 text-xs leading-relaxed text-ink-muted">
+        <strong className="font-semibold text-ink">Catatan metodologi.</strong> Tarif bawaan
         merefleksikan struktur potongan publik kanal digital Indonesia 2026
         (dapat diubah lewat <em>Edit Tarif Kanal</em>) dan opsi diskon 50% biaya
         layanan variabel merujuk pada insentif SAPA UMKM (Permen UMKM No. 3

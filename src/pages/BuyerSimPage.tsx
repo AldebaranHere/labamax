@@ -1,6 +1,7 @@
-import type { CSSProperties } from 'react';
-import { Download, Printer, Sparkles, TrendingUp, Users } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { BuyerSwarmCanvas } from '../components/BuyerSwarmCanvas';
+import { priceRange } from '../components/ControlPanel';
+import { SliderField } from '../components/SliderField';
 import { formatRupiah } from '../lib/core/channel-fees';
 import type {
   BuyerSimulationResult,
@@ -23,16 +24,6 @@ interface BuyerSimPageProps {
   onSelectChannel: (channelId: ChannelId) => void;
   onExportCsv: () => void;
   onPrintReport: () => void;
-}
-
-function sliderProgressStyle(
-  value: number,
-  min: number,
-  max: number
-): CSSProperties {
-  const clamped = Math.min(max, Math.max(min, value));
-  const pct = max > min ? ((clamped - min) / (max - min)) * 100 : 0;
-  return { '--slider-progress': `${pct.toFixed(1)}%` } as CSSProperties;
 }
 
 const COHORT_NOTES: Record<string, string> = {
@@ -58,30 +49,24 @@ export function BuyerSimPage({
   onExportCsv,
   onPrintReport,
 }: BuyerSimPageProps) {
-  const priceStep = referencePriceRp <= 40000 ? 500 : 1000;
-  const minPrice = Math.max(
-    5000,
-    Math.round((referencePriceRp * 0.5) / priceStep) * priceStep
-  );
-  const maxPrice = Math.max(
-    minPrice + 50000,
-    Math.round((Math.max(referencePriceRp, sku.hargaJual) * 1.8) / priceStep) *
-      priceStep
+  const { priceStep, minPrice, maxPrice } = priceRange(
+    referencePriceRp,
+    sku.hargaJual
   );
 
   const { riskBand, optimalPricePoint } = simulation;
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <main className="mx-auto max-w-7xl space-y-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
       {/* Header + Export Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Simulasi Stress-Test 300 Pembeli
+          <h1 className="display text-3xl text-ink sm:text-4xl">
+            Simulasi 300 pembeli
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Uji elastisitas harga pada 4 segmen pembeli Indonesia sebelum
-            mempublikasikan harga atau promo kampanye.
+          <p className="mt-2 max-w-xl text-[15px] text-ink-muted">
+            Uji harga Anda pada empat segmen pembeli Indonesia sebelum
+            memasang harga atau promo kampanye.
           </p>
         </div>
 
@@ -89,115 +74,81 @@ export function BuyerSimPage({
           <button
             type="button"
             onClick={onExportCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
+            className="btn btn-ghost btn-sm"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Export CSV Strategi</span>
+            <span>Export CSV</span>
           </button>
 
           <button
             type="button"
             onClick={onPrintReport}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
+            className="btn btn-ghost btn-sm"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
-            <span>Cetak Laporan Margin</span>
+            <span>Cetak Laporan</span>
           </button>
         </div>
       </div>
 
-      {/* Quick Preset + Price/Promo Stress Controls */}
-      <section
-        aria-label="Kontrol cepat simulasi pembeli"
-        className="rounded-lg border border-line bg-surface p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {SKU_PRESETS.map((preset) => {
-              const selected = activePresetId === preset.id;
-              return (
+      {/* Quick preset + price/promo stress controls */}
+      <section aria-label="Kontrol cepat simulasi pembeli" className="card p-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="-mx-1 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+            <div className="seg" role="group" aria-label="Preset produk">
+              {SKU_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
-                  aria-pressed={selected}
+                  aria-pressed={activePresetId === preset.id}
                   onClick={() => onSelectPreset(preset)}
-                  className={`min-h-11 rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
-                    selected
-                      ? 'border-accent bg-accent-tint text-accent'
-                      : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-subtle'
-                  }`}
+                  className="seg-item min-h-12 items-start px-3.5 text-left"
                 >
-                  {preset.label} ({formatRupiah(preset.sku.hargaJual)})
+                  <span className="leading-tight">{preset.label}</span>
+                  <span className="font-mono-num text-xs font-medium opacity-70">
+                    {formatRupiah(preset.sku.hargaJual)}
+                  </span>
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
 
-          <p className="text-xs text-ink-muted">
-            Produk: <strong className="text-ink">{sku.name}</strong> ·{' '}
-            <span className="font-mono-num">
-              {sku.bundleQty}× pcs
-              {sku.sapaUmkmVerified ? ' · SAPA -50%' : ''}
-            </span>
+          <p className="text-[13px] text-ink-muted">
+            <span className="font-medium text-ink">{sku.name}</span>
+            {' · '}
+            <span className="font-mono-num">{sku.bundleQty}× pcs</span>
+            {sku.sapaUmkmVerified ? ' · SAPA −50%' : ''}
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line pt-4 md:grid-cols-2">
-          <div>
-            <div className="flex items-baseline justify-between">
-              <label
-                htmlFor="sim-slider-price"
-                className="text-xs font-semibold text-ink"
-              >
-                Harga Jual / Unit
-              </label>
-              <span className="font-mono-num text-sm font-bold text-accent">
-                {formatRupiah(sku.hargaJual)}
-              </span>
-            </div>
-            <input
-              id="sim-slider-price"
-              type="range"
-              min={minPrice}
-              max={maxPrice}
-              step={priceStep}
-              value={sku.hargaJual}
-              aria-valuetext={formatRupiah(sku.hargaJual)}
-              style={sliderProgressStyle(sku.hargaJual, minPrice, maxPrice)}
-              onChange={(e) =>
-                onUpdateSku({ hargaJual: Number(e.target.value) })
-              }
-              className="studio-slider"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-baseline justify-between">
-              <label
-                htmlFor="sim-slider-promo"
-                className="text-xs font-semibold text-ink"
-              >
-                Diskon Promo / Voucher
-              </label>
-              <span className="font-mono-num text-sm font-bold text-ink">
-                {sku.diskonPromoPct}%
-              </span>
-            </div>
-            <input
-              id="sim-slider-promo"
-              type="range"
-              min={0}
-              max={50}
-              step={1}
-              value={sku.diskonPromoPct}
-              aria-valuetext={`${sku.diskonPromoPct} persen`}
-              style={sliderProgressStyle(sku.diskonPromoPct, 0, 50)}
-              onChange={(e) =>
-                onUpdateSku({ diskonPromoPct: Number(e.target.value) })
-              }
-              className="studio-slider"
-            />
-          </div>
+        <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 border-t border-line pt-5 md:grid-cols-2">
+          <SliderField
+            id="sim-slider-price"
+            label="Harga jual / unit"
+            value={sku.hargaJual}
+            min={minPrice}
+            max={maxPrice}
+            step={priceStep}
+            display={formatRupiah(sku.hargaJual)}
+            valueText={formatRupiah(sku.hargaJual)}
+            minLabel={formatRupiah(minPrice)}
+            maxLabel={formatRupiah(maxPrice)}
+            accent
+            onChange={(v) => onUpdateSku({ hargaJual: v })}
+          />
+          <SliderField
+            id="sim-slider-promo"
+            label="Diskon promo / voucher"
+            value={sku.diskonPromoPct}
+            min={0}
+            max={50}
+            step={1}
+            display={`${sku.diskonPromoPct}%`}
+            valueText={`${sku.diskonPromoPct} persen`}
+            minLabel="0%"
+            maxLabel="50%"
+            onChange={(v) => onUpdateSku({ diskonPromoPct: v })}
+          />
         </div>
       </section>
 
@@ -213,12 +164,11 @@ export function BuyerSimPage({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section
           aria-label="Rentang risiko Monte Carlo 25 percobaan"
-          className="rounded-lg border border-line bg-surface p-4 sm:p-5 lg:col-span-7"
+          className="card p-5 lg:col-span-7"
         >
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-accent" aria-hidden="true" />
-            <h2 className="text-base font-bold text-ink">
-              Rentang Risiko Laba ({riskBand.trials} Percobaan Monte Carlo)
+          <div>
+            <h2 className="heading text-base text-ink">
+              Rentang risiko laba · {riskBand.trials} percobaan
             </h2>
           </div>
           <p className="mt-1 text-xs text-ink-muted">
@@ -230,12 +180,12 @@ export function BuyerSimPage({
           </p>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-md border border-line bg-subtle p-3">
+            <div className="well p-3.5">
               <span className="block text-xs font-semibold text-ink-muted">
                 P10 · Hari Sepi
               </span>
               <span
-                className={`font-mono-num mt-1 block text-lg font-bold ${
+                className={`font-mono-num mt-1 block text-xl font-semibold tracking-tight ${
                   riskBand.p10NetProfitRp <= 0 ? 'text-danger-fg' : 'text-ink'
                 }`}
               >
@@ -246,12 +196,12 @@ export function BuyerSimPage({
               </span>
             </div>
 
-            <div className="rounded-md border border-accent bg-accent-tint p-3">
+            <div className="rounded-[var(--radius-inner)] bg-accent-tint p-3.5 shadow-[inset_0_0_0_1px_rgb(4_120_87/0.25)]">
               <span className="block text-xs font-semibold text-accent">
                 P50 · Hari Normal
               </span>
               <span
-                className={`font-mono-num mt-1 block text-lg font-bold ${
+                className={`font-mono-num mt-1 block text-xl font-semibold tracking-tight ${
                   riskBand.p50NetProfitRp <= 0
                     ? 'text-danger-fg'
                     : 'text-accent'
@@ -264,12 +214,12 @@ export function BuyerSimPage({
               </span>
             </div>
 
-            <div className="rounded-md border border-line bg-subtle p-3">
+            <div className="well p-3.5">
               <span className="block text-xs font-semibold text-ink-muted">
                 P90 · Hari Ramai
               </span>
               <span
-                className={`font-mono-num mt-1 block text-lg font-bold ${
+                className={`font-mono-num mt-1 block text-xl font-semibold tracking-tight ${
                   riskBand.p90NetProfitRp <= 0 ? 'text-danger-fg' : 'text-ink'
                 }`}
               >
@@ -284,13 +234,12 @@ export function BuyerSimPage({
 
         <section
           aria-label="Rekomendasi harga optimal"
-          className="flex flex-col justify-between rounded-lg border border-line bg-surface p-4 sm:p-5 lg:col-span-5"
+          className="card flex flex-col justify-between p-5 lg:col-span-5"
         >
           <div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
-              <h2 className="text-base font-bold text-ink">
-                Rekomendasi Harga Optimal
+            <div>
+              <h2 className="heading text-base text-ink">
+                Harga optimal
               </h2>
             </div>
             <p className="mt-1 text-xs text-ink-muted">
@@ -298,12 +247,12 @@ export function BuyerSimPage({
               kotor) di <strong>{simulation.channelName}</strong>.
             </p>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 rounded-md bg-subtle p-3">
+            <div className="well mt-4 grid grid-cols-2 gap-3 p-4">
               <div>
                 <span className="block text-xs text-ink-muted">
                   Harga Optimal
                 </span>
-                <span className="font-mono-num mt-0.5 block text-xl font-extrabold text-accent">
+                <span className="font-mono-num mt-0.5 block text-2xl font-semibold tracking-tight text-accent">
                   {formatRupiah(optimalPricePoint.hargaJual)}
                 </span>
               </div>
@@ -311,7 +260,7 @@ export function BuyerSimPage({
                 <span className="block text-xs text-ink-muted">
                   Total Laba Bersih
                 </span>
-                <span className="font-mono-num mt-0.5 block text-xl font-extrabold text-ink">
+                <span className="font-mono-num mt-0.5 block text-2xl font-semibold tracking-tight text-ink">
                   {formatRupiah(optimalPricePoint.totalNetProfitRp)}
                 </span>
               </div>
@@ -328,7 +277,8 @@ export function BuyerSimPage({
               onClick={() =>
                 onUpdateSku({ hargaJual: optimalPricePoint.hargaJual })
               }
-              className="min-h-11 rounded-md border border-accent bg-surface px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-tint"
+              disabled={sku.hargaJual === optimalPricePoint.hargaJual}
+              className="btn btn-secondary"
             >
               Terapkan {formatRupiah(optimalPricePoint.hargaJual)}
             </button>
@@ -339,12 +289,11 @@ export function BuyerSimPage({
       {/* 4 Indonesian Cohort Breakdown */}
       <section
         aria-label="Rincian 4 segmen pembeli Indonesia"
-        className="rounded-lg border border-line bg-surface p-4 sm:p-5"
+        className="card p-5"
       >
-        <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-accent" aria-hidden="true" />
-          <h2 className="text-base font-bold text-ink">
-            Rincian 4 Segmen Pembeli Indonesia (300 Persona)
+        <div>
+          <h2 className="heading text-base text-ink">
+            Empat segmen pembeli
           </h2>
         </div>
 
@@ -357,11 +306,19 @@ export function BuyerSimPage({
             return (
               <div
                 key={cohort.cohort}
-                className="rounded-md border border-line bg-ground p-3.5"
+                className="rounded-[var(--radius-inner)] border border-line bg-ground p-4"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-sm font-bold text-ink">{cohort.label}</h3>
-                  <span className="font-mono-num text-xs font-bold text-accent">
+                  <span
+                    className={`font-mono-num text-xs font-semibold ${
+                      cohort.conversionPct === 0
+                        ? 'text-danger-fg'
+                        : cohort.conversionPct < 30
+                          ? 'text-warn-fg'
+                          : 'text-safe-fg'
+                    }`}
+                  >
                     {cohort.conversionPct}% beli
                   </span>
                 </div>
@@ -371,21 +328,12 @@ export function BuyerSimPage({
 
                 {/* Stacked bar */}
                 <div
-                  className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-subtle"
+                  className="mt-3 flex h-2 w-full gap-[2px] overflow-hidden rounded-full bg-subtle"
                   aria-hidden="true"
                 >
-                  <div
-                    className="bg-accent"
-                    style={{ width: `${beliPct}%` }}
-                  />
-                  <div
-                    className="bg-[#D97706]"
-                    style={{ width: `${tungguPct}%` }}
-                  />
-                  <div
-                    className="bg-[#DC2626]"
-                    style={{ width: `${batalPct}%` }}
-                  />
+                  <div className="bar-seg bg-accent" style={{ flexGrow: beliPct, flexBasis: 0 }} />
+                  <div className="bar-seg bg-[#D97706]" style={{ flexGrow: tungguPct, flexBasis: 0 }} />
+                  <div className="bar-seg bg-[#E11D48]" style={{ flexGrow: batalPct, flexBasis: 0 }} />
                 </div>
 
                 <dl className="font-mono-num mt-2.5 grid grid-cols-3 gap-2 text-xs">
@@ -410,8 +358,8 @@ export function BuyerSimPage({
         </div>
       </section>
 
-      <footer className="rounded-lg border border-line bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-muted">
-        <strong className="text-ink">Catatan Metodologi:</strong> Mesin 300
+      <footer className="max-w-3xl pt-4 text-xs leading-relaxed text-ink-muted">
+        <strong className="font-semibold text-ink">Catatan metodologi.</strong> Mesin 300
         pembeli dan 25 percobaan Monte Carlo (P10/P50/P90) adalah{' '}
         <em>deterministic sensitivity stress-test</em> menggunakan PRNG
         ter-seed (<code>mulberry32</code>) untuk menguji elastisitas harga dan

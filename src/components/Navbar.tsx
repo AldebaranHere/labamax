@@ -8,69 +8,85 @@ interface NavbarProps {
   onResetDemo: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: AppRoute; label: string }> = [
-  { id: 'ringkasan', label: 'Ringkasan' },
-  { id: 'studio', label: 'Studio Margin' },
-  { id: 'simulasi', label: 'Simulasi 300 Pembeli' },
+const NAV_ITEMS: Array<{ id: AppRoute; label: string; short: string }> = [
+  { id: 'ringkasan', label: 'Ringkasan', short: 'Ringkasan' },
+  { id: 'studio', label: 'Studio Margin', short: 'Studio' },
+  { id: 'simulasi', label: 'Simulasi 300 Pembeli', short: 'Simulasi' },
 ];
+
+function NavTabs({
+  activeRoute,
+  onNavigate,
+  compact,
+}: {
+  activeRoute: AppRoute;
+  onNavigate: (route: AppRoute) => void;
+  compact?: boolean;
+}) {
+  return (
+    <div className={`seg ${compact ? 'w-full' : ''}`}>
+      {NAV_ITEMS.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => onNavigate(item.id)}
+          aria-current={activeRoute === item.id ? 'page' : undefined}
+          className="seg-item"
+        >
+          {compact ? item.short : item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
   return (
-    <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('ringkasan')}
-            className="flex min-h-11 items-center gap-2 rounded-md text-left focus-visible:outline-2"
-          >
-            <span
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-accent text-sm font-extrabold tracking-tight text-white"
-              aria-hidden="true"
-            >
-              LM
-            </span>
-            <div>
-              <span className="block text-base font-extrabold tracking-tight text-ink">
-                LABAMAX
-              </span>
-            </div>
-          </button>
-        </div>
-
-        <nav
-          aria-label="Navigasi utama"
-          className="flex flex-wrap items-center gap-1 sm:gap-2"
+    <header className="sticky top-0 z-30 border-b border-line/80 bg-ground/85 backdrop-blur-md backdrop-saturate-150">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <button
+          type="button"
+          onClick={() => onNavigate('ringkasan')}
+          className="-ml-1 flex min-h-11 items-center gap-2.5 rounded-lg px-1"
+          aria-label="LABAMAX, kembali ke ringkasan"
         >
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeRoute === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigate(item.id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`min-h-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-accent-tint font-semibold text-accent'
-                    : 'text-ink-muted hover:bg-subtle hover:text-ink'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={onResetDemo}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+          <span
+            aria-hidden="true"
+            className="relative inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-[9px] bg-accent text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]"
           >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>Reset Demo</span>
-          </button>
+            {/* Monogram: rising bar mark, reads as "laba naik" */}
+            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor">
+              <rect x="3" y="11" width="3.2" height="6" rx="1" opacity="0.55" />
+              <rect x="8.4" y="7" width="3.2" height="10" rx="1" opacity="0.8" />
+              <rect x="13.8" y="3" width="3.2" height="14" rx="1" />
+            </svg>
+          </span>
+          <span className="text-[15px] font-bold tracking-[-0.02em] text-ink">
+            LABAMAX
+          </span>
+        </button>
+
+        <nav aria-label="Navigasi utama" className="hidden md:block">
+          <NavTabs activeRoute={activeRoute} onNavigate={onNavigate} />
         </nav>
+
+        <button
+          type="button"
+          onClick={onResetDemo}
+          className="btn btn-ghost btn-sm"
+          aria-label="Reset demo ke preset awal"
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Reset Demo</span>
+        </button>
       </div>
+
+      <nav
+        aria-label="Navigasi utama (seluler)"
+        className="mx-auto max-w-7xl px-4 pb-2.5 md:hidden"
+      >
+        <NavTabs activeRoute={activeRoute} onNavigate={onNavigate} compact />
+      </nav>
     </header>
   );
 }

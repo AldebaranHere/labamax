@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   Area,
   AreaChart,
@@ -21,19 +22,21 @@ interface OptimalPriceChartProps {
   evaluations: ChannelEvaluation[];
   selectedChannelId: ChannelId;
   simulation: BuyerSimulationResult;
+  currentPrice?: number;
   onSelectChannel: (channelId: ChannelId) => void;
   onApplyOptimalPrice: (optimalPrice: number) => void;
 }
 
+const INK_MUTED = '#64748B';
+const GRID = '#EEECE7';
+const SAFE = '#047857';
+const LOSS = '#E11D48';
+
 function formatCompactRp(value: number): string {
   const abs = Math.abs(value);
-  const sign = value < 0 ? '-' : '';
-  if (abs >= 1_000_000) {
-    return `${sign}${(abs / 1_000_000).toFixed(1)}jt`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}${Math.round(abs / 1_000)}rb`;
-  }
+  const sign = value < 0 ? '−' : '';
+  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(1).replace('.', ',')}jt`;
+  if (abs >= 1_000) return `${sign}${Math.round(abs / 1_000)}rb`;
   return `${sign}${abs}`;
 }
 
@@ -45,36 +48,30 @@ interface CustomTooltipProps {
 function SweepTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0].payload;
+  const loss = pt.totalNetProfitRp <= 0;
 
   return (
-    <div className="rounded-md border border-line bg-surface p-3 text-xs shadow-sm">
-      <p className="font-mono-num font-bold text-ink">
-        Harga Jual: {formatRupiah(pt.hargaJual)}
+    <div className="min-w-[13rem] rounded-[10px] border border-line bg-surface/95 p-3 text-xs shadow-[0_8px_24px_-8px_rgb(15_23_42/0.2)] backdrop-blur">
+      <p className="text-[11px] text-ink-muted">Harga jual</p>
+      <p className="font-mono-num text-sm font-semibold text-ink">
+        {formatRupiah(pt.hargaJual)}
       </p>
-      <dl className="mt-1.5 space-y-1">
+      <dl className="mt-2 space-y-1 border-t border-line pt-2">
         <div className="flex justify-between gap-4">
-          <dt className="text-ink-muted">Pembeli konversi</dt>
-          <dd className="font-mono-num font-semibold text-ink">
-            {pt.convertedBuyers} / 300 ({pt.conversionPct}%)
+          <dt className="text-ink-muted">Pembeli</dt>
+          <dd className="font-mono-num text-ink">
+            {pt.convertedBuyers}/300 · {pt.conversionPct}%
           </dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-ink-muted">Laba / unit</dt>
-          <dd
-            className={`font-mono-num font-semibold ${
-              pt.labaBersihPerUnit <= 0 ? 'text-danger-fg' : 'text-ink'
-            }`}
-          >
+          <dd className={`font-mono-num ${pt.labaBersihPerUnit <= 0 ? 'text-danger-fg' : 'text-ink'}`}>
             {formatRupiah(pt.labaBersihPerUnit)}
           </dd>
         </div>
-        <div className="flex justify-between gap-4 border-t border-line pt-1">
-          <dt className="font-medium text-ink">Total Laba Bersih</dt>
-          <dd
-            className={`font-mono-num font-bold ${
-              pt.totalNetProfitRp <= 0 ? 'text-danger-fg' : 'text-accent'
-            }`}
-          >
+        <div className="flex justify-between gap-4 pt-0.5">
+          <dt className="font-medium text-ink">Total laba</dt>
+          <dd className={`font-mono-num font-semibold ${loss ? 'text-danger-fg' : 'text-accent'}`}>
             {formatRupiah(pt.totalNetProfitRp)}
           </dd>
         </div>
@@ -83,147 +80,190 @@ function SweepTooltip({ active, payload }: CustomTooltipProps) {
   );
 }
 
+interface CalloutProps {
+  viewBox?: { x?: number; y?: number };
+  text: string;
+}
+
+/** Direct label on the optimum dot: no legend lookup needed. */
+function OptimumCallout({ viewBox, text }: CalloutProps) {
+  const x = viewBox?.x ?? 0;
+  const y = viewBox?.y ?? 0;
+  const w = text.length * 7 + 20;
+  return (
+    <g transform={`translate(${x - w / 2}, ${y - 38})`} pointerEvents="none">
+      <rect width={w} height={24} rx={6} fill="#0F172A" />
+      <path d={`M${w / 2 - 5} 24 L${w / 2} 29 L${w / 2 + 5} 24 Z`} fill="#0F172A" />
+      <text
+        x={w / 2}
+        y={16}
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontSize={11.5}
+        fontWeight={600}
+        fontFamily="JetBrains Mono, ui-monospace, monospace"
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
 export function OptimalPriceChart({
   evaluations,
   selectedChannelId,
   simulation,
+  currentPrice,
   onSelectChannel,
   onApplyOptimalPrice,
 }: OptimalPriceChartProps) {
   const optimal = simulation.optimalPricePoint;
+  const gradId = useId().replace(/:/g, '');
+  const data = simulation.priceSweep;
+
+  // Split stroke/fill colour exactly at Rp 0 (profit above, loss below).
+  const values = data.map((d) => d.totalNetProfitRp);
+  const maxV = Math.max(...values, 0);
+  const minV = Math.min(...values, 0);
+  const zeroOffset = maxV === minV ? 1 : maxV / (maxV - minV);
+  const minX = data[0]?.hargaJual ?? 0;
+  const maxX = data[data.length - 1]?.hargaJual ?? 0;
+  const showCurrent =
+    currentPrice !== undefined && currentPrice >= minX && currentPrice <= maxX;
 
   return (
     <section
       aria-label="Kurva laba bersih terhadap harga jual"
-      className="rounded-lg border border-line bg-surface p-4 sm:p-5"
+      className="card p-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-base font-bold text-ink">
-            Kurva Harga Optimal (Simulasi 300 Pembeli)
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Membandingkan total laba bersih (bukan omzet kotor) pada 15 titik
-            harga di <strong>{simulation.channelName}</strong>.
+          <h2 className="heading text-base text-ink">Kurva harga optimal</h2>
+          <p className="mt-0.5 text-[13px] text-ink-muted">
+            Total laba bersih 300 pembeli pada 15 titik harga di{' '}
+            <span className="font-medium text-ink">{simulation.channelName}</span>.
           </p>
         </div>
 
-        <div
-          className="flex flex-wrap gap-1.5"
-          role="tablist"
-          aria-label="Pilih kanal kurva"
-        >
-          {evaluations.map((ev) => {
-            const active = ev.channelId === selectedChannelId;
-            return (
+        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+          <div className="seg" role="tablist" aria-label="Pilih kanal kurva">
+            {evaluations.map((ev) => (
               <button
                 key={ev.channelId}
                 type="button"
                 role="tab"
-                aria-selected={active}
+                aria-selected={ev.channelId === selectedChannelId}
                 onClick={() => onSelectChannel(ev.channelId)}
-                className={`min-h-11 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'border-accent bg-accent-tint text-accent'
-                    : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-                }`}
+                className="seg-item"
               >
                 {ev.shortName}
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 rounded-md bg-subtle p-3 sm:grid-cols-3">
-        <div>
-          <span className="block text-xs text-ink-muted">
-            Harga Optimal Rekomendasi
-          </span>
-          <span className="font-mono-num mt-0.5 block text-base font-bold text-accent">
-            {formatRupiah(optimal.hargaJual)}
-          </span>
-        </div>
-        <div>
-          <span className="block text-xs text-ink-muted">
-            Estimasi Laba Maksimal (300 Pembeli)
-          </span>
-          <span className="font-mono-num mt-0.5 block text-base font-bold text-ink">
-            {formatRupiah(optimal.totalNetProfitRp)}
-          </span>
-        </div>
-        <div className="flex items-center sm:justify-end">
-          <button
-            type="button"
-            onClick={() => onApplyOptimalPrice(optimal.hargaJual)}
-            className="min-h-11 rounded-md border border-accent bg-surface px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-tint active:scale-[0.96]"
-          >
-            Terapkan Harga Optimal
-          </button>
-        </div>
+      <div className="mt-5 flex flex-col gap-4 border-y border-line py-4 sm:flex-row sm:items-center sm:justify-between">
+        <dl className="flex gap-8">
+          <div>
+            <dt className="text-xs text-ink-muted">Harga optimal</dt>
+            <dd className="font-mono-num mt-0.5 text-xl font-semibold tracking-tight text-accent">
+              {formatRupiah(optimal.hargaJual)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-ink-muted">Laba maksimal · 300 pembeli</dt>
+            <dd className="font-mono-num mt-0.5 text-xl font-semibold tracking-tight text-ink">
+              {formatRupiah(optimal.totalNetProfitRp)}
+            </dd>
+          </div>
+        </dl>
+        <button
+          type="button"
+          onClick={() => onApplyOptimalPrice(optimal.hargaJual)}
+          disabled={currentPrice === optimal.hargaJual}
+          className="btn btn-secondary"
+        >
+          {currentPrice === optimal.hargaJual ? 'Harga optimal aktif' : 'Terapkan harga optimal'}
+        </button>
       </div>
 
-      <div className="mt-4 h-64 w-full">
+      <div
+        className="mt-4 h-64 w-full sm:h-72"
+        role="img"
+        aria-label={`Kurva laba. Harga optimal ${formatRupiah(optimal.hargaJual)} dengan total laba ${formatRupiah(optimal.totalNetProfitRp)}.`}
+      >
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={simulation.priceSweep}
-            margin={{ top: 12, right: 16, left: 4, bottom: 4 }}
-          >
+          <AreaChart data={data} margin={{ top: 44, right: 12, left: 0, bottom: 0 }}>
             <defs>
-              <linearGradient
-                id="labamaxProfitFill"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop offset="5%" stopColor="#047857" stopOpacity={0.22} />
-                <stop offset="95%" stopColor="#047857" stopOpacity={0.02} />
+              <linearGradient id={`${gradId}-stroke`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset={zeroOffset} stopColor={SAFE} />
+                <stop offset={zeroOffset} stopColor={LOSS} />
+              </linearGradient>
+              <linearGradient id={`${gradId}-fill`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset={0} stopColor={SAFE} stopOpacity={0.18} />
+                <stop offset={zeroOffset} stopColor={SAFE} stopOpacity={0.02} />
+                <stop offset={zeroOffset} stopColor={LOSS} stopOpacity={0.04} />
+                <stop offset={1} stopColor={LOSS} stopOpacity={0.14} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+            <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis
               dataKey="hargaJual"
+              type="number"
+              domain={[minX, maxX]}
               tickFormatter={formatCompactRp}
-              tick={{
-                fontSize: 11,
-                fill: '#475569',
-                fontFamily: 'JetBrains Mono',
-              }}
-              stroke="#CBD5E1"
+              tick={{ fontSize: 11, fill: INK_MUTED, fontFamily: 'JetBrains Mono' }}
+              axisLine={false}
+              tickLine={false}
+              tickMargin={10}
+              minTickGap={24}
             />
             <YAxis
               tickFormatter={formatCompactRp}
-              tick={{
-                fontSize: 11,
-                fill: '#475569',
-                fontFamily: 'JetBrains Mono',
-              }}
-              stroke="#CBD5E1"
-              width={56}
+              tick={{ fontSize: 11, fill: INK_MUTED, fontFamily: 'JetBrains Mono' }}
+              axisLine={false}
+              tickLine={false}
+              width={52}
+              tickCount={5}
             />
-            <Tooltip content={<SweepTooltip />} />
-            <ReferenceLine y={0} stroke="#991B1B" strokeDasharray="4 4" />
-            <ReferenceLine
-              x={optimal.hargaJual}
-              stroke="#047857"
-              strokeDasharray="4 4"
+            <Tooltip
+              content={<SweepTooltip />}
+              cursor={{ stroke: '#94A3B8', strokeWidth: 1 }}
+              isAnimationActive={false}
             />
+            <ReferenceLine y={0} stroke="#CBD5E1" />
+            {showCurrent && (
+              <ReferenceLine
+                x={currentPrice}
+                stroke="#94A3B8"
+                strokeDasharray="3 4"
+                label={{
+                  value: 'Harga Anda',
+                  position: 'insideTopRight',
+                  fill: INK_MUTED,
+                  fontSize: 11,
+                  offset: 6,
+                }}
+              />
+            )}
             <Area
               type="monotone"
               dataKey="totalNetProfitRp"
-              stroke="#047857"
-              strokeWidth={2.5}
-              fill="url(#labamaxProfitFill)"
+              stroke={`url(#${gradId}-stroke)`}
+              strokeWidth={2.25}
+              fill={`url(#${gradId}-fill)`}
+              activeDot={{ r: 4, stroke: '#FFFFFF', strokeWidth: 2, fill: '#0F172A' }}
               isAnimationActive={false}
             />
             <ReferenceDot
               x={optimal.hargaJual}
               y={optimal.totalNetProfitRp}
-              r={5}
-              fill="#047857"
+              r={6}
+              fill={SAFE}
               stroke="#FFFFFF"
-              strokeWidth={2}
+              strokeWidth={2.5}
+              label={<OptimumCallout text={`Optimal ${formatCompactRp(optimal.hargaJual)}`} />}
             />
           </AreaChart>
         </ResponsiveContainer>
