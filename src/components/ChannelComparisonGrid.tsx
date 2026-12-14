@@ -173,7 +173,7 @@ export function ChannelComparisonGrid({
                       onClick={() =>
                         onApplyChannelSafePrice(ev.hargaAmanMinimum)
                       }
-                      className="rounded border border-line-strong px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
+                      className="min-h-11 rounded border border-line-strong px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent sm:min-h-9"
                     >
                       Pakai harga ini
                     </button>

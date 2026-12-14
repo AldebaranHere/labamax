@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Navbar, type AppRoute } from './components/Navbar';
 import { PrintStrategyReport } from './components/PrintStrategyReport';
 import { simulateBuyers } from './lib/core/buyer-simulator';
@@ -13,20 +13,35 @@ import {
   type LabamaxState,
 } from './lib/storage/demo-store';
 import { downloadStrategyCsv } from './lib/storage/export-actions';
-import { BuyerSimPage } from './pages/BuyerSimPage';
-import { MarginStudioPage } from './pages/MarginStudioPage';
+import { LandingPage } from './pages/LandingPage';
 
-function parseRouteFromHash(): AppRoute {
-  if (typeof window === 'undefined') return 'studio';
+const MarginStudioPage = lazy(() =>
+  import('./pages/MarginStudioPage').then((m) => ({
+    default: m.MarginStudioPage,
+  }))
+);
+
+const BuyerSimPage = lazy(() =>
+  import('./pages/BuyerSimPage').then((m) => ({
+    default: m.BuyerSimPage,
+  }))
+);
+
+function parseRouteFromLocation(): AppRoute {
+  if (typeof window === 'undefined') return 'ringkasan';
   const hash = window.location.hash.replace(/^#\/?/, '').trim();
-  if (hash === 'ringkasan' || hash === 'studio' || hash === 'simulasi') {
-    return hash;
-  }
-  return 'studio';
+  if (hash === 'studio') return 'studio';
+  if (hash === 'simulasi') return 'simulasi';
+  if (hash === 'ringkasan') return 'ringkasan';
+
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (path === 'studio') return 'studio';
+  if (path === 'simulasi') return 'simulasi';
+  return 'ringkasan';
 }
 
 export default function App() {
-  const [route, setRoute] = useState<AppRoute>(() => parseRouteFromHash());
+  const [route, setRoute] = useState<AppRoute>(() => parseRouteFromLocation());
   const [state, setState] = useState<LabamaxState>(() => loadState());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -35,9 +50,13 @@ export default function App() {
   }, [state]);
 
   useEffect(() => {
-    const onHashChange = () => setRoute(parseRouteFromHash());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const onNav = () => setRoute(parseRouteFromLocation());
+    window.addEventListener('hashchange', onNav);
+    window.addEventListener('popstate', onNav);
+    return () => {
+      window.removeEventListener('hashchange', onNav);
+      window.removeEventListener('popstate', onNav);
+    };
   }, []);
 
   useEffect(() => {
@@ -46,14 +65,16 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
+  const isWorkspaceRoute = route === 'studio' || route === 'simulasi';
+
   const evaluations = useMemo(
-    () => evaluateAllChannels(state.sku, state.channelRules),
-    [state.sku, state.channelRules]
+    () => (isWorkspaceRoute ? evaluateAllChannels(state.sku, state.channelRules) : []),
+    [isWorkspaceRoute, state.sku, state.channelRules]
   );
 
   const guardrail = useMemo(
-    () => evaluateGuardrail(evaluations, state.sku),
-    [evaluations, state.sku]
+    () => (isWorkspaceRoute ? evaluateGuardrail(evaluations, state.sku) : null),
+    [isWorkspaceRoute, evaluations, state.sku]
   );
 
   const activeSimChannelRule = useMemo(() => {
@@ -68,14 +89,17 @@ export default function App() {
 
   const simulation = useMemo(
     () =>
-      simulateBuyers(state.sku, activeSimChannelRule, state.referencePriceRp),
-    [state.sku, activeSimChannelRule, state.referencePriceRp]
+      isWorkspaceRoute
+        ? simulateBuyers(state.sku, activeSimChannelRule, state.referencePriceRp)
+        : null,
+    [isWorkspaceRoute, state.sku, activeSimChannelRule, state.referencePriceRp]
   );
 
   const navigate = (nextRoute: AppRoute) => {
     setRoute(nextRoute);
     if (typeof window !== 'undefined') {
-      window.location.hash = `#/${nextRoute}`;
+      window.location.hash = nextRoute === 'ringkasan' ? '#/' : `#/${nextRoute}`;
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   };
 
@@ -144,7 +168,11 @@ export default function App() {
   };
 
   const handleExportCsv = () => {
-    const filename = downloadStrategyCsv(state.sku, evaluations, simulation);
+    const filename = downloadStrategyCsv(
+      state.sku,
+      evaluations,
+      simulation ?? undefined
+    );
     setToastMessage(`CSV strategi diunduh: ${filename}`);
   };
 
@@ -175,65 +203,69 @@ export default function App() {
           </div>
         )}
 
-        {route === 'studio' ? (
-          <MarginStudioPage
-            activePresetId={state.activePresetId}
-            sku={state.sku}
-            referencePriceRp={state.referencePriceRp}
+        {route === 'ringkasan' ? (
+          <LandingPage
             channelRules={state.channelRules}
-            evaluations={evaluations}
-            guardrail={guardrail}
-            simulation={simulation}
-            selectedSimChannelId={activeSimChannelRule.id}
-            onSelectPreset={handleSelectPreset}
-            onUpdateSku={handleUpdateSku}
-            onSelectSimChannel={handleSelectSimChannel}
-            onUpdateFee={handleUpdateFee}
-            onResetDefaultFees={handleResetDefaultFees}
-            onExportCsv={handleExportCsv}
-            onPrintReport={handlePrintReport}
-          />
-        ) : route === 'simulasi' ? (
-          <BuyerSimPage
-            activePresetId={state.activePresetId}
-            sku={state.sku}
-            referencePriceRp={state.referencePriceRp}
-            evaluations={evaluations}
-            selectedChannelId={activeSimChannelRule.id}
-            simulation={simulation}
-            onSelectPreset={handleSelectPreset}
-            onUpdateSku={handleUpdateSku}
-            onSelectChannel={handleSelectSimChannel}
-            onExportCsv={handleExportCsv}
-            onPrintReport={handlePrintReport}
+            onOpenStudio={() => navigate('studio')}
+            onOpenSimulation={() => navigate('simulasi')}
           />
         ) : (
-          <main className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-            <h1 className="text-xl font-bold text-ink">
-              Ringkasan Produk (Tahap 4)
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted">
-              Halaman landing ringkasan akan dibangun di Tahap 4. Gunakan Studio
-              Margin atau Simulasi 300 Pembeli untuk menguji strategi harga
-              sekarang.
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('studio')}
-              className="mt-5 min-h-11 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
-            >
-              Kembali ke Studio Margin
-            </button>
-          </main>
+          <Suspense
+            fallback={
+              <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+                <div
+                  role="status"
+                  aria-label="Memuat workspace"
+                  className="h-48 animate-pulse rounded-xl border border-line bg-surface"
+                />
+              </main>
+            }
+          >
+            {route === 'studio' && guardrail && simulation ? (
+              <MarginStudioPage
+                activePresetId={state.activePresetId}
+                sku={state.sku}
+                referencePriceRp={state.referencePriceRp}
+                channelRules={state.channelRules}
+                evaluations={evaluations}
+                guardrail={guardrail}
+                simulation={simulation}
+                selectedSimChannelId={activeSimChannelRule.id}
+                onSelectPreset={handleSelectPreset}
+                onUpdateSku={handleUpdateSku}
+                onSelectSimChannel={handleSelectSimChannel}
+                onUpdateFee={handleUpdateFee}
+                onResetDefaultFees={handleResetDefaultFees}
+                onExportCsv={handleExportCsv}
+                onPrintReport={handlePrintReport}
+              />
+            ) : simulation ? (
+              <BuyerSimPage
+                activePresetId={state.activePresetId}
+                sku={state.sku}
+                referencePriceRp={state.referencePriceRp}
+                evaluations={evaluations}
+                selectedChannelId={activeSimChannelRule.id}
+                simulation={simulation}
+                onSelectPreset={handleSelectPreset}
+                onUpdateSku={handleUpdateSku}
+                onSelectChannel={handleSelectSimChannel}
+                onExportCsv={handleExportCsv}
+                onPrintReport={handlePrintReport}
+              />
+            ) : null}
+          </Suspense>
         )}
       </div>
 
-      <PrintStrategyReport
-        sku={state.sku}
-        evaluations={evaluations}
-        guardrail={guardrail}
-        simulation={simulation}
-      />
+      {guardrail && simulation && (
+        <PrintStrategyReport
+          sku={state.sku}
+          evaluations={evaluations}
+          guardrail={guardrail}
+          simulation={simulation}
+        />
+      )}
     </>
   );
 }

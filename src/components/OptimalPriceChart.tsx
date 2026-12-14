@@ -122,7 +122,7 @@ export function OptimalPriceChart({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onSelectChannel(ev.channelId)}
-                className={`min-h-9 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`min-h-11 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? 'border-accent bg-accent-tint text-accent'
                     : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
@@ -156,7 +156,7 @@ export function OptimalPriceChart({
           <button
             type="button"
             onClick={() => onApplyOptimalPrice(optimal.hargaJual)}
-            className="min-h-10 rounded-md border border-accent bg-surface px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent-tint"
+            className="min-h-11 rounded-md border border-accent bg-surface px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-tint active:scale-[0.96]"
           >
             Terapkan Harga Optimal
           </button>

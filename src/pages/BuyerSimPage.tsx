@@ -121,7 +121,7 @@ export function BuyerSimPage({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onSelectPreset(preset)}
-                  className={`min-h-10 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-11 rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
                     selected
                       ? 'border-accent bg-accent-tint text-accent'
                       : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-subtle'

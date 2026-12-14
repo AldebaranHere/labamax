@@ -93,11 +93,13 @@ export function PresetSelector({
 
       {showCustomCosts && (
         <div className="mt-4 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="block">
+          <label htmlFor="sku-name" className="block">
             <span className="block text-xs font-medium text-ink-muted">
               Nama Produk
             </span>
             <input
+              id="sku-name"
+              name="skuName"
               type="text"
               value={sku.name}
               onChange={(e) => onUpdateSku({ name: e.target.value })}
@@ -105,11 +107,13 @@ export function PresetSelector({
             />
           </label>
 
-          <label className="block">
+          <label htmlFor="sku-hpp-bahan" className="block">
             <span className="block text-xs font-medium text-ink-muted">
               HPP Bahan Baku (Rp)
             </span>
             <input
+              id="sku-hpp-bahan"
+              name="hppBahan"
               type="number"
               min={0}
               step={500}
@@ -123,11 +127,13 @@ export function PresetSelector({
             />
           </label>
 
-          <label className="block">
+          <label htmlFor="sku-biaya-kemasan" className="block">
             <span className="block text-xs font-medium text-ink-muted">
               Biaya Kemasan (Rp)
             </span>
             <input
+              id="sku-biaya-kemasan"
+              name="biayaKemasan"
               type="number"
               min={0}
               step={500}
@@ -144,11 +150,13 @@ export function PresetSelector({
             />
           </label>
 
-          <label className="block">
+          <label htmlFor="sku-biaya-operasional" className="block">
             <span className="block text-xs font-medium text-ink-muted">
               Operasional / Unit (Rp)
             </span>
             <input
+              id="sku-biaya-operasional"
+              name="biayaOperasionalUnit"
               type="number"
               min={0}
               step={500}

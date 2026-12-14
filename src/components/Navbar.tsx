@@ -21,8 +21,8 @@ export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => onNavigate('studio')}
-            className="flex items-center gap-2 rounded-md text-left focus-visible:outline-2"
+            onClick={() => onNavigate('ringkasan')}
+            className="flex min-h-11 items-center gap-2 rounded-md text-left focus-visible:outline-2"
           >
             <span
               className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-accent text-sm font-extrabold tracking-tight text-white"

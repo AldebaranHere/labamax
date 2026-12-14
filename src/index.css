@@ -54,6 +54,16 @@ body {
   min-height: 100vh;
   background-color: var(--bg-ground);
   color: var(--ink-primary);
+  overflow-x: clip;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 .font-mono-num {

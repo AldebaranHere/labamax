@@ -163,6 +163,22 @@ export function solveSafeMinimumPrice(
   return lo;
 }
 
+export function evaluateChannelUnitEconomics(
+  sku: SkuInput,
+  rule: ChannelRule
+): {
+  hargaSetelahPromoPerUnit: number;
+  labaBersihPerUnit: number;
+} {
+  const snap = computeChannelSnapshot(sku, rule);
+  return {
+    hargaSetelahPromoPerUnit: Math.round(
+      snap.hargaSetelahPromo / sku.bundleQty
+    ),
+    labaBersihPerUnit: Math.round(snap.labaBersih / sku.bundleQty),
+  };
+}
+
 export function evaluateChannel(
   sku: SkuInput,
   rule: ChannelRule

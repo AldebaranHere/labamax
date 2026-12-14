@@ -1,4 +1,4 @@
-import { evaluateChannel } from './channel-fees';
+import { evaluateChannelUnitEconomics } from './channel-fees';
 import type {
   BuyerCohortId,
   BuyerDecision,
@@ -97,7 +97,7 @@ function evaluateBuyerCohortRun(
   hargaSetelahPromoPerUnit: number;
   labaBersihPerUnit: number;
 } {
-  const evalRes = evaluateChannel(sku, rule);
+  const evalRes = evaluateChannelUnitEconomics(sku, rule);
   const effectivePrice = evalRes.hargaSetelahPromoPerUnit;
   const rng = mulberry32(seed);
 
