@@ -6,17 +6,23 @@ import {
   FileText,
   MapPin,
   Store,
+  TrendingUp,
   Users,
 } from 'lucide-react';
-import { formatRupiah } from '../lib/core/channel-fees';
-import { calculateKloterSavings } from '../lib/core/kloter-engine';
-import type { KloterBatch } from '../lib/core/types';
+import { evaluateChannel, formatRupiah } from '../lib/core/channel-fees';
+import {
+  applyKloterToSku,
+  calculateKloterSavings,
+} from '../lib/core/kloter-engine';
+import type { ChannelRule, KloterBatch } from '../lib/core/types';
+import { SKU_PRESETS } from '../lib/storage/demo-store';
 
 interface KloterCardProps {
   batch: KloterBatch;
+  channelRules: ChannelRule[];
   isHighlighted?: boolean;
   isAppliedToStudio?: boolean;
-  onJoinKloter: (batchId: string, participantName: string, qty: number) => void;
+  onRequestJoin: (batch: KloterBatch, desiredQty: number) => void;
   onOpenRecap: (batch: KloterBatch) => void;
   onApplyToStudio: (batch: KloterBatch) => void;
 }
@@ -34,7 +40,10 @@ function sliderProgressStyle(
 function formatDeadlineCountdown(deadlineIso: string): string {
   const target = new Date(`${deadlineIso}T23:59:59+07:00`).getTime();
   const now = Date.now();
-  const diffDays = Math.max(0, Math.ceil((target - now) / (1000 * 60 * 60 * 24)));
+  const diffDays = Math.max(
+    0,
+    Math.ceil((target - now) / (1000 * 60 * 60 * 24))
+  );
   if (diffDays === 0) return 'Tutup hari ini';
   if (diffDays === 1) return 'Sisa 1 hari';
   return `Sisa ${diffDays} hari (${deadlineIso})`;
@@ -42,9 +51,10 @@ function formatDeadlineCountdown(deadlineIso: string): string {
 
 export function KloterCard({
   batch,
+  channelRules,
   isHighlighted,
   isAppliedToStudio,
-  onJoinKloter,
+  onRequestJoin,
   onOpenRecap,
   onApplyToStudio,
 }: KloterCardProps) {
@@ -56,9 +66,6 @@ export function KloterCard({
   const defaultQty = remaining > 0 ? remaining : 0;
 
   const [desiredQty, setDesiredQty] = useState<number>(defaultQty);
-  const [participantName, setParticipantName] = useState<string>(
-    'Usaha UMKM Saya'
-  );
 
   const effectiveQty = isFull
     ? 0
@@ -68,6 +75,26 @@ export function KloterCard({
     () => calculateKloterSavings(batch, effectiveQty),
     [batch, effectiveQty]
   );
+
+  // Live margin lift preview on the linked preset's signature channel
+  const marginLiftPreview = useMemo(() => {
+    const preset =
+      SKU_PRESETS.find((p) => p.id === batch.linkedPresetId) ?? SKU_PRESETS[0];
+    const targetChannelId = preset.sku.enableFoodChannel
+      ? 'gofood'
+      : 'tokopedia';
+    const rule =
+      channelRules.find((r) => r.id === targetChannelId) ?? channelRules[0];
+    const before = evaluateChannel(preset.sku, rule);
+    const after = evaluateChannel(applyKloterToSku(preset.sku, batch), rule);
+    return {
+      presetLabel: preset.label,
+      channelShort: rule.shortName,
+      hematPerUnit: Math.max(0, batch.hargaEceranUnit - batch.hargaGrosirUnit),
+      beforeMargin: before.marginPct,
+      afterMargin: after.marginPct,
+    };
+  }, [batch, channelRules]);
 
   const currentFillPct = Math.min(
     100,
@@ -94,7 +121,7 @@ export function KloterCard({
               <MapPin className="h-3 w-3 text-accent" aria-hidden="true" />
               Kec. {batch.kecamatan}
             </span>
-            <span className="rounded bg-accent-tint px-2 py-0.5 font-mono-num text-xs font-bold text-accent">
+            <span className="font-mono-num rounded bg-accent-tint px-2 py-0.5 text-xs font-bold text-accent">
               Hemat -{hematPct}%
             </span>
             {isAppliedToStudio && (
@@ -114,9 +141,7 @@ export function KloterCard({
 
         <span
           className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-bold ${
-            isFull
-              ? 'bg-safe-bg text-safe-fg'
-              : 'bg-warn-bg text-warn-fg'
+            isFull ? 'bg-safe-bg text-safe-fg' : 'bg-warn-bg text-warn-fg'
           }`}
         >
           {isFull ? (
@@ -146,6 +171,25 @@ export function KloterCard({
             {formatRupiah(batch.hargaGrosirUnit)} / {batch.satuan}
           </span>
         </div>
+      </div>
+
+      {/* Concrete Margin Lift Pill */}
+      <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-accent/25 bg-accent-tint/60 px-3 py-2 text-xs text-accent">
+        <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>
+          <strong>{marginLiftPreview.presetLabel}:</strong> HPP turun{' '}
+          <strong className="font-mono-num">
+            {formatRupiah(marginLiftPreview.hematPerUnit)}
+          </strong>{' '}
+          → Margin {marginLiftPreview.channelShort} naik{' '}
+          <span className="font-mono-num">
+            {marginLiftPreview.beforeMargin.toFixed(1)}%
+          </span>{' '}
+          →{' '}
+          <strong className="font-mono-num">
+            {marginLiftPreview.afterMargin.toFixed(1)}%
+          </strong>
+        </span>
       </div>
 
       {/* Quota Progress Bar */}
@@ -221,13 +265,13 @@ export function KloterCard({
           </div>
 
           <dl className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded bg-surface p-2 border border-line">
+            <div className="rounded border border-line bg-surface p-2">
               <dt className="text-ink-muted">Total Hemat Anda</dt>
               <dd className="font-mono-num mt-0.5 font-bold text-accent">
                 +{formatRupiah(savings.totalHematRp)}
               </dd>
             </div>
-            <div className="rounded bg-surface p-2 border border-line">
+            <div className="rounded border border-line bg-surface p-2">
               <dt className="text-ink-muted">
                 DP Komitmen ({batch.dpPercent}%)
               </dt>
@@ -237,30 +281,13 @@ export function KloterCard({
             </div>
           </dl>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <label htmlFor={`kloter-biz-${batch.id}`} className="sr-only">
-              Nama usaha Anda
-            </label>
-            <input
-              id={`kloter-biz-${batch.id}`}
-              name={`participantName_${batch.id}`}
-              type="text"
-              value={participantName}
-              onChange={(e) => setParticipantName(e.target.value)}
-              placeholder="Nama usaha Anda"
-              className="min-h-11 flex-1 rounded-md border border-line bg-surface px-3 py-2 text-base text-ink sm:text-sm"
-            />
-
-            <button
-              type="button"
-              onClick={() =>
-                onJoinKloter(batch.id, participantName, effectiveQty)
-              }
-              className="min-h-11 shrink-0 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition-transform hover:bg-accent-hover active:scale-[0.96]"
-            >
-              Gabung Kloter (DP {batch.dpPercent}%)
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onRequestJoin(batch, effectiveQty)}
+            className="min-h-11 w-full rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition-transform hover:bg-accent-hover active:scale-[0.96]"
+          >
+            Gabung Kloter (DP {batch.dpPercent}%)
+          </button>
         </div>
       ) : (
         <div className="mt-4 space-y-2.5 rounded-lg border border-[#86EFAC] bg-safe-bg/60 p-3.5">
@@ -277,7 +304,7 @@ export function KloterCard({
               onClick={() => onApplyToStudio(batch)}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-bold text-white transition-transform hover:bg-accent-hover active:scale-[0.96]"
             >
-              <span>Terapkan HPP Patungan ke Studio</span>
+              <span>Terapkan HPP Patungan ke Studio Harga</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
 
@@ -293,7 +320,6 @@ export function KloterCard({
         </div>
       )}
 
-      {/* Footer link for open kloters to still preview recap or apply directly */}
       {!isFull && (
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 text-xs">
           <button

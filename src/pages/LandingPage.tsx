@@ -77,24 +77,24 @@ export function LandingPage({
               onClick={onOpenStudio}
               className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-bold text-white transition-transform hover:bg-accent-hover active:scale-[0.96]"
             >
-              <span>Buka Studio Margin</span>
+              <span>Buka Studio Harga</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
-              onClick={onOpenKloter}
+              onClick={onOpenSimulation}
               className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-3 text-sm font-semibold text-ink transition-colors hover:bg-subtle active:scale-[0.96]"
             >
-              <span>Jelajahi Kloter MOQ</span>
+              <span>Buka Lab Simulasi</span>
             </button>
 
             <button
               type="button"
-              onClick={onOpenSimulation}
+              onClick={onOpenKloter}
               className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
             >
-              <span>Simulasi 300 Pembeli</span>
+              <span>Patungan Grosir</span>
             </button>
           </div>
 
@@ -292,12 +292,12 @@ export function LandingPage({
 
       {/* 3-Step Closed-Loop Overview */}
       <section
-        aria-label="Alur 3 langkah perlindungan margin LABAMAX"
+        aria-label="Alur 3 pilar LABAMAX: Diagnosis, Simulasi, Patungan Grosir"
         className="space-y-4"
       >
         <div className="max-w-2xl">
           <h2 className="text-xl font-extrabold tracking-tight text-ink">
-            Satu alur tertutup: diagnosa margin, tekan HPP, dan uji profit
+            Tiga pilar terhubung: Diagnosis → Simulasi → Patungan Grosir
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
             Bukan sekadar kalkulator persentase kasar — seluruh perhitungan
@@ -312,26 +312,12 @@ export function LandingPage({
               <Calculator className="h-5 w-5" aria-hidden="true" />
             </div>
             <h3 className="mt-3 text-base font-bold text-ink">
-              1. Diagnosa Margin Integer-Rupiah
+              1. Diagnosis — Studio Harga
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-              Bandingkan Tokopedia/TikTok Shop, Shopee, GoFood/ShopeeFood, dan
-              Direct QRIS berdampingan dengan guardrail anti-rugi, bundling
-              1×/2×/3×, dan diskon SAPA UMKM 50%.
-            </p>
-          </article>
-
-          <article className="rounded-xl border border-line bg-surface p-5">
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-accent-tint text-accent">
-              <PackagePlus className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h3 className="mt-3 text-base font-bold text-ink">
-              2. Pangkas HPP via Kloter Patungan MOQ
-            </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-              Gabung patungan bahan baku &amp; kemasan bersama UMKM sekecamatan
-              Semarang (DP 30%, otomatis terbit Rekap Tagihan &amp; Drop Point
-              saat 100%) dan langsung terapkan HPP grosirnya ke Studio.
+              Hitung margin integer-Rupiah lintas kanal, Promo Stack (Voucher
+              Toko, Affiliate, Gratis Ongkir XTRA), ROAS Floor iklan, SAPA UMKM
+              -50%, hingga Audit Katalog CSV massal.
             </p>
           </article>
 
@@ -340,12 +326,26 @@ export function LandingPage({
               <Users className="h-5 w-5" aria-hidden="true" />
             </div>
             <h3 className="mt-3 text-base font-bold text-ink">
-              3. Stress-Test 300 Pembeli &amp; Dampak Bulanan
+              2. Simulasi — Lab Simulasi
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-              Lihat kenaikan laba bulanan &amp; percepatan BEP dari Eceran vs.
-              Kloter MOQ, uji 4 segmen pembeli Indonesia dengan rentang
-              P10/P50/P90, lalu ekspor CSV atau cetak laporan A4.
+              Uji efek domino kenaikan bahan baku pada 5 menu terhubung,
+              bandingkan laba bulanan &amp; BEP Eceran vs. Kloter MOQ, dan
+              jalankan stress-test 300 pembeli (P10/P50/P90).
+            </p>
+          </article>
+
+          <article className="rounded-xl border border-line bg-surface p-5">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-accent-tint text-accent">
+              <PackagePlus className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h3 className="mt-3 text-base font-bold text-ink">
+              3. Aksi — Patungan Grosir MOQ
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+              Gabung kloter bahan baku &amp; kemasan sekecamatan Semarang (DP
+              30%, otomatis terbit Rekap Tagihan &amp; Drop Point saat 100%)
+              lalu terapkan HPP grosirnya langsung ke Studio Harga.
             </p>
           </article>
         </div>

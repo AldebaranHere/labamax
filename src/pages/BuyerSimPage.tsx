@@ -9,6 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { BuyerSwarmCanvas } from '../components/BuyerSwarmCanvas';
+import { MaterialShockPanel } from '../components/MaterialShockPanel';
 import { compareEceranVsKloter } from '../lib/core/buyer-simulator';
 import { formatRupiah } from '../lib/core/channel-fees';
 import { applyKloterToSku } from '../lib/core/kloter-engine';
@@ -28,6 +29,7 @@ interface BuyerSimPageProps {
   sku: SkuInput;
   baselineSku: SkuInput;
   referencePriceRp: number;
+  channelRules: ChannelRule[];
   activeChannelRule: ChannelRule;
   kloters: KloterBatch[];
   evaluations: ChannelEvaluation[];
@@ -66,6 +68,7 @@ export function BuyerSimPage({
   sku,
   baselineSku,
   referencePriceRp,
+  channelRules,
   activeChannelRule,
   kloters,
   evaluations,
@@ -131,11 +134,11 @@ export function BuyerSimPage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Simulasi Dampak &amp; Stress-Test 300 Pembeli
+            Lab Simulasi
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Bandingkan dampak nyata beli eceran vs. patungan Kloter MOQ per
-            bulan, lalu uji elastisitas harga pada 4 segmen pembeli Indonesia.
+            Uji efek domino kenaikan bahan baku, bandingkan dampak bulanan
+            Eceran vs. Patungan Grosir, dan jalankan stress-test 300 pembeli.
           </p>
         </div>
 
@@ -159,6 +162,13 @@ export function BuyerSimPage({
           </button>
         </div>
       </div>
+
+      {/* Material Cost-Shock Ripple Simulator */}
+      <MaterialShockPanel
+        channelRules={channelRules}
+        kloters={kloters}
+        onOpenKloterPage={onOpenKloterPage}
+      />
 
       {/* Before-vs-After Real-Case Card: Beli Eceran vs. Patungan Kloter MOQ */}
       <section

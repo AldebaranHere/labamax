@@ -115,7 +115,7 @@ export function GuardrailBanner({
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-current/35 bg-white/85 px-3.5 py-2 text-xs font-bold text-ink transition-colors hover:bg-white active:scale-[0.96]"
               >
                 <PackagePlus className="h-4 w-4 text-accent" aria-hidden="true" />
-                <span>Hemat HPP via Kloter MOQ</span>
+                <span>Turunkan HPP via Patungan Grosir</span>
               </button>
             )}
 

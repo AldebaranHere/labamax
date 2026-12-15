@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { MapPin, Plus } from 'lucide-react';
+import { JoinKloterDialog } from '../components/JoinKloterDialog';
 import { KloterCard } from '../components/KloterCard';
 import { KloterRecapDialog } from '../components/KloterRecapDialog';
 import { OpenKloterDialog } from '../components/OpenKloterDialog';
-import type { KloterBatch } from '../lib/core/types';
+import type { ChannelRule, KloterBatch } from '../lib/core/types';
 
 interface KloterPageProps {
   kloters: KloterBatch[];
+  channelRules: ChannelRule[];
   highlightedKloterId?: string | null;
   activeAppliedKloterId?: string | null;
   onJoinKloter: (
@@ -20,6 +22,7 @@ interface KloterPageProps {
 
 export function KloterPage({
   kloters,
+  channelRules,
   highlightedKloterId,
   activeAppliedKloterId,
   onJoinKloter,
@@ -29,6 +32,10 @@ export function KloterPage({
   const [selectedDistrict, setSelectedDistrict] = useState<string>('Semua');
   const [openDialog, setOpenDialog] = useState(false);
   const [recapBatchId, setRecapBatchId] = useState<string | null>(null);
+  const [joinRequest, setJoinRequest] = useState<{
+    batch: KloterBatch;
+    qty: number;
+  } | null>(null);
 
   const districts = useMemo(() => {
     const unique = Array.from(new Set(kloters.map((k) => k.kecamatan)));
@@ -45,12 +52,13 @@ export function KloterPage({
     [kloters, recapBatchId]
   );
 
-  const handleJoin = (
+  const handleConfirmJoin = (
     batchId: string,
     participantName: string,
     qty: number
   ) => {
     const updated = onJoinKloter(batchId, participantName, qty);
+    setJoinRequest(null);
     if (updated && updated.status === 'KUOTA_PENUH') {
       setRecapBatchId(updated.id);
     }
@@ -61,12 +69,12 @@ export function KloterPage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Kloter Patungan MOQ Semarang
+            Patungan Grosir MOQ Semarang
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
             Gabung patungan bahan baku &amp; kemasan bersama UMKM sekecamatan
             untuk menembus MOQ pabrik (hemat 30–42%), lalu langsung terapkan
-            HPP barunya ke Studio Margin.
+            HPP grosirnya ke Studio Harga.
           </p>
         </div>
 
@@ -118,9 +126,10 @@ export function KloterPage({
           <KloterCard
             key={batch.id}
             batch={batch}
+            channelRules={channelRules}
             isHighlighted={highlightedKloterId === batch.id}
             isAppliedToStudio={activeAppliedKloterId === batch.id}
-            onJoinKloter={handleJoin}
+            onRequestJoin={(b, qty) => setJoinRequest({ batch: b, qty })}
             onOpenRecap={(b) => setRecapBatchId(b.id)}
             onApplyToStudio={onApplyKloterToStudio}
           />
@@ -128,14 +137,21 @@ export function KloterPage({
       </section>
 
       <footer className="rounded-xl border border-line bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-muted">
-        <strong className="text-ink">Cara Kerja Patungan MOQ:</strong> Setiap
-        UMKM mengunci porsi dengan DP komitmen 30%. Begitu kuota kloter
+        <strong className="text-ink">Cara Kerja Patungan Grosir MOQ:</strong>{' '}
+        Setiap UMKM mengunci porsi dengan DP komitmen 30%. Begitu kuota kloter
         mencapai 100%, sistem otomatis menerbitkan{' '}
         <em>Rekap Tagihan &amp; Titik Ambil (Drop Point)</em> kecamatan —
         didukung riset pembelian bersama (<em>Tella &amp; Virolainen, 2005</em>;{' '}
         <em>Nollet &amp; Beaulieu, 2005</em>) untuk menekan biaya bahan baku
         usaha mikro.
       </footer>
+
+      <JoinKloterDialog
+        batch={joinRequest?.batch ?? null}
+        initialQty={joinRequest?.qty ?? 0}
+        onClose={() => setJoinRequest(null)}
+        onConfirmJoin={handleConfirmJoin}
+      />
 
       <OpenKloterDialog
         isOpen={openDialog}

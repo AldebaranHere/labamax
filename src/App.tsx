@@ -362,10 +362,12 @@ export default function App() {
                 onOpenKloterRescue={handleOpenKloterRescue}
                 onExportCsv={handleExportCsv}
                 onPrintReport={handlePrintReport}
+                onNotify={setToastMessage}
               />
             ) : route === 'kloter' ? (
               <KloterPage
                 kloters={state.kloters}
+                channelRules={state.channelRules}
                 highlightedKloterId={highlightedKloterId}
                 activeAppliedKloterId={state.sku.activeKloterApplied?.batchId}
                 onJoinKloter={handleJoinKloter}
@@ -378,6 +380,7 @@ export default function App() {
                 sku={state.sku}
                 baselineSku={state.baselineSku}
                 referencePriceRp={state.referencePriceRp}
+                channelRules={state.channelRules}
                 activeChannelRule={activeSimChannelRule}
                 kloters={state.kloters}
                 evaluations={evaluations}

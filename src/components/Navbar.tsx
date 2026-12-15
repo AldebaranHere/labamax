@@ -1,6 +1,6 @@
 import { RotateCcw } from 'lucide-react';
 
-export type AppRoute = 'ringkasan' | 'studio' | 'kloter' | 'simulasi';
+export type AppRoute = 'ringkasan' | 'studio' | 'simulasi' | 'kloter';
 
 interface NavbarProps {
   activeRoute: AppRoute;
@@ -10,9 +10,9 @@ interface NavbarProps {
 
 const NAV_ITEMS: Array<{ id: AppRoute; label: string }> = [
   { id: 'ringkasan', label: 'Ringkasan' },
-  { id: 'studio', label: 'Studio Margin' },
-  { id: 'kloter', label: 'Kloter MOQ' },
-  { id: 'simulasi', label: 'Simulasi' },
+  { id: 'studio', label: 'Studio Harga' },
+  { id: 'simulasi', label: 'Lab Simulasi' },
+  { id: 'kloter', label: 'Patungan Grosir' },
 ];
 
 export function BrandMark({ size = 32 }: { size?: number }) {
@@ -38,11 +38,9 @@ export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
             className="flex min-h-11 items-center gap-2 rounded-md text-left focus-visible:outline-2"
           >
             <BrandMark />
-            <div>
-              <span className="block text-base font-extrabold tracking-tight text-ink">
-                LABAMAX
-              </span>
-            </div>
+            <span className="block text-base font-extrabold tracking-tight text-ink">
+              LABAMAX
+            </span>
           </button>
         </div>
 

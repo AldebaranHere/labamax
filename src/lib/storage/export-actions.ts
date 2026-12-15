@@ -1,5 +1,7 @@
+import { exportFixedCatalogCsv } from '../core/bulk-audit';
 import { buildStrategyCsv } from '../core/csv-export';
 import type {
+  BulkAuditSummary,
   BuyerSimulationResult,
   ChannelEvaluation,
   SkuInput,
@@ -13,14 +15,7 @@ function slugifyFilename(name: string): string {
   return cleaned || 'produk-umkm';
 }
 
-export function downloadStrategyCsv(
-  sku: SkuInput,
-  evaluations: ChannelEvaluation[],
-  simulation?: BuyerSimulationResult
-): string {
-  const csvContent = buildStrategyCsv(sku, evaluations, simulation);
-  const filename = `labamax-strategi-${slugifyFilename(sku.name)}.csv`;
-
+function triggerCsvDownload(csvContent: string, filename: string): string {
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const blob = new Blob([`\uFEFF${csvContent}`], {
       type: 'text/csv;charset=utf-8;',
@@ -35,6 +30,21 @@ export function downloadStrategyCsv(
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-
   return filename;
+}
+
+export function downloadStrategyCsv(
+  sku: SkuInput,
+  evaluations: ChannelEvaluation[],
+  simulation?: BuyerSimulationResult
+): string {
+  const csvContent = buildStrategyCsv(sku, evaluations, simulation);
+  const filename = `labamax-strategi-${slugifyFilename(sku.name)}.csv`;
+  return triggerCsvDownload(csvContent, filename);
+}
+
+export function downloadFixedCatalogCsv(audit: BulkAuditSummary): string {
+  const csvContent = exportFixedCatalogCsv(audit);
+  const filename = `labamax-harga-aman-${audit.channelId}.csv`;
+  return triggerCsvDownload(csvContent, filename);
 }

@@ -165,6 +165,30 @@ export function ChannelComparisonGrid({
                 </dl>
               </details>
 
+              <div
+                className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-xs ${
+                  ev.roasFloor === null
+                    ? 'border-[#FCA5A5] bg-danger-bg/60 text-danger-fg'
+                    : ev.roasWarning
+                      ? 'border-[#FCD34D] bg-warn-bg/70 text-warn-fg'
+                      : 'border-line bg-ground text-ink-muted'
+                }`}
+              >
+                <span>
+                  Max Iklan:{' '}
+                  <strong className="font-mono-num text-ink">
+                    {formatRupiah(ev.maxAdSpendRp)}
+                  </strong>
+                </span>
+                <span className="font-mono-num font-bold">
+                  {ev.roasFloor === null
+                    ? 'ROAS: Tidak Layak Iklan'
+                    : ev.roasWarning
+                      ? `ROAS Min ${ev.roasFloor}× (Berisiko Boncos)`
+                      : `ROAS Min ${ev.roasFloor}×`}
+                </span>
+              </div>
+
               <div className="mt-auto pt-2">
               <div className="flex min-h-11 items-center justify-between gap-2 border-t border-line pt-3 text-[13px]">
                 <span className="text-ink-muted">
