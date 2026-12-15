@@ -184,7 +184,7 @@ export function ShareKloterDialog({
                   dangerouslySetInnerHTML={{ __html: qrSvg }}
                 />
               ) : (
-                <div className="h-[220px] w-[220px] animate-pulse rounded-lg bg-subtle" />
+                <div className="h-55 w-55 animate-pulse rounded-lg bg-subtle" />
               )}
               <p className="max-w-sm text-xs text-ink-muted">
                 Pindai QR ini dari HP UMKM lain untuk langsung mengimpor &amp;

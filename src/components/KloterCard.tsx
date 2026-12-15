@@ -139,7 +139,7 @@ export function KloterCard({
         {isAppliedToStudio ? (
           <span className="badge-safe shrink-0">Aktif di Studio</span>
         ) : (
-          <span className="font-mono-num shrink-0 rounded-[6px] bg-accent-tint px-2 py-1 text-xs font-semibold text-accent">
+          <span className="font-mono-num shrink-0 rounded-md bg-accent-tint px-2 py-1 text-xs font-semibold text-accent">
             −{hematPct}%
           </span>
         )}
@@ -224,7 +224,7 @@ export function KloterCard({
               <label htmlFor={`kloter-qty-${batch.id}`} className="text-sm font-medium text-ink">
                 Jumlah ambilanmu
               </label>
-              <span className={`font-mono-num rounded-[6px] px-1.5 py-0.5 text-sm font-semibold ${crosses ? 'bg-accent text-white' : 'bg-subtle text-ink'}`}>
+              <span className={`font-mono-num rounded-md px-1.5 py-0.5 text-sm font-semibold ${crosses ? 'bg-accent text-white' : 'bg-subtle text-ink'}`}>
                 {effectiveQty.toLocaleString('id-ID')} {batch.satuan}
               </span>
             </div>

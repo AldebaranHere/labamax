@@ -108,7 +108,7 @@ export function ChannelComparisonGrid({
                       {formatRupiah(ev.labaBersihPerUnit)}
                     </span>
                     {isLoss && (
-                      <span className="mt-2 inline-block rounded-[6px] border-2 border-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-danger-fg">
+                      <span className="mt-2 inline-block rounded-md border-2 border-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-danger-fg">
                         Promo diblokir
                       </span>
                     )}
@@ -133,7 +133,7 @@ export function ChannelComparisonGrid({
               </button>
 
               <details className="disclosure mt-4">
-                <summary className="flex min-h-11 items-center justify-between rounded-[12px] px-1 text-[13px] font-medium text-ink-muted hover:text-ink">
+                <summary className="flex min-h-11 items-center justify-between rounded-xl px-1 text-[13px] font-medium text-ink-muted hover:text-ink">
                   <span>
                     Rincian potongan{' '}
                     <span className="font-mono-num text-ink">

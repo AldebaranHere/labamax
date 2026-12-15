@@ -131,7 +131,7 @@ export function MaterialShockPanel({
                   {ing.label}
                 </label>
                 <span
-                  className={`font-mono-num rounded-[6px] px-1.5 py-0.5 text-sm font-semibold ${
+                  className={`font-mono-num rounded-md px-1.5 py-0.5 text-sm font-semibold ${
                     val > 0 ? 'bg-danger-bg text-danger-fg' : 'bg-subtle text-ink-muted'
                   }`}
                 >
@@ -202,8 +202,8 @@ export function MaterialShockPanel({
       )}
 
       {/* Ripple ledger: rows whose HPP changed flash, one after another */}
-      <div className="overflow-x-auto rounded-[16px] border border-ink/90">
-        <table className="ledger min-w-[720px]">
+      <div className="overflow-x-auto rounded-2xl border border-ink/90">
+        <table className="ledger min-w-180">
           <thead>
             <tr>
               <th className="text-left">Menu</th>
@@ -225,7 +225,7 @@ export function MaterialShockPanel({
                 <td className="font-medium text-ink">
                   {item.namaMenu}
                   {item.breached && (
-                    <span className="ml-2 rounded-[4px] border border-[#DC2626] px-1 text-[10px] font-bold uppercase tracking-[0.08em] text-danger-fg">
+                    <span className="ml-2 rounded-sm border border-[#DC2626] px-1 text-[10px] font-bold uppercase tracking-[0.08em] text-danger-fg">
                       Jebol
                     </span>
                   )}

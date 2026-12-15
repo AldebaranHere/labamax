@@ -51,7 +51,7 @@ export function AppShell({
               aria-current={activeRoute === id ? 'page' : undefined}
               className="side-item w-full"
             >
-              <Icon className="h-[18px] w-[18px]" strokeWidth={activeRoute === id ? 2.25 : 1.75} aria-hidden="true" />
+              <Icon className="h-4.5 w-4.5" strokeWidth={activeRoute === id ? 2.25 : 1.75} aria-hidden="true" />
               {label}
             </button>
           ))}
@@ -67,7 +67,7 @@ export function AppShell({
 
         <div className="mt-auto">
           <button type="button" onClick={onResetDemo} className="side-item w-full">
-            <RotateCcw className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            <RotateCcw className="h-4.5 w-4.5" strokeWidth={1.75} aria-hidden="true" />
             Reset demo
           </button>
           <p className="px-3 pt-2 text-[11px] leading-relaxed text-ink-muted">

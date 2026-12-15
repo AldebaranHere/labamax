@@ -284,11 +284,12 @@ describe('buyer-simulator: 15-point price sweep & 25-trial Monte Carlo risk band
 
   it('runs 1,000 seeded Monte Carlo trials deterministically in under 15ms with valid P10 <= P50 <= P90', () => {
     const t0 = performance.now();
-    const simA = simulateBuyers(
+    const bandA = runMonteCarloRiskBand(
       batikSku,
       tokopediaRule,
       batikPreset.referencePriceRp,
-      2026
+      2026,
+      1000
     );
     const elapsedMs = performance.now() - t0;
     const simB = simulateBuyers(
@@ -298,15 +299,11 @@ describe('buyer-simulator: 15-point price sweep & 25-trial Monte Carlo risk band
       2026
     );
 
-    expect(simA.riskBand.trialCount).toBe(1000);
-    expect(simA.riskBand.trials).toBe(1000);
+    expect(bandA.trialCount).toBe(1000);
+    expect(bandA.trials).toBe(1000);
     expect(elapsedMs).toBeLessThan(15);
-    expect(simA.riskBand).toEqual(simB.riskBand);
-    expect(simA.riskBand.p10NetProfitRp).toBeLessThanOrEqual(
-      simA.riskBand.p50NetProfitRp
-    );
-    expect(simA.riskBand.p50NetProfitRp).toBeLessThanOrEqual(
-      simA.riskBand.p90NetProfitRp
-    );
+    expect(bandA).toEqual(simB.riskBand);
+    expect(bandA.p10NetProfitRp).toBeLessThanOrEqual(bandA.p50NetProfitRp);
+    expect(bandA.p50NetProfitRp).toBeLessThanOrEqual(bandA.p90NetProfitRp);
   });
 });

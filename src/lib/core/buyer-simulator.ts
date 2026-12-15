@@ -213,10 +213,16 @@ export function runMonteCarloRiskBand(
   rule: ChannelRule,
   referencePriceRp: number,
   baseSeed: number = DEFAULT_SEED,
-  trials: number = DEFAULT_MONTE_CARLO_TRIALS
+  trials: number = DEFAULT_MONTE_CARLO_TRIALS,
+  precomputedRun?: {
+    cohorts: CohortSummary[];
+    labaBersihPerUnit: number;
+  }
 ): MonteCarloRiskBand {
   const safeTrials = Math.max(1, Math.round(trials));
-  const baseRun = evaluateBuyerCohortRun(sku, rule, referencePriceRp, baseSeed);
+  const baseRun =
+    precomputedRun ??
+    evaluateBuyerCohortRun(sku, rule, referencePriceRp, baseSeed);
   const labaUnit = baseRun.labaBersihPerUnit;
   const cohortBaseBeli = baseRun.cohorts.map((c) => c.beli);
   const cohortTotals = baseRun.cohorts.map((c) => c.total);
@@ -280,7 +286,8 @@ export function simulateBuyers(
     rule,
     referencePriceRp,
     seed,
-    DEFAULT_MONTE_CARLO_TRIALS
+    DEFAULT_MONTE_CARLO_TRIALS,
+    run
   );
 
   return {

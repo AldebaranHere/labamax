@@ -51,7 +51,7 @@ function SweepTooltip({ active, payload }: CustomTooltipProps) {
   const loss = pt.totalNetProfitRp <= 0;
 
   return (
-    <div className="min-w-[13rem] rounded-[10px] border border-line bg-surface/95 p-3 text-xs shadow-[0_8px_24px_-8px_rgb(15_23_42/0.2)] backdrop-blur">
+    <div className="min-w-52 rounded-[10px] border border-line bg-surface/95 p-3 text-xs shadow-[0_8px_24px_-8px_rgb(15_23_42/0.2)] backdrop-blur">
       <p className="text-[11px] text-ink-muted">Harga jual</p>
       <p className="font-mono-num text-sm font-semibold text-ink">
         {formatRupiah(pt.hargaJual)}

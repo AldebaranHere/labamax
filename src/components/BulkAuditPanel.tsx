@@ -138,7 +138,7 @@ export function BulkAuditPanel({
           }`}
         >
           <div className="flex items-start gap-3.5">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-subtle text-ink" aria-hidden="true">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-subtle text-ink" aria-hidden="true">
               <Upload className="h-5 w-5" />
             </span>
             <div>
@@ -248,7 +248,7 @@ export function BulkAuditPanel({
       </div>
 
       {errorMsg && (
-        <p role="alert" className="rounded-[12px] border border-[#FCA5A5] bg-danger-bg px-4 py-3 text-sm font-medium text-danger-fg">
+        <p role="alert" className="rounded-xl border border-[#FCA5A5] bg-danger-bg px-4 py-3 text-sm font-medium text-danger-fg">
           {errorMsg}
         </p>
       )}
@@ -291,7 +291,7 @@ export function BulkAuditPanel({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(active ? 'ALL' : t.key)}
-                className={`group flex min-h-11 flex-col items-start rounded-[12px] px-2 py-1.5 text-left transition-colors sm:px-3 ${
+                className={`group flex min-h-11 flex-col items-start rounded-xl px-2 py-1.5 text-left transition-colors sm:px-3 ${
                   active ? 'bg-surface shadow-[0_0_0_1.5px_var(--ink-primary)]' : 'hover:bg-surface/70'
                 }`}
               >
@@ -307,8 +307,8 @@ export function BulkAuditPanel({
       </div>
 
       {/* Ledger */}
-      <div className="overflow-x-auto rounded-[16px] border border-ink/90">
-        <table className="ledger min-w-[820px]">
+      <div className="overflow-x-auto rounded-2xl border border-ink/90">
+        <table className="ledger min-w-205">
           <thead>
             <tr>
               <th className="text-left">SKU · produk</th>
@@ -345,7 +345,7 @@ export function BulkAuditPanel({
                   <StatusPill status={row.status} />
                 </td>
                 <td className="num">
-                  <span className="rounded-[6px] bg-accent-tint px-2 py-1 font-semibold text-accent">
+                  <span className="rounded-md bg-accent-tint px-2 py-1 font-semibold text-accent">
                     {formatRupiah(row.hargaBaruAmanRp)}
                   </span>
                 </td>

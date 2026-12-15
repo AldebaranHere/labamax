@@ -215,7 +215,7 @@ export function MarginStudioPage({
           </div>
 
           {/* Fail-closed zone: the work area turns blush when any channel loses money */}
-          <div className="guard-zone -mx-3 space-y-6 rounded-[24px] px-3 py-3 sm:-mx-4 sm:px-4" data-guard={guardrail.overallStatus}>
+          <div className="guard-zone -mx-3 space-y-6 rounded-3xl px-3 py-3 sm:-mx-4 sm:px-4" data-guard={guardrail.overallStatus}>
           {/* Fail-Closed Guardrail + Inline Patungan Grosir Rescue CTA */}
           <GuardrailBanner
             guardrail={guardrail}
@@ -260,7 +260,7 @@ export function MarginStudioPage({
 
           {/* Full width: the profit curve reads best wide */}
           <WhenVisible minHeight={460}>
-          <Suspense fallback={<div className="panel h-[460px]" aria-hidden="true" />}>
+          <Suspense fallback={<div className="panel h-115" aria-hidden="true" />}>
           <OptimalPriceChart
             evaluations={evaluations}
             selectedChannelId={selectedSimChannelId}

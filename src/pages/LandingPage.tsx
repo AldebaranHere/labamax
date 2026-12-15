@@ -117,12 +117,12 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
                   />
                   {kloterOn && (
                     <span
-                      className="absolute -top-1 h-[18px] w-[2px] rounded bg-[#94A3B8]"
+                      className="absolute -top-1 h-4.5 w-0.5 rounded bg-[#94A3B8]"
                       style={{ left: pin(before.marginPct) }}
                       title="Sebelum patungan"
                     />
                   )}
-                  <span className="absolute -top-1.5 h-[22px] w-[2px] bg-ink" style={{ left: pin(TARGET_MARGIN) }} />
+                  <span className="absolute -top-1.5 h-5.5 w-0.5 bg-ink" style={{ left: pin(TARGET_MARGIN) }} />
                 </div>
                 <div className="mt-2 flex justify-between text-xs text-ink-muted">
                   <span>

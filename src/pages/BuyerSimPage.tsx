@@ -275,7 +275,7 @@ export function BuyerSimPage({
               <label htmlFor="sim-slider-promo" className="text-sm font-medium text-ink">
                 Diskon promo / voucher
               </label>
-              <span className="font-mono-num rounded-[6px] bg-subtle px-1.5 py-0.5 text-sm font-semibold text-ink">{sku.diskonPromoPct}%</span>
+              <span className="font-mono-num rounded-md bg-subtle px-1.5 py-0.5 text-sm font-semibold text-ink">{sku.diskonPromoPct}%</span>
             </div>
             <input
               id="sim-slider-promo"
@@ -323,7 +323,7 @@ export function BuyerSimPage({
                   <p className="mt-0.5 text-xs text-ink-muted">{COHORT_NOTES[cohort.cohort]}</p>
                 </div>
                 <div className="md:col-span-5">
-                  <div className="flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-subtle" aria-hidden="true">
+                  <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
                     <div className="bg-accent" style={{ width: `${beliPct}%` }} />
                     <div className="bg-[#D97706]" style={{ width: `${tungguPct}%` }} />
                     <div className="bg-[#DC2626]" style={{ width: `${batalPct}%` }} />
