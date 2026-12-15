@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   FileText,
   MapPin,
+  QrCode,
   Store,
   Users,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ interface KloterCardProps {
   isAppliedToStudio?: boolean;
   onRequestJoin: (batch: KloterBatch, desiredQty: number) => void;
   onOpenRecap: (batch: KloterBatch) => void;
+  onOpenShare: (batch: KloterBatch) => void;
   onApplyToStudio: (batch: KloterBatch) => void;
 }
 
@@ -55,6 +57,7 @@ export function KloterCard({
   isAppliedToStudio,
   onRequestJoin,
   onOpenRecap,
+  onOpenShare,
   onApplyToStudio,
 }: KloterCardProps) {
   const remaining = Math.max(0, batch.moqTarget - batch.currentJoinedQty);
@@ -143,7 +146,7 @@ export function KloterCard({
       </div>
 
       {/* Price + margin lift on one hairline row */}
-      <dl className="mt-4 grid grid-cols-3 border-y border-[var(--hair)] py-3">
+      <dl className="mt-4 grid grid-cols-3 border-y border-(--hair) py-3">
         <div>
           <dt className="text-[11px] text-ink-muted">Eceran</dt>
           <dd className="font-mono-num mt-0.5 text-sm text-ink-muted line-through decoration-[#94A3B8]">
@@ -275,10 +278,16 @@ export function KloterCard({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={() => onOpenRecap(batch)} className="btn btn-ghost btn-sm">
-              <FileText className="h-4 w-4" aria-hidden="true" />
-              Peserta &amp; drop point
-            </button>
+            <div className="flex flex-wrap items-center gap-1">
+              <button type="button" onClick={() => onOpenShare(batch)} className="btn btn-ghost btn-sm">
+                <QrCode className="h-4 w-4 text-accent" aria-hidden="true" />
+                Bagikan QR / WA
+              </button>
+              <button type="button" onClick={() => onOpenRecap(batch)} className="btn btn-ghost btn-sm">
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                Peserta &amp; drop point
+              </button>
+            </div>
             <button type="button" onClick={() => onRequestJoin(batch, effectiveQty)} className="btn btn-outline-accent">
               {crosses ? 'Gabung & kunci harga' : `Gabung · DP ${batch.dpPercent}%`}
             </button>
@@ -290,19 +299,25 @@ export function KloterCard({
             Harga grosir <span className="font-mono-num font-semibold text-ink">{formatRupiah(batch.hargaGrosirUnit)}/{batch.satuan}</span>{' '}
             terkunci. Rekap tagihan DP {batch.dpPercent}% dan drop point siap.
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="space-y-2">
             <button
               type="button"
               onClick={() => onApplyToStudio(batch)}
-              className={`btn flex-1 ${isAppliedToStudio ? 'btn-outline' : 'btn-primary'}`}
+              className={`btn w-full ${isAppliedToStudio ? 'btn-outline' : 'btn-primary'}`}
             >
               {isAppliedToStudio ? 'Buka di Studio Harga' : 'Terapkan HPP Patungan ke Studio Harga'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => onOpenRecap(batch)} className="btn btn-outline">
-              <FileText className="h-4 w-4" aria-hidden="true" />
-              Rekap &amp; drop point
-            </button>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button type="button" onClick={() => onOpenRecap(batch)} className="btn btn-outline w-full">
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                Rekap &amp; drop point
+              </button>
+              <button type="button" onClick={() => onOpenShare(batch)} className="btn btn-outline w-full">
+                <QrCode className="h-4 w-4 text-accent" aria-hidden="true" />
+                Bagikan QR / WA
+              </button>
+            </div>
           </div>
         </div>
       )}

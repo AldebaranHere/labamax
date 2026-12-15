@@ -5,6 +5,7 @@ import { Masthead } from '../components/Masthead';
 import { KloterCard } from '../components/KloterCard';
 import { KloterRecapDialog } from '../components/KloterRecapDialog';
 import { OpenKloterDialog } from '../components/OpenKloterDialog';
+import { ShareKloterDialog } from '../components/ShareKloterDialog';
 import type { ChannelRule, KloterBatch } from '../lib/core/types';
 
 interface KloterPageProps {
@@ -19,6 +20,7 @@ interface KloterPageProps {
   ) => KloterBatch | null;
   onCreateKloter: (batch: KloterBatch) => void;
   onApplyKloterToStudio: (batch: KloterBatch) => void;
+  onNotify?: (msg: string) => void;
 }
 
 export function KloterPage({
@@ -29,10 +31,12 @@ export function KloterPage({
   onJoinKloter,
   onCreateKloter,
   onApplyKloterToStudio,
+  onNotify,
 }: KloterPageProps) {
   const [selectedDistrict, setSelectedDistrict] = useState<string>('Semua');
   const [openDialog, setOpenDialog] = useState(false);
   const [recapBatchId, setRecapBatchId] = useState<string | null>(null);
+  const [shareBatchId, setShareBatchId] = useState<string | null>(null);
   const [joinRequest, setJoinRequest] = useState<{
     batch: KloterBatch;
     qty: number;
@@ -51,6 +55,11 @@ export function KloterPage({
   const recapBatch = useMemo(
     () => kloters.find((k) => k.id === recapBatchId) ?? null,
     [kloters, recapBatchId]
+  );
+
+  const shareBatch = useMemo(
+    () => kloters.find((k) => k.id === shareBatchId) ?? null,
+    [kloters, shareBatchId]
   );
 
   const handleConfirmJoin = (
@@ -127,12 +136,13 @@ export function KloterPage({
             isAppliedToStudio={activeAppliedKloterId === batch.id}
             onRequestJoin={(b, qty) => setJoinRequest({ batch: b, qty })}
             onOpenRecap={(b) => setRecapBatchId(b.id)}
+            onOpenShare={(b) => setShareBatchId(b.id)}
             onApplyToStudio={onApplyKloterToStudio}
           />
         ))}
       </section>
 
-      <footer className="border-t border-[var(--hair)] pt-4 text-xs leading-relaxed text-ink-muted">
+      <footer className="border-t border-(--hair) pt-4 text-xs leading-relaxed text-ink-muted">
         <strong className="text-ink">Cara kerja.</strong> Tiap UMKM mengunci porsi dengan DP komitmen 30%. Saat kuota
         100%, LABAMAX menerbitkan rekap tagihan dan titik ambil (drop point) kecamatan. Dasar riset: pembelian
         bersama (<em>Tella &amp; Virolainen, 2005</em>; <em>Nollet &amp; Beaulieu, 2005</em>).
@@ -155,6 +165,13 @@ export function KloterPage({
         batch={recapBatch}
         onClose={() => setRecapBatchId(null)}
         onApplyToStudio={onApplyKloterToStudio}
+        onNotify={onNotify}
+      />
+
+      <ShareKloterDialog
+        batch={shareBatch}
+        onClose={() => setShareBatchId(null)}
+        onNotify={onNotify}
       />
     </main>
   );

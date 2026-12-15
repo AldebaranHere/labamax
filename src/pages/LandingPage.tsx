@@ -72,7 +72,7 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
             <button
               type="button"
               onClick={onOpenKloter}
-              className="min-h-11 text-sm font-semibold text-ink underline decoration-[var(--hair-strong)] underline-offset-[6px] hover:decoration-ink"
+              className="min-h-11 text-sm font-semibold text-ink underline decoration-(--hair-strong) underline-offset-[6px] hover:decoration-ink"
             >
               Lihat patungan grosir
             </button>
@@ -82,7 +82,7 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
         {/* Live rescue loop */}
         <div className="lg:col-span-6">
           <div className="panel overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--hair)] px-5 py-3.5 sm:px-6">
+            <div className="flex items-center justify-between gap-3 border-b border-(--hair) px-5 py-3.5 sm:px-6">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink">{preset.sku.name}</p>
                 <p className="font-mono-num text-xs text-ink-muted">
@@ -140,7 +140,7 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
             </div>
 
             {/* The three levers */}
-            <ul className="mt-5 divide-y divide-[var(--hair)] border-t border-[var(--hair)]">
+            <ul className="mt-5 divide-y divide-(--hair) border-t border-(--hair)">
               <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6">
                 <span className="text-sm font-medium text-ink">Promo toko</span>
                 <div className="seg" role="group" aria-label="Diskon promo">
@@ -198,7 +198,7 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
       </section>
 
       {/* Three tools, editorial columns */}
-      <section aria-label="Tiga alat LABAMAX" className="grid grid-cols-1 md:grid-cols-3 md:divide-x md:divide-[var(--hair)]">
+      <section aria-label="Tiga alat LABAMAX" className="grid grid-cols-1 md:grid-cols-3 md:divide-x md:divide-(--hair)">
         {[
           {
             title: 'Studio Harga',
@@ -219,7 +219,7 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
             onClick: onOpenKloter,
           },
         ].map((col) => (
-          <article key={col.title} className="flex flex-col border-b border-[var(--hair)] py-8 md:border-b-0 md:px-8 md:first:pl-0 md:last:pr-0">
+          <article key={col.title} className="flex flex-col border-b border-(--hair) py-8 md:border-b-0 md:px-8 md:first:pl-0 md:last:pr-0">
             <h2 className="text-xl font-semibold tracking-[-0.015em] text-ink">{col.title}</h2>
             <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">{col.body}</p>
             <button

@@ -20,7 +20,7 @@ export function GuidedStepBar({ activeStep, onSelectStep, hasKloterApplied }: Gu
   return (
     <nav aria-label="Alur 3 langkah Studio Harga" className="relative">
       {/* track */}
-      <div aria-hidden="true" className="absolute left-[18px] right-[18px] top-[17px] hidden h-px bg-[var(--hair-strong)] sm:block">
+      <div aria-hidden="true" className="absolute left-[18px] right-[18px] top-[17px] hidden h-px bg-(--hair-strong) sm:block">
         <div className="h-full bg-ink transition-[width] duration-500 ease-out" style={{ width: `${progress}%` }} />
       </div>
       <ol className="relative grid grid-cols-3 gap-2">

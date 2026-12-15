@@ -33,7 +33,7 @@ export function GuardrailBanner({
 
   if (!isDanger && !isWarn) {
     return (
-      <section role="status" aria-live="polite" className="flex items-center gap-3 border-y border-[var(--hair)] py-3.5">
+      <section role="status" aria-live="polite" className="flex items-center gap-3 border-y border-(--hair) py-3.5">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-safe-fg" aria-hidden="true" />
         <p className="text-sm font-medium text-ink">
           <span className="mr-2 font-semibold text-safe-fg">Margin aman.</span>

@@ -13,7 +13,7 @@ export function RoasFloor({ roas, maxAdSpendRp, warning }: { roas: number | null
   const verdict = blocked ? 'Jangan beriklan' : warning ? 'Berisiko boncos' : roas > 4 ? 'Berat' : 'Wajar';
 
   return (
-    <div className="mt-4 border-t border-[var(--hair)] pt-4">
+    <div className="mt-4 border-t border-(--hair) pt-4">
       <div className="flex items-baseline justify-between gap-3">
         <span className="label-xs">ROAS floor</span>
         <span className={`text-xs font-semibold ${tone}`}>{verdict}</span>

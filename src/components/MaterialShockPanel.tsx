@@ -121,7 +121,7 @@ export function MaterialShockPanel({
       </div>
 
       {/* Ingredient shocks: four columns on one hairline */}
-      <div className="grid grid-cols-1 border-y border-[var(--hair)] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-[var(--hair)]">
+      <div className="grid grid-cols-1 border-y border-(--hair) sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-(--hair)">
         {SHARED_INGREDIENTS.map((ing) => {
           const val = shocks[ing.id];
           return (
@@ -161,7 +161,7 @@ export function MaterialShockPanel({
         <div
           key={`${weakest.id}-${weakest.shockedHpp}`}
           className={`check-in flex flex-col gap-4 rounded-[18px] p-5 sm:flex-row sm:items-center sm:justify-between ${
-            weakest.shockedStatus === 'AMAN' ? 'bg-surface ring-1 ring-[var(--hair)]' : 'bg-ink text-white'
+            weakest.shockedStatus === 'AMAN' ? 'bg-surface ring-1 ring-(--hair)' : 'bg-ink text-white'
           }`}
         >
           <div className="min-w-0">

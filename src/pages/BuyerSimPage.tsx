@@ -29,6 +29,7 @@ interface BuyerSimPageProps {
   evaluations: ChannelEvaluation[];
   selectedChannelId: ChannelId;
   simulation: BuyerSimulationResult;
+  simComputeMs?: number;
   onSelectPreset: (preset: SkuPreset) => void;
   onUpdateSku: (patch: Partial<SkuInput>) => void;
   onSelectChannel: (channelId: ChannelId) => void;
@@ -68,6 +69,7 @@ export function BuyerSimPage({
   evaluations,
   selectedChannelId,
   simulation,
+  simComputeMs,
   onSelectPreset,
   onUpdateSku,
   onSelectChannel,
@@ -246,7 +248,7 @@ export function BuyerSimPage({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-8 gap-y-4 border-y border-[var(--hair)] py-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-4 border-y border-(--hair) py-4 md:grid-cols-2">
           <div>
             <div className="flex items-baseline justify-between">
               <label htmlFor="sim-slider-price" className="text-sm font-medium text-ink">
@@ -301,6 +303,7 @@ export function BuyerSimPage({
         <ProjectionCard
           simulation={simulation}
           currentPrice={sku.hargaJual}
+          computeTimeMs={simComputeMs}
           onApplyPrice={(price) => onUpdateSku({ hargaJual: price })}
         />
       </section>
@@ -308,7 +311,7 @@ export function BuyerSimPage({
       {/* Cohorts: one ledger-like list */}
       <section aria-label="Rincian 4 segmen pembeli" className="border-t border-ink pt-8">
         <h2 className="sec-title text-xl">Empat segmen pembeli</h2>
-        <ul className="mt-4 divide-y divide-[var(--hair)] border-y border-[var(--hair)]">
+        <ul className="mt-4 divide-y divide-(--hair) border-y border-(--hair)">
           {simulation.cohorts.map((cohort) => {
             const beliPct = (cohort.beli / cohort.total) * 100;
             const tungguPct = (cohort.tungguPromo / cohort.total) * 100;
@@ -346,9 +349,9 @@ export function BuyerSimPage({
         </ul>
       </section>
 
-      <footer className="border-t border-[var(--hair)] pt-4 text-xs leading-relaxed text-ink-muted">
-        <strong className="text-ink">Metodologi.</strong> Mesin 300 pembeli dan 25 percobaan Monte Carlo
-        (P10/P50/P90) adalah <em>deterministic sensitivity stress-test</em> dengan PRNG ter-seed
+      <footer className="border-t border-(--hair) pt-4 text-xs leading-relaxed text-ink-muted">
+        <strong className="text-ink">Metodologi.</strong> Mesin 300 pembeli dan 1.000 percobaan Monte Carlo
+        (P10 VaR / P50 / P90) adalah <em>deterministic sensitivity stress-test</em> dengan PRNG ter-seed
         (<code>mulberry32</code>) untuk menguji elastisitas harga dan risiko promo, bukan prediksi volume
         penjualan.
       </footer>

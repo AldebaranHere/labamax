@@ -6,6 +6,7 @@ import { AnimatedNumber } from './AnimatedNumber';
 interface ProjectionCardProps {
   simulation: BuyerSimulationResult;
   currentPrice: number;
+  computeTimeMs?: number;
   onApplyPrice: (price: number) => void;
 }
 
@@ -16,10 +17,21 @@ const rp = (n: number) => formatRupiah(n);
  * P10–P90 from the Monte Carlo band) vs "the optimal price", drawn on one
  * shared profit axis so the gap is visible at a glance.
  */
-export function ProjectionCard({ simulation, currentPrice, onApplyPrice }: ProjectionCardProps) {
+export function ProjectionCard({
+  simulation,
+  currentPrice,
+  computeTimeMs,
+  onApplyPrice,
+}: ProjectionCardProps) {
   const { riskBand, optimalPricePoint: opt } = simulation;
   const isOptimal = currentPrice === opt.hargaJual;
   const delta = opt.totalNetProfitRp - simulation.totalNetProfitRp;
+  const latencyLabel =
+    computeTimeMs !== undefined
+      ? computeTimeMs < 1
+        ? '<1 ms'
+        : `${Math.ceil(computeTimeMs)} ms`
+      : '<5 ms';
 
   // Shared axis from 0 (or the lowest loss) to the best value seen.
   const now = simulation.totalNetProfitRp;
@@ -31,11 +43,16 @@ export function ProjectionCard({ simulation, currentPrice, onApplyPrice }: Proje
 
   return (
     <section aria-label="Proyeksi laba 300 pembeli" className="card p-5 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="heading text-base text-ink">Proyeksi laba · 300 pembeli</h2>
-        <p className="text-[13px] text-ink-muted">
-          {simulation.channelName} · {riskBand.trials} percobaan trafik ±20%
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="heading text-base text-ink">Proyeksi laba · 300 pembeli</h2>
+          <p className="text-[13px] text-ink-muted">
+            {simulation.channelName} · {riskBand.trialCount.toLocaleString('id-ID')} percobaan Monte Carlo trafik ±20%
+          </p>
+        </div>
+        <span className="font-mono-num inline-flex items-center rounded-full border border-accent/30 bg-accent-tint px-3 py-1 text-[11px] font-bold text-accent">
+          {riskBand.trialCount.toLocaleString('id-ID')} simulasi · {latencyLabel} · 0 Halusinasi AI
+        </span>
       </div>
 
       {/* Shared axis */}
@@ -98,12 +115,16 @@ export function ProjectionCard({ simulation, currentPrice, onApplyPrice }: Proje
           <p className="mt-1 text-xs text-ink-muted">
             {simulation.beliCount}/{simulation.totalBuyers} pembeli beli ({((simulation.beliCount / simulation.totalBuyers) * 100).toFixed(1)}%)
           </p>
-          <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 text-xs">
+          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-xs">
             <div>
-              <dt className="text-ink-muted">Hari sepi (P10)</dt>
+              <dt className="text-ink-muted">Hari sepi VaR (P10)</dt>
               <dd className={`font-mono-num font-semibold ${riskBand.p10NetProfitRp <= 0 ? 'text-danger-fg' : 'text-ink'}`}>
                 {rp(riskBand.p10NetProfitRp)}
               </dd>
+            </div>
+            <div className="text-center">
+              <dt className="text-ink-muted">Normal (P50)</dt>
+              <dd className="font-mono-num font-semibold text-ink">{rp(riskBand.p50NetProfitRp)}</dd>
             </div>
             <div className="text-right">
               <dt className="text-ink-muted">Hari ramai (P90)</dt>

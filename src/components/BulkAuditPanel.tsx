@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { Download, FileSpreadsheet, Upload } from 'lucide-react';
-import sampleCsvRaw from '../../public/sample-katalog-umkm.csv?raw';
+import { ClipboardPaste, Download, FileSpreadsheet, Upload } from 'lucide-react';
+import sampleCsvRaw from '../data/sample-katalog-umkm.csv?raw';
 import { auditBulkCatalog, parseBulkCatalogCsv } from '../lib/core/bulk-audit';
 import { formatRupiah } from '../lib/core/channel-fees';
 import type {
@@ -53,6 +53,8 @@ export function BulkAuditPanel({
     'Contoh Katalog 12 SKU UMKM'
   );
   const [isDragging, setIsDragging] = useState(false);
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [pasteText, setPasteText] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [filter, setFilter] = useState<GuardrailStatus | 'ALL'>('ALL');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -132,7 +134,7 @@ export function BulkAuditPanel({
             handleFile(e.dataTransfer.files?.[0]);
           }}
           className={`flex flex-col justify-between gap-4 rounded-[18px] border border-dashed p-5 transition-colors lg:col-span-7 ${
-            isDragging ? 'border-accent bg-accent-tint' : 'border-[var(--hair-strong)] bg-surface'
+            isDragging ? 'border-accent bg-accent-tint' : 'border-(--hair-strong) bg-surface'
           }`}
         >
           <div className="flex items-start gap-3.5">
@@ -146,7 +148,7 @@ export function BulkAuditPanel({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="font-semibold text-ink underline decoration-[var(--hair-strong)] underline-offset-4 hover:decoration-ink"
+                  className="font-semibold text-ink underline decoration-(--hair-strong) underline-offset-4 hover:decoration-ink"
                 >
                   pilih file
                 </button>
@@ -158,11 +160,63 @@ export function BulkAuditPanel({
             <p className="font-mono-num text-[11px] text-ink-muted">
               sku, nama_produk, kategori, hpp_modal, harga_jual, diskon_pct
             </p>
-            <button type="button" onClick={handleLoadSample} className="btn btn-outline btn-sm">
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              Muat contoh 12 SKU
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-expanded={showPasteBox}
+                onClick={() => setShowPasteBox((prev) => !prev)}
+                className="btn btn-outline btn-sm"
+              >
+                <ClipboardPaste className="h-4 w-4 text-accent" aria-hidden="true" />
+                Tempel dari Excel / Sheets
+              </button>
+              <button type="button" onClick={handleLoadSample} className="btn btn-outline btn-sm">
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                Muat contoh 12 SKU
+              </button>
+            </div>
           </div>
+          {showPasteBox && (
+            <div className="space-y-2.5 rounded-lg border border-accent/35 bg-ground p-3.5">
+              <label
+                htmlFor="bulk-excel-paste"
+                className="block text-xs font-semibold text-ink"
+              >
+                Tempel langsung dari Excel / Google Sheets (Tab, Titik Koma, atau Koma otomatis terdeteksi)
+              </label>
+              <textarea
+                id="bulk-excel-paste"
+                name="bulkExcelPaste"
+                rows={4}
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                placeholder={'sku\tnama_produk\tkategori\thpp_modal\tharga_jual\tdiskon_pct\nXL-01\tKopi Susu Literan\tF&B\t35000\t75000\t10'}
+                className="font-mono-num w-full rounded-md border border-line bg-surface p-2.5 text-base text-ink sm:text-xs"
+              />
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPasteText('');
+                    setShowPasteBox(false);
+                  }}
+                  className="btn btn-outline btn-sm"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    ingestCsvText(pasteText, 'Tempelan Excel / Sheets');
+                    setShowPasteBox(false);
+                  }}
+                  className="btn btn-primary btn-sm"
+                >
+                  Audit Data Tempelan
+                </button>
+              </div>
+            </div>
+          )}
           <input
             ref={fileInputRef}
             id="bulk-csv-upload"

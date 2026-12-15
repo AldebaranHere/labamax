@@ -1,28 +1,47 @@
-import { useEffect, useId, useMemo, useRef } from 'react';
-import { ArrowRight, CheckCircle2, MapPin, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Check, CheckCircle2, Copy, MapPin, X } from 'lucide-react';
 import { formatRupiah } from '../lib/core/channel-fees';
 import { generateKloterRecap } from '../lib/core/kloter-engine';
+import { buildWhatsAppRecapMessage } from '../lib/core/kloter-share';
 import type { KloterBatch } from '../lib/core/types';
 
 interface KloterRecapDialogProps {
   batch: KloterBatch | null;
   onClose: () => void;
   onApplyToStudio: (batch: KloterBatch) => void;
+  onNotify?: (msg: string) => void;
 }
 
 export function KloterRecapDialog({
   batch,
   onClose,
   onApplyToStudio,
+  onNotify,
 }: KloterRecapDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const pressedOutsideRef = useRef(false);
+  const [copiedWa, setCopiedWa] = useState(false);
 
   const recap = useMemo(
     () => (batch ? generateKloterRecap(batch) : null),
     [batch]
   );
+
+  const handleCopyWaRecap = async () => {
+    if (!batch || !recap) return;
+    const text = buildWhatsAppRecapMessage(batch, recap);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+      setCopiedWa(true);
+      window.setTimeout(() => setCopiedWa(false), 2000);
+      onNotify?.('Rekap Tagihan WA berhasil disalin — siap tempel ke grup!');
+    } catch {
+      onNotify?.('Gagal menyalin rekap WA otomatis.');
+    }
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -217,14 +236,34 @@ export function KloterRecapDialog({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface px-5 py-3.5">
-            <form method="dialog">
+            <div className="flex flex-wrap items-center gap-2">
+              <form method="dialog">
+                <button
+                  type="submit"
+                  className="min-h-11 rounded-md border border-line px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-subtle hover:text-ink"
+                >
+                  Tutup
+                </button>
+              </form>
+
               <button
-                type="submit"
-                className="min-h-11 rounded-md border border-line px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-subtle hover:text-ink"
+                type="button"
+                onClick={handleCopyWaRecap}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-accent-tint px-3.5 py-2 text-xs font-bold text-accent hover:bg-accent-tint/80"
               >
-                Tutup
+                {copiedWa ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Tersalin!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Salin Rekap Tagihan WA</span>
+                  </>
+                )}
               </button>
-            </form>
+            </div>
 
             <button
               type="button"

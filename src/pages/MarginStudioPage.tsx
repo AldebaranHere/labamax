@@ -278,7 +278,7 @@ export function MarginStudioPage({
         </>
       )}
 
-      <footer className="max-w-3xl border-t border-[var(--hair)] pt-5 text-xs leading-relaxed text-ink-muted">
+      <footer className="max-w-3xl border-t border-(--hair) pt-5 text-xs leading-relaxed text-ink-muted">
         <strong className="font-semibold text-ink">Catatan metodologi.</strong> Tarif bawaan
         merefleksikan struktur potongan publik kanal digital Indonesia 2026
         (dapat diubah lewat <em>Edit Tarif Kanal</em>) dan opsi diskon 50% biaya

@@ -97,7 +97,7 @@ export function ControlPanel({ sku, referencePriceRp, onChange }: ControlPanelPr
       </div>
 
       {/* Promo Stack: progressive disclosure */}
-      <div className="mt-6 border-t border-[var(--hair)]">
+      <div className="mt-6 border-t border-(--hair)">
         <button
           type="button"
           aria-expanded={promoStackOpen}
