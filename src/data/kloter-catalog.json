@@ -1,0 +1,154 @@
+[
+  {
+    "id": "kloter-cup-sablon-tembalang",
+    "namaBarang": "Cup Sablon 16oz + Tutup",
+    "kategori": "Kemasan F&B",
+    "kecamatan": "Tembalang",
+    "supplierName": "CV Prima Kemas Semarang",
+    "satuan": "pcs",
+    "moqTarget": 1000,
+    "currentJoinedQty": 750,
+    "hargaEceranUnit": 2500,
+    "hargaGrosirUnit": 1450,
+    "dpPercent": 30,
+    "deadlineIso": "2026-12-22",
+    "dropPointAddress": "Gudang Koperasi UMKM Tembalang, Jl. Sirojudin No. 18, Tembalang",
+    "linkedPresetId": "kopi-susu-gula-aren",
+    "hppTargetField": "biayaKemasan",
+    "status": "TERBUKA",
+    "participants": [
+      {
+        "namaUsaha": "Kedai Kopi Niskala",
+        "qty": 300,
+        "dpPaidRp": 130500,
+        "sisaTagihanRp": 304500
+      },
+      {
+        "namaUsaha": "Es Kopi Banyu",
+        "qty": 250,
+        "dpPaidRp": 108750,
+        "sisaTagihanRp": 253750
+      },
+      {
+        "namaUsaha": "Teh Tarik Tembalang",
+        "qty": 200,
+        "dpPaidRp": 87000,
+        "sisaTagihanRp": 203000
+      }
+    ]
+  },
+  {
+    "id": "kloter-kain-batik-banyumanik",
+    "namaBarang": "Kain Primisima & Pewarna Batik",
+    "kategori": "Bahan Kriya & Fashion",
+    "kecamatan": "Banyumanik",
+    "supplierName": "Sentra Tekstil Pekalongan–Semarang",
+    "satuan": "meter",
+    "moqTarget": 200,
+    "currentJoinedQty": 160,
+    "hargaEceranUnit": 52000,
+    "hargaGrosirUnit": 36500,
+    "dpPercent": 30,
+    "deadlineIso": "2026-12-24",
+    "dropPointAddress": "Rumah Kreatif Banyumanik, Jl. Sukun Raya No. 42, Banyumanik",
+    "linkedPresetId": "batik-tulis-lokal",
+    "hppTargetField": "hppBahan",
+    "status": "TERBUKA",
+    "participants": [
+      {
+        "namaUsaha": "Batik Sekar Arum",
+        "qty": 70,
+        "dpPaidRp": 766500,
+        "sisaTagihanRp": 1788500
+      },
+      {
+        "namaUsaha": "Griya Wastra Semarang",
+        "qty": 50,
+        "dpPaidRp": 547500,
+        "sisaTagihanRp": 1277500
+      },
+      {
+        "namaUsaha": "Loka Kriya Nusantara",
+        "qty": 40,
+        "dpPaidRp": 438000,
+        "sisaTagihanRp": 1022000
+      }
+    ]
+  },
+  {
+    "id": "kloter-hardbox-hampers-pedurungan",
+    "namaBarang": "Box Hardbox Hampers + Pita Custom",
+    "kategori": "Kemasan Hampers",
+    "kecamatan": "Pedurungan",
+    "supplierName": "Percetakan & Box Karton Kaligawe",
+    "satuan": "box",
+    "moqTarget": 300,
+    "currentJoinedQty": 220,
+    "hargaEceranUnit": 14000,
+    "hargaGrosirUnit": 8400,
+    "dpPercent": 30,
+    "deadlineIso": "2026-12-26",
+    "dropPointAddress": "Posko Paguyuban Kuliner Pedurungan, Jl. Majapahit No. 214, Pedurungan",
+    "linkedPresetId": "hampers-kue-kering",
+    "hppTargetField": "biayaKemasan",
+    "status": "TERBUKA",
+    "participants": [
+      {
+        "namaUsaha": "Dapur Kue Bu Ratna",
+        "qty": 100,
+        "dpPaidRp": 252000,
+        "sisaTagihanRp": 588000
+      },
+      {
+        "namaUsaha": "Nastar & Cookies Semarang",
+        "qty": 70,
+        "dpPaidRp": 176400,
+        "sisaTagihanRp": 411600
+      },
+      {
+        "namaUsaha": "Hampers Harmoni",
+        "qty": 50,
+        "dpPaidRp": 126000,
+        "sisaTagihanRp": 294000
+      }
+    ]
+  },
+  {
+    "id": "kloter-biji-kopi-semarang-selatan",
+    "namaBarang": "Biji Kopi Arabika-Robusta House Blend 50kg",
+    "kategori": "Bahan Baku F&B",
+    "kecamatan": "Semarang Selatan",
+    "supplierName": "Roastery Lereng Ungaran",
+    "satuan": "kg",
+    "moqTarget": 50,
+    "currentJoinedQty": 38,
+    "hargaEceranUnit": 11500,
+    "hargaGrosirUnit": 7800,
+    "dpPercent": 30,
+    "deadlineIso": "2026-12-23",
+    "dropPointAddress": "Hub UMKM Pleburan, Jl. Kusumawardani No. 9, Semarang Selatan",
+    "linkedPresetId": "kopi-susu-gula-aren",
+    "hppTargetField": "hppBahan",
+    "status": "TERBUKA",
+    "participants": [
+      {
+        "namaUsaha": "Kopi Sudut Pleburan",
+        "qty": 18,
+        "dpPaidRp": 42120,
+        "sisaTagihanRp": 98280
+      },
+      {
+        "namaUsaha": "Seduh Pagi Roasters",
+        "qty": 12,
+        "dpPaidRp": 28080,
+        "sisaTagihanRp": 65520
+      },
+      {
+        "namaUsaha": "Warung Kopi Simpang",
+        "qty": 8,
+        "dpPaidRp": 18720,
+        "sisaTagihanRp": 43680
+      }
+    ]
+  }
+]

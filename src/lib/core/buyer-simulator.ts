@@ -1,4 +1,4 @@
-import { evaluateChannelUnitEconomics } from './channel-fees';
+import { evaluateChannel, evaluateChannelUnitEconomics } from './channel-fees';
 import type {
   BuyerCohortId,
   BuyerDecision,
@@ -6,6 +6,7 @@ import type {
   BuyerSimulationResult,
   ChannelRule,
   CohortSummary,
+  EceranVsKloterComparison,
   MonteCarloRiskBand,
   PriceSweepPoint,
   SkuInput,
@@ -296,5 +297,58 @@ export function simulateBuyers(
     priceSweep,
     optimalPricePoint,
     riskBand,
+  };
+}
+
+export function compareEceranVsKloter(
+  baselineSku: SkuInput,
+  kloterSku: SkuInput,
+  channelRule: ChannelRule,
+  monthlyOrders: number = TOTAL_BUYERS
+): EceranVsKloterComparison {
+  const safeOrders = Math.max(1, Math.round(monthlyOrders));
+  const baseEval = evaluateChannel(baselineSku, channelRule);
+  const kloterEval = evaluateChannel(kloterSku, channelRule);
+
+  const labaUnitEceran = baseEval.labaBersihPerUnit;
+  const labaUnitKloter = kloterEval.labaBersihPerUnit;
+
+  const labaBulananEceran = labaUnitEceran * safeOrders;
+  const labaBulananKloter = labaUnitKloter * safeOrders;
+  const tambahanLabaBulanan = labaBulananKloter - labaBulananEceran;
+
+  const marginGainPct = Number(
+    (kloterEval.marginPct - baseEval.marginPct).toFixed(2)
+  );
+
+  // Fixed monthly operational baseline shared by both scenarios so BEP drops strictly as unit profit rises
+  const fixedMonthlyOverheadRp = Math.max(
+    100_000,
+    Math.round(baselineSku.biayaOperasionalUnit) * safeOrders
+  );
+
+  const bepUnitEceran =
+    labaUnitEceran > 0
+      ? Math.ceil(fixedMonthlyOverheadRp / labaUnitEceran)
+      : null;
+  const bepUnitKloter =
+    labaUnitKloter > 0
+      ? Math.ceil(fixedMonthlyOverheadRp / labaUnitKloter)
+      : null;
+
+  return {
+    channelId: channelRule.id,
+    channelName: channelRule.name,
+    monthlyOrders: safeOrders,
+    labaUnitEceran,
+    labaUnitKloter,
+    marginPctEceran: baseEval.marginPct,
+    marginPctKloter: kloterEval.marginPct,
+    marginGainPct,
+    labaBulananEceran,
+    labaBulananKloter,
+    tambahanLabaBulanan,
+    bepUnitEceran,
+    bepUnitKloter,
   };
 }

@@ -1,18 +1,20 @@
-import { useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Download, PackageCheck, Printer, X } from 'lucide-react';
 import { ChannelComparisonGrid } from '../components/ChannelComparisonGrid';
 import { ChannelFeeDrawer } from '../components/ChannelFeeDrawer';
 import { ControlPanel } from '../components/ControlPanel';
 import { GuardrailBanner } from '../components/GuardrailBanner';
-import { InsightCard } from '../components/InsightCard';
+import { GuidedStepBar, type StudioStep } from '../components/GuidedStepBar';
 import { OptimalPriceChart } from '../components/OptimalPriceChart';
 import { PresetSelector } from '../components/PresetSelector';
+import { formatRupiah } from '../lib/core/channel-fees';
 import type {
   BuyerSimulationResult,
   ChannelEvaluation,
   ChannelId,
   ChannelRule,
   GuardrailSummary,
+  KloterBatch,
   SkuInput,
   SkuPreset,
 } from '../lib/core/types';
@@ -23,12 +25,14 @@ interface MarginStudioPageProps {
   sku: SkuInput;
   referencePriceRp: number;
   channelRules: ChannelRule[];
+  kloters: KloterBatch[];
   evaluations: ChannelEvaluation[];
   guardrail: GuardrailSummary;
   simulation: BuyerSimulationResult;
   selectedSimChannelId: ChannelId;
   onSelectPreset: (preset: SkuPreset) => void;
   onUpdateSku: (patch: Partial<SkuInput>) => void;
+  onClearAppliedKloter: () => void;
   onSelectSimChannel: (channelId: ChannelId) => void;
   onUpdateFee: (
     channelId: ChannelId,
@@ -36,6 +40,7 @@ interface MarginStudioPageProps {
     patch: { ratePct?: number; amountRp?: number; capPerItemRp?: number | null }
   ) => void;
   onResetDefaultFees: () => void;
+  onOpenKloterRescue: (kloterId: string) => void;
   onExportCsv: () => void;
   onPrintReport: () => void;
 }
@@ -45,31 +50,62 @@ export function MarginStudioPage({
   sku,
   referencePriceRp,
   channelRules,
+  kloters,
   evaluations,
   guardrail,
   simulation,
   selectedSimChannelId,
   onSelectPreset,
   onUpdateSku,
+  onClearAppliedKloter,
   onSelectSimChannel,
   onUpdateFee,
   onResetDefaultFees,
+  onOpenKloterRescue,
   onExportCsv,
   onPrintReport,
 }: MarginStudioPageProps) {
+  const [activeStep, setActiveStep] = useState<StudioStep>(
+    sku.activeKloterApplied ? 3 : 2
+  );
   const [showCustomCosts, setShowCustomCosts] = useState(false);
   const [feeDrawerOpen, setFeeDrawerOpen] = useState(false);
 
+  const step1Ref = useRef<HTMLDivElement>(null);
+  const step2Ref = useRef<HTMLDivElement>(null);
+  const step3Ref = useRef<HTMLDivElement>(null);
+
+  const suggestedKloter = useMemo(() => {
+    const linked = kloters.find(
+      (k) =>
+        k.linkedPresetId === activePresetId &&
+        k.id !== sku.activeKloterApplied?.batchId
+    );
+    return linked ?? kloters[0] ?? null;
+  }, [kloters, activePresetId, sku.activeKloterApplied]);
+
+  const handleSelectStep = (step: StudioStep) => {
+    setActiveStep(step);
+    if (step === 1) {
+      setShowCustomCosts(true);
+      step1Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (step === 2) {
+      step2Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      step3Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
-    <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-10 lg:px-10">
+    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="display text-3xl text-ink sm:text-4xl">
-            Studio margin
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+            Studio Margin Kanal
           </h1>
-          <p className="mt-2 max-w-xl text-[15px] text-ink-muted">
-            Geser harga dan promo, lalu lihat berapa yang benar-benar masuk ke
-            kantongmu di tiap kanal.
+          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+            Ikuti 3 langkah ringkas: periksa HPP eceran, atur harga &amp; promo,
+            lalu selamatkan margin dengan Harga Aman atau Kloter Patungan MOQ.
           </p>
         </div>
 
@@ -77,7 +113,7 @@ export function MarginStudioPage({
           <button
             type="button"
             onClick={onExportCsv}
-            className="btn btn-outline btn-sm"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>Export CSV</span>
@@ -86,7 +122,7 @@ export function MarginStudioPage({
           <button
             type="button"
             onClick={onPrintReport}
-            className="btn btn-outline btn-sm"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
             <span>Cetak Laporan</span>
@@ -94,81 +130,125 @@ export function MarginStudioPage({
         </div>
       </div>
 
-      <PresetSelector
-        presets={SKU_PRESETS}
-        activePresetId={activePresetId}
-        sku={sku}
-        showCustomCosts={showCustomCosts}
-        onSelectPreset={(preset) => {
-          onSelectPreset(preset);
-          setShowCustomCosts(false);
-        }}
-        onToggleCustomCosts={() => setShowCustomCosts((prev) => !prev)}
-        onUpdateSku={onUpdateSku}
-        onOpenFeeDrawer={() => setFeeDrawerOpen(true)}
+      {/* 3-Step Guided Flow Bar */}
+      <GuidedStepBar
+        activeStep={activeStep}
+        onSelectStep={handleSelectStep}
+        hasKloterApplied={Boolean(sku.activeKloterApplied)}
       />
 
-      <GuardrailBanner
-        guardrail={guardrail}
-        currentPrice={sku.hargaJual}
-        onApplySafePrice={(safePrice) => onUpdateSku({ hargaJual: safePrice })}
-      />
+      {/* Active Kloter HPP Bridge Banner */}
+      {sku.activeKloterApplied && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#86EFAC] bg-accent-tint px-4 py-3 text-xs text-accent">
+          <div className="flex items-center gap-2">
+            <PackageCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>HPP Patungan Kloter Aktif:</strong>{' '}
+              {sku.activeKloterApplied.namaBarang} (Kec.{' '}
+              {sku.activeKloterApplied.kecamatan}) —{' '}
+              <span className="font-mono-num line-through opacity-75">
+                {formatRupiah(sku.activeKloterApplied.hargaEceranUnit)}
+              </span>{' '}
+              →{' '}
+              <strong className="font-mono-num">
+                {formatRupiah(sku.activeKloterApplied.hargaGrosirUnit)}
+              </strong>{' '}
+              (hemat{' '}
+              <strong className="font-mono-num">
+                {formatRupiah(sku.activeKloterApplied.hematPerUnitRp)}/unit
+              </strong>
+              ).
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClearAppliedKloter}
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/30 bg-surface px-3 py-1.5 text-xs font-semibold text-accent hover:bg-white"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Kembali ke HPP Eceran</span>
+          </button>
+        </div>
+      )}
 
-      {/* Phones: answer first, controls second */}
-      <div className="lg:hidden">
-        <InsightCard
-          evaluations={evaluations}
+      {/* Step 1: HPP Eceran & Preset */}
+      <div ref={step1Ref} className="scroll-mt-4">
+        <PresetSelector
+          presets={SKU_PRESETS}
+          activePresetId={activePresetId}
           sku={sku}
-          selectedChannelId={selectedSimChannelId}
-          onSelectChannel={onSelectSimChannel}
+          showCustomCosts={showCustomCosts}
+          onSelectPreset={(preset) => {
+            onSelectPreset(preset);
+            setShowCustomCosts(false);
+            setActiveStep(2);
+          }}
+          onToggleCustomCosts={() => {
+            setShowCustomCosts((prev) => !prev);
+            setActiveStep(1);
+          }}
+          onUpdateSku={(patch) => {
+            onUpdateSku(patch);
+            setActiveStep(1);
+          }}
+          onOpenFeeDrawer={() => setFeeDrawerOpen(true)}
         />
       </div>
 
+      {/* Fail-Closed Guardrail + Inline Kloter MOQ Rescue CTA */}
+      <GuardrailBanner
+        guardrail={guardrail}
+        currentPrice={sku.hargaJual}
+        suggestedKloter={suggestedKloter}
+        onApplySafePrice={(safePrice) => {
+          onUpdateSku({ hargaJual: safePrice });
+          setActiveStep(3);
+        }}
+        onOpenKloterRescue={onOpenKloterRescue}
+      />
+
+      {/* Step 2 (ControlPanel) + Step 3 (Channel Comparison & Optimal Curve) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-4 [@media(min-width:1024px)_and_(min-height:960px)]:sticky [@media(min-width:1024px)_and_(min-height:960px)]:top-20">
+        <div ref={step2Ref} className="scroll-mt-4 lg:col-span-4">
           <ControlPanel
             sku={sku}
             referencePriceRp={referencePriceRp}
-            onChange={onUpdateSku}
+            onChange={(patch) => {
+              onUpdateSku(patch);
+              setActiveStep(2);
+            }}
           />
         </div>
 
-        <div className="space-y-5 lg:col-span-8">
-          <div className="hidden lg:block">
-            <InsightCard
-              evaluations={evaluations}
-              sku={sku}
-              selectedChannelId={selectedSimChannelId}
-              onSelectChannel={onSelectSimChannel}
-            />
-          </div>
-
+        <div ref={step3Ref} className="scroll-mt-4 space-y-5 lg:col-span-8">
           <ChannelComparisonGrid
             evaluations={evaluations}
             selectedChannelId={selectedSimChannelId}
-            onSelectChannel={onSelectSimChannel}
-            onApplyChannelSafePrice={(safePrice) =>
-              onUpdateSku({ hargaJual: safePrice })
-            }
+            onSelectChannel={(id) => {
+              onSelectSimChannel(id);
+              setActiveStep(3);
+            }}
+            onApplyChannelSafePrice={(safePrice) => {
+              onUpdateSku({ hargaJual: safePrice });
+              setActiveStep(3);
+            }}
           />
 
+          <OptimalPriceChart
+            evaluations={evaluations}
+            selectedChannelId={selectedSimChannelId}
+            simulation={simulation}
+            onSelectChannel={onSelectSimChannel}
+            onApplyOptimalPrice={(optimalPrice) => {
+              onUpdateSku({ hargaJual: optimalPrice });
+              setActiveStep(3);
+            }}
+          />
         </div>
       </div>
 
-      {/* Full width: the curve reads better wide, and it fills the space under the controls */}
-      <OptimalPriceChart
-        evaluations={evaluations}
-        selectedChannelId={selectedSimChannelId}
-        simulation={simulation}
-        currentPrice={sku.hargaJual}
-        onSelectChannel={onSelectSimChannel}
-        onApplyOptimalPrice={(optimalPrice) =>
-          onUpdateSku({ hargaJual: optimalPrice })
-        }
-      />
-
-      <footer className="max-w-3xl pt-4 text-xs leading-relaxed text-ink-muted">
-        <strong className="font-semibold text-ink">Catatan metodologi.</strong> Tarif bawaan
+      <footer className="rounded-xl border border-line bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-muted">
+        <strong className="text-ink">Catatan Metodologi:</strong> Tarif bawaan
         merefleksikan struktur potongan publik kanal digital Indonesia 2026
         (dapat diubah lewat <em>Edit Tarif Kanal</em>) dan opsi diskon 50% biaya
         layanan variabel merujuk pada insentif SAPA UMKM (Permen UMKM No. 3

@@ -1,16 +1,22 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { AppShell } from './components/AppShell';
 import { Navbar, type AppRoute } from './components/Navbar';
 import { PrintStrategyReport } from './components/PrintStrategyReport';
 import { simulateBuyers } from './lib/core/buyer-simulator';
 import { evaluateAllChannels } from './lib/core/channel-fees';
 import { evaluateGuardrail } from './lib/core/guardrail';
-import type { ChannelId, SkuInput, SkuPreset } from './lib/core/types';
+import { applyKloterToSku, joinKloter } from './lib/core/kloter-engine';
+import type {
+  ChannelId,
+  KloterBatch,
+  SkuInput,
+  SkuPreset,
+} from './lib/core/types';
 import {
   getDefaultChannelRules,
   loadState,
   resetDemo,
   saveState,
+  SKU_PRESETS,
   type LabamaxState,
 } from './lib/storage/demo-store';
 import { downloadStrategyCsv } from './lib/storage/export-actions';
@@ -19,6 +25,12 @@ import { LandingPage } from './pages/LandingPage';
 const MarginStudioPage = lazy(() =>
   import('./pages/MarginStudioPage').then((m) => ({
     default: m.MarginStudioPage,
+  }))
+);
+
+const KloterPage = lazy(() =>
+  import('./pages/KloterPage').then((m) => ({
+    default: m.KloterPage,
   }))
 );
 
@@ -32,11 +44,13 @@ function parseRouteFromLocation(): AppRoute {
   if (typeof window === 'undefined') return 'ringkasan';
   const hash = window.location.hash.replace(/^#\/?/, '').trim();
   if (hash === 'studio') return 'studio';
+  if (hash === 'kloter') return 'kloter';
   if (hash === 'simulasi') return 'simulasi';
   if (hash === 'ringkasan') return 'ringkasan';
 
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
   if (path === 'studio') return 'studio';
+  if (path === 'kloter') return 'kloter';
   if (path === 'simulasi') return 'simulasi';
   return 'ringkasan';
 }
@@ -44,6 +58,9 @@ function parseRouteFromLocation(): AppRoute {
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseRouteFromLocation());
   const [state, setState] = useState<LabamaxState>(() => loadState());
+  const [highlightedKloterId, setHighlightedKloterId] = useState<string | null>(
+    null
+  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,14 +79,17 @@ export default function App() {
 
   useEffect(() => {
     if (!toastMessage) return;
-    const timer = window.setTimeout(() => setToastMessage(null), 3200);
+    const timer = window.setTimeout(() => setToastMessage(null), 4000);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
   const isWorkspaceRoute = route === 'studio' || route === 'simulasi';
 
   const evaluations = useMemo(
-    () => (isWorkspaceRoute ? evaluateAllChannels(state.sku, state.channelRules) : []),
+    () =>
+      isWorkspaceRoute
+        ? evaluateAllChannels(state.sku, state.channelRules)
+        : [],
     [isWorkspaceRoute, state.sku, state.channelRules]
   );
 
@@ -91,7 +111,11 @@ export default function App() {
   const simulation = useMemo(
     () =>
       isWorkspaceRoute
-        ? simulateBuyers(state.sku, activeSimChannelRule, state.referencePriceRp)
+        ? simulateBuyers(
+            state.sku,
+            activeSimChannelRule,
+            state.referencePriceRp
+          )
         : null,
     [isWorkspaceRoute, state.sku, activeSimChannelRule, state.referencePriceRp]
   );
@@ -99,7 +123,8 @@ export default function App() {
   const navigate = (nextRoute: AppRoute) => {
     setRoute(nextRoute);
     if (typeof window !== 'undefined') {
-      window.location.hash = nextRoute === 'ringkasan' ? '#/' : `#/${nextRoute}`;
+      window.location.hash =
+        nextRoute === 'ringkasan' ? '#/' : `#/${nextRoute}`;
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   };
@@ -108,7 +133,8 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       activePresetId: preset.id,
-      sku: { ...preset.sku },
+      sku: { ...preset.sku, activeKloterApplied: null },
+      baselineSku: { ...preset.sku, activeKloterApplied: null },
       referencePriceRp: preset.referencePriceRp,
     }));
   };
@@ -125,8 +151,24 @@ export default function App() {
         ...prev,
         activePresetId: isCostOrNameChange ? 'custom' : prev.activePresetId,
         sku: updatedSku,
+        baselineSku: isCostOrNameChange
+          ? { ...prev.baselineSku, ...patch, activeKloterApplied: null }
+          : prev.baselineSku,
       };
     });
+  };
+
+  const handleClearAppliedKloter = () => {
+    setState((prev) => ({
+      ...prev,
+      sku: {
+        ...prev.sku,
+        hppBahan: prev.baselineSku.hppBahan,
+        biayaKemasan: prev.baselineSku.biayaKemasan,
+        activeKloterApplied: null,
+      },
+    }));
+    setToastMessage('HPP dikembalikan ke harga beli eceran.');
   };
 
   const handleSelectSimChannel = (channelId: ChannelId) => {
@@ -162,10 +204,87 @@ export default function App() {
     }));
   };
 
+  const handleJoinKloter = (
+    batchId: string,
+    participantName: string,
+    qty: number
+  ): KloterBatch | null => {
+    const target = state.kloters.find((k) => k.id === batchId);
+    if (!target || target.status === 'KUOTA_PENUH') return null;
+
+    const result = joinKloter(target, participantName, qty);
+    setState((prev) => ({
+      ...prev,
+      kloters: prev.kloters.map((k) => (k.id === batchId ? result.batch : k)),
+    }));
+    setToastMessage(
+      result.reachedFullQuota
+        ? `Kuota ${result.batch.namaBarang} 100% PENUH! Rekap tagihan & Drop Point siap dibuka.`
+        : `Berhasil bergabung ${result.acceptedQty} ${result.batch.satuan} ke kloter ${result.batch.namaBarang}.`
+    );
+    return result.batch;
+  };
+
+  const handleCreateKloter = (batch: KloterBatch) => {
+    setState((prev) => ({
+      ...prev,
+      kloters: [batch, ...prev.kloters],
+    }));
+    setHighlightedKloterId(batch.id);
+    setToastMessage(`Kloter baru "${batch.namaBarang}" diterbitkan di Kec. ${batch.kecamatan}.`);
+  };
+
+  const handleApplyKloterToStudio = (batch: KloterBatch) => {
+    setState((prev) => {
+      // If the user is on a different preset than the kloter's linked preset, switch to the linked preset first so the HPP drop matches cleanly
+      const linkedPreset = SKU_PRESETS.find(
+        (p) => p.id === batch.linkedPresetId
+      );
+      const shouldSwitchPreset =
+        Boolean(linkedPreset) && prev.activePresetId !== batch.linkedPresetId;
+
+      const baseSku: SkuInput = shouldSwitchPreset && linkedPreset
+        ? { ...linkedPreset.sku, activeKloterApplied: null }
+        : { ...prev.sku };
+
+      const baselineForComparison: SkuInput =
+        shouldSwitchPreset && linkedPreset
+          ? { ...linkedPreset.sku, activeKloterApplied: null }
+          : prev.baselineSku;
+
+      const updatedSku = applyKloterToSku(baseSku, batch);
+
+      return {
+        ...prev,
+        activePresetId:
+          shouldSwitchPreset && linkedPreset
+            ? linkedPreset.id
+            : prev.activePresetId,
+        referencePriceRp:
+          shouldSwitchPreset && linkedPreset
+            ? linkedPreset.referencePriceRp
+            : prev.referencePriceRp,
+        sku: updatedSku,
+        baselineSku: baselineForComparison,
+      };
+    });
+
+    setToastMessage(
+      `HPP Patungan "${batch.namaBarang}" diterapkan ke Studio Margin!`
+    );
+    navigate('studio');
+  };
+
+  const handleOpenKloterRescue = (kloterId?: string) => {
+    setHighlightedKloterId(kloterId ?? null);
+    navigate('kloter');
+  };
+
   const handleResetDemo = () => {
     const fresh = resetDemo();
     setState(fresh);
-    setToastMessage('Demo dikembalikan ke preset Batik Tulis Lokal Rp 90.000.');
+    setHighlightedKloterId(null);
+    setToastMessage('Demo dikembalikan ke kondisi awal (Batik Tulis & 4 Kloter Semarang).');
   };
 
   const handleExportCsv = () => {
@@ -186,82 +305,93 @@ export default function App() {
   return (
     <>
       <div className="no-print min-h-screen bg-ground text-ink">
+        <Navbar
+          activeRoute={route}
+          onNavigate={navigate}
+          onResetDemo={handleResetDemo}
+        />
+
         {toastMessage && (
           <div
             role="status"
             aria-live="polite"
-            className="toast-in fixed bottom-[calc(84px+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-white shadow-[0_12px_32px_-8px_rgb(15_23_42/0.5)] lg:bottom-6"
+            className="mx-auto mt-3 max-w-7xl px-4 sm:px-6"
           >
-            {toastMessage}
+            <div className="rounded-md border border-accent/30 bg-accent-tint px-3.5 py-2 text-xs font-semibold text-accent">
+              {toastMessage}
+            </div>
           </div>
         )}
 
         {route === 'ringkasan' ? (
-          <>
-            <Navbar
-              activeRoute={route}
-              onNavigate={navigate}
-              onResetDemo={handleResetDemo}
-            />
-            <LandingPage
-              channelRules={state.channelRules}
-              onOpenStudio={() => navigate('studio')}
-              onOpenSimulation={() => navigate('simulasi')}
-            />
-          </>
+          <LandingPage
+            channelRules={state.channelRules}
+            onOpenStudio={() => navigate('studio')}
+            onOpenKloter={() => navigate('kloter')}
+            onOpenSimulation={() => navigate('simulasi')}
+          />
         ) : (
-          <AppShell
-            activeRoute={route}
-            onNavigate={navigate}
-            onResetDemo={handleResetDemo}
-            productName={state.sku.name}
+          <Suspense
+            fallback={
+              <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+                <div
+                  role="status"
+                  aria-label="Memuat halaman"
+                  className="h-48 animate-pulse rounded-xl border border-line bg-surface"
+                />
+              </main>
+            }
           >
-            <Suspense
-              fallback={
-                <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-                  <div
-                    role="status"
-                    aria-label="Memuat workspace"
-                    className="h-48 animate-pulse rounded-xl border border-line bg-surface"
-                  />
-                </main>
-              }
-            >
-              {route === 'studio' && guardrail && simulation ? (
-                <MarginStudioPage
-                  activePresetId={state.activePresetId}
-                  sku={state.sku}
-                  referencePriceRp={state.referencePriceRp}
-                  channelRules={state.channelRules}
-                  evaluations={evaluations}
-                  guardrail={guardrail}
-                  simulation={simulation}
-                  selectedSimChannelId={activeSimChannelRule.id}
-                  onSelectPreset={handleSelectPreset}
-                  onUpdateSku={handleUpdateSku}
-                  onSelectSimChannel={handleSelectSimChannel}
-                  onUpdateFee={handleUpdateFee}
-                  onResetDefaultFees={handleResetDefaultFees}
-                  onExportCsv={handleExportCsv}
-                  onPrintReport={handlePrintReport}
-                />
-              ) : simulation ? (
-                <BuyerSimPage
-                  activePresetId={state.activePresetId}
-                  sku={state.sku}
-                  referencePriceRp={state.referencePriceRp}
-                  evaluations={evaluations}
-                  selectedChannelId={activeSimChannelRule.id}
-                  simulation={simulation}
-                  onSelectPreset={handleSelectPreset}
-                  onUpdateSku={handleUpdateSku}
-                  onSelectChannel={handleSelectSimChannel}
-                  onExportCsv={handleExportCsv}
-                  onPrintReport={handlePrintReport}
-                />
-              ) : null}
-            </Suspense>
-          </AppShell>
+            {route === 'studio' && guardrail && simulation ? (
+              <MarginStudioPage
+                activePresetId={state.activePresetId}
+                sku={state.sku}
+                referencePriceRp={state.referencePriceRp}
+                channelRules={state.channelRules}
+                kloters={state.kloters}
+                evaluations={evaluations}
+                guardrail={guardrail}
+                simulation={simulation}
+                selectedSimChannelId={activeSimChannelRule.id}
+                onSelectPreset={handleSelectPreset}
+                onUpdateSku={handleUpdateSku}
+                onClearAppliedKloter={handleClearAppliedKloter}
+                onSelectSimChannel={handleSelectSimChannel}
+                onUpdateFee={handleUpdateFee}
+                onResetDefaultFees={handleResetDefaultFees}
+                onOpenKloterRescue={handleOpenKloterRescue}
+                onExportCsv={handleExportCsv}
+                onPrintReport={handlePrintReport}
+              />
+            ) : route === 'kloter' ? (
+              <KloterPage
+                kloters={state.kloters}
+                highlightedKloterId={highlightedKloterId}
+                activeAppliedKloterId={state.sku.activeKloterApplied?.batchId}
+                onJoinKloter={handleJoinKloter}
+                onCreateKloter={handleCreateKloter}
+                onApplyKloterToStudio={handleApplyKloterToStudio}
+              />
+            ) : simulation ? (
+              <BuyerSimPage
+                activePresetId={state.activePresetId}
+                sku={state.sku}
+                baselineSku={state.baselineSku}
+                referencePriceRp={state.referencePriceRp}
+                activeChannelRule={activeSimChannelRule}
+                kloters={state.kloters}
+                evaluations={evaluations}
+                selectedChannelId={activeSimChannelRule.id}
+                simulation={simulation}
+                onSelectPreset={handleSelectPreset}
+                onUpdateSku={handleUpdateSku}
+                onSelectChannel={handleSelectSimChannel}
+                onOpenKloterPage={handleOpenKloterRescue}
+                onExportCsv={handleExportCsv}
+                onPrintReport={handlePrintReport}
+              />
+            ) : null}
+          </Suspense>
         )}
       </div>
 

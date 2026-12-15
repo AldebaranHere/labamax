@@ -1,6 +1,6 @@
 # LABAMAX — Product & Engineering Specification
 
-**Project:** `LABAMAX` — Simulator Margin Kanal & Stress-Test 300 Pembeli untuk UMKM & Ekonomi Kreatif Indonesia
+**Project:** `LABAMAX` — Platform Proteksi Margin Kanal & Patungan Kloter MOQ Grosir untuk UMKM & Ekonomi Kreatif Indonesia
 **Event:** Techcomfest 2027 — Web Application Competition (Sub-Theme 2: Economy & Digital Empowerment, SDG 8)
 **Deliverables:** Live Hosted Web App · Public Single GitHub Monorepo · Demo Video (Google Drive)
 
@@ -8,13 +8,22 @@
 
 ## 1. Overview & Problem Statement
 
-Indonesian UMKM and creative-economy (*ekraf*) sellers routinely lose money silently when selling across multiple digital channels. Stacked marketplace commissions, dynamic service fees, shipping-subsidy programs, PPh Pasal 22 withholding, flash-sale discounts, and raw-material inflation can push net unit profit negative even when gross revenue looks healthy.
+Indonesian UMKM and creative-economy (*ekraf*) sellers face a two-sided profit squeeze:
+1. **Upstream HPP Squeeze (High Wholesale MOQ):** Factories and wholesalers enforce high Minimum Order Quantities (e.g., 1,000 printed cups or 50 kg of raw materials). Because >98% of Indonesia's 64M+ UMKMs are micro-businesses with tight capital and storage (KemenkopUKM, BPS & BI), they are forced to buy retail at **30%–60% higher unit cost**.
+2. **Downstream Marketplace Fee Squeeze:** Stacked marketplace commissions, dynamic service fees, shipping subsidies, PPh Pasal 22 withholding, and flash-sale promos silently push net unit profit negative even when gross revenue looks healthy.
 
-**`LABAMAX`** is a 100% client-side, deterministic pricing & unit-economics studio that protects seller margins before they publish a price or join a campaign:
-1. **Integer-Rupiah Multi-Channel Margin Engine:** Compares exact net Rupiah profit and fee deductions side-by-side across **Tokopedia / TikTok Shop**, **Shopee**, **GoFood / ShopeeFood**, and **Jual Langsung (Direct / QRIS)** using integer-Rupiah math (zero floating-point drift, zero LLM-guessed numbers). Includes a 1-click **`Insentif SAPA UMKM (Permen UMKM No. 3/2026)`** toggle (50% platform service-fee discount for verified UMK domestic products) and a **`Mode Bundling (1× / 2× / 3× pcs)`** toggle showing how higher Average Order Value dilutes flat per-order fees.
-2. **Fail-Closed Loss-Making Promo Guardrail:** Automatically flags or blocks pricing/discount combinations that drop net margin below the seller's floor, and computes the exact **Harga Jual Aman Minimum** (*Minimum Safe Price*) per channel.
-3. **Interactive "Simulasi 300 Pembeli" Stress-Test Studio:** Runs a deterministic seeded Monte Carlo simulation of **300 Indonesian buyer personas** across 4 behavioral cohorts (*Mahasiswa / Sensitif Harga*, *Pemburu Promo*, *Pelanggan Loyal*, *Pembeli Hadiah*) with a live 60-fps animated conversion canvas, **P10 (Hari Sepi) / P50 (Normal) / P90 (Ramai)** profit risk bands, and an exact price-elasticity **Optimal Price Recommendation**.
-4. **Zero-Login Presets & Strategy Export:** Opens directly into 3 realistic Indonesian UMKM presets (*Batik / Craft Rp 90.000*, *Kedai Kopi Lokal Rp 28.000*, *Hampers / Kue Rumahan Rp 145.000*) with 1-click **Export CSV Strategi Harga** and printable `@media print` **Laporan Analisis Margin UMKM**.
+**`LABAMAX`** closes the entire profit loop inside **3 connected zero-login tabs** (`Studio Harga` → `Lab Simulasi` → `Patungan Grosir`), running 100% client-side with deterministic integer-Rupiah math:
+1. **Pilar 1 — `Studio Harga` (Progressive Disclosure Diagnosis + Bulk Audit):**
+   - **Guided 3-Input Start (`HPP → Target/Harga Jual → Kanal`):** Keeps the initial screen clean (never feels like a tax form); Promo Stack & custom channel fees sit inside collapsible panels/drawers.
+   - **Promo Stack Waterfall & `ROAS Floor` (Max Ad-Spend):** Toggles for *Diskon Coret (%)*, *Voucher Toko (Rp)*, *Gratis Ongkir XTRA*, *Komisi Affiliate (%)*, *Insentif SAPA UMKM (Permen UMKM No. 3/2026 — -50% Biaya Layanan)*, and *Mode Bundling (1×/2×/3×)*. Computes exact **ROAS Floor** (`hargaSetelahPromo / labaBersih`) so sellers immediately see if paid ads will bleed money (e.g., *"Sisa margin Rp 2.100 → butuh ROAS 36× (Mustahil!)"*).
+   - **Fail-Closed Margin Guardrail + Inline HPP Rescue:** Blocks loss-making promos with exact **Harga Minimum Aman** and surfaces a contextual **`Turunkan HPP via Patungan Grosir`** button.
+   - **Bulk Catalog Margin Audit (`Mode Banyak SKU`):** Client-side CSV upload (plus 1-click **`Muat Contoh Katalog 12 SKU`**) scanning all SKUs in `< 5 ms` into **Merah (Rugi)**, **Kuning (Tipis)**, and **Hijau (Aman)**, with downloadable CSV containing **`Harga Baru Aman`**.
+2. **Pilar 2 — `Lab Simulasi` (Stress-Test):**
+   - **Material Cost-Shock Ripple Simulator:** Enter a shared raw-material price shock (e.g., *"Susu UHT & Cup naik 15%"*) and watch the deterministic ripple effect across all linked menu/catalog SKUs, flagging which products breach margin first with a direct CTA to `Patungan Grosir`.
+   - **Deterministic Before-vs-After Real-Case Impact + 300-Buyer Cohort Simulator:** Compares **Skenario A (Beli Eceran)** vs. **Skenario B (Patungan Kloter MOQ + SAPA UMKM)** over monthly order volume (Rp gain + BEP unit drop), paired with the 60-fps animated 300-buyer canvas, optimal price sweep, and **P10 (Hari Sepi) / P50 (Normal) / P90 (Ramai)** risk bands.
+3. **Pilar 3 — `Patungan Grosir` (Micro-UMKM MOQ Group-Buying / HPP Booster):**
+   - Browse active Semarang district MOQ kloters with live quota progress bars (`750/1.000 pcs`), deadline timers, and an instant **Retail vs. Patungan Savings Slider**.
+   - Joining a kloter (zero-login `<dialog>` with pre-filled synthetic demo store name/placeholder WA) locks a **30% DP Commitment**, auto-generates a **Rekap Tagihan & Titik Ambil (Drop Point)** at 100% quota, and **1-click applies the lower wholesale HPP straight back into `Studio Harga`** (showing exact margin lift e.g. `4% → 18%`).
 
 ---
 
@@ -51,34 +60,46 @@ labamax/
 │   ├── lib/
 │   │   ├── core/                     # PURE TypeScript ONLY (zero React, DOM, or window imports)
 │   │   │   ├── types.ts              # Canonical SKU, Channel, Guardrail, Persona & Simulation types
-│   │   │   ├── channel-fees.ts       # Integer-Rupiah fee & net-margin calculator + Safe Minimum Price solver
+│   │   │   ├── channel-fees.ts       # Integer-Rupiah fees, Promo Stack waterfall, ROAS Floor & Safe Minimum Price
 │   │   │   ├── guardrail.ts          # Fail-closed margin floor checks & campaign risk diagnostics
-│   │   │   ├── buyer-simulator.ts    # Seeded mulberry32 PRNG 300-buyer elasticity simulator & optimal price sweep
+│   │   │   ├── bulk-audit.ts         # Client-side Bulk CSV Catalog parser, batch margin auditor & fixed CSV exporter
+│   │   │   ├── material-shock.ts     # Shared-ingredient cost-shock ripple simulator across linked menu/catalog SKUs
+│   │   │   ├── buyer-simulator.ts    # Deterministic Before-vs-After real-case simulator + 300-buyer stress-test
+│   │   │   ├── kloter-engine.ts      # Deterministic MOQ quota math, savings calculator, 30% DP split & auto drop-point recap
 │   │   │   ├── csv-export.ts         # RFC4180 Pricing Strategy CSV exporter
-│   │   │   └── __tests__/            # Vitest unit test suite (40+ deterministic tests)
+│   │   │   └── __tests__/            # Vitest unit test suite (70+ deterministic tests)
 │   │   │       ├── channel-fees.test.ts
 │   │   │       ├── guardrail.test.ts
+│   │   │       ├── bulk-audit.test.ts
+│   │   │       ├── material-shock.test.ts
 │   │   │       ├── buyer-simulator.test.ts
+│   │   │       ├── kloter-engine.test.ts
 │   │   │       └── csv-export.test.ts
 │   │   └── storage/
-│   │       └── demo-store.ts         # localStorage persistence, presets & resetDemo()
+│   │       └── demo-store.ts         # localStorage persistence, presets, kloter state & resetDemo()
 │   ├── data/
 │   │   ├── channel-rules.json        # Editable 2026 Indonesian channel fee configurations
-│   │   └── sku-presets.json          # 3 realistic Indonesian UMKM/Ekraf SKU presets
+│   │   ├── sku-presets.json          # 3 realistic Indonesian UMKM/Ekraf SKU presets
+│   │   └── kloter-catalog.json       # 4 active Semarang district MOQ kloters linked to SKU presets
 │   ├── components/
-│   │   ├── Navbar.tsx                # Compact non-sticky header (Ringkasan, Studio Margin, Simulasi 300 Pembeli, Reset)
+│   │   ├── Navbar.tsx                # Compact non-sticky header (Ringkasan, Studio Margin, Kloter MOQ, Simulasi, Reset)
 │   │   ├── PresetSelector.tsx        # Quick switch between Batik Craft, Kedai Kopi, Hampers, or Custom SKU
-│   │   ├── ControlPanel.tsx          # Tactile sliders: Harga Jual, Diskon Promo, Kenaikan Bahan, Target Margin
-│   │   ├── GuardrailBanner.tsx       # Fail-closed red/amber/green margin status + 1-click "Terapkan Harga Aman"
+│   │   ├── GuidedStepBar.tsx         # 3-step guided indicator (1. HPP Eceran → 2. Target Harga → 3. Analisis & Kloter)
+│   │   ├── ControlPanel.tsx          # Guided HPP & pricing controls + SAPA UMKM & Bundling toggles
+│   │   ├── GuardrailBanner.tsx       # Fail-closed status + "Terapkan Harga Aman" + inline "Hemat HPP via Kloter" CTA
 │   │   ├── ChannelComparisonGrid.tsx # Side-by-side 4-channel net-profit cards + exact Rp deduction breakdown
-│   │   ├── BuyerSwarmCanvas.tsx      # 60-fps HTML5 Canvas animating 300 color-coded buyer dots into conversion buckets
+│   │   ├── KloterCard.tsx            # Active MOQ batch card with progress bar, deadline & instant savings slider
+│   │   ├── OpenKloterDialog.tsx      # Native <dialog> to open a new collective MOQ batch
+│   │   ├── KloterRecapDialog.tsx     # Native <dialog> showing 30% DP commitment, member bill recap & Drop Point at 100%
+│   │   ├── BuyerSwarmCanvas.tsx      # 60-fps HTML5 Canvas + Before-vs-After Eceran vs. Kloter monthly profit impact
 │   │   ├── OptimalPriceChart.tsx     # Recharts curve showing Net Profit vs. Selling Price across price sweep
 │   │   ├── ChannelFeeDrawer.tsx      # Native <dialog> allowing sellers to customize channel fee % live
-│   │   └── PrintStrategyReport.tsx   # Clean @media print "Laporan Strategi Harga & Margin UMKM"
+│   │   └── PrintStrategyReport.tsx   # Clean @media print "Laporan Strategi Harga & Kloter UMKM"
 │   ├── pages/
-│   │   ├── LandingPage.tsx           # Product-first landing with interactive Rp 90.000 fee-squeeze preview
-│   │   ├── MarginStudioPage.tsx      # Primary workspace: sliders + guardrail + 4-channel waterfall + optimal curve
-│   │   └── BuyerSimPage.tsx          # Dedicated 300-buyer animated stress-test & cohort breakdown view
+│   │   ├── LandingPage.tsx           # Product-first landing with interactive Rp 90.000 fee-squeeze & Kloter preview
+│   │   ├── MarginStudioPage.tsx      # Guided 3-step workspace: HPP → Target Harga → Kanal & Kloter Rescue
+│   │   ├── KloterPage.tsx            # Active Semarang MOQ Kloter catalog, instant savings slider, DP & auto-recap
+│   │   └── BuyerSimPage.tsx          # Deterministic Before-vs-After Real-Case Impact + 300-buyer stress-test view
 │   ├── App.tsx
 │   ├── main.tsx
 │   └── index.css                     # Semantic tokens, Plus Jakarta Sans + JetBrains Mono, tabular-nums, @media print
@@ -134,6 +155,35 @@ Provide a 1-click recommendation object (`recommendedSafePrice`, `savingsPer100U
 2. **Preset 2 — Kopi Susu Gula Aren 250ml (`Rp 28.000`):** `hppBahan: Rp 11.500`, `biayaKemasan: Rp 2.500`, `biayaOperasionalUnit: Rp 2.000`, `diskonPromoPct: 20%` — exposes how a 20% GoFood promo silently turns net margin negative!
 3. **Preset 3 — Hampers Kue Kering Rumahan (`Rp 145.000`):** `hppBahan: Rp 82.000`, `biayaKemasan: Rp 14.000`, `biayaOperasionalUnit: Rp 6.000`, `diskonPromoPct: 5%` — demonstrates healthy direct/marketplace balance until raw-material inflation (`+25%`) hits.
 
+### 4.5 Kloter Patungan MOQ Engine (`kloter-engine.ts`) & Catalog (`kloter-catalog.json`)
+Pure deterministic integer-Rupiah group-purchasing logic:
+- Each `KloterBatch` has: `id`, `namaBarang`, `kategori`, `kecamatan` (e.g., `Tembalang`, `Banyumanik`, `Pedurungan`), `supplierName`, `satuan`, `moqTarget`, `currentJoinedQty`, `hargaEceranUnit`, `hargaGrosirUnit`, `dpPercent` (default `30`), `deadlineIso`, `dropPointAddress`, `linkedPresetId`, `hppTargetField` (`'hppBahan' | 'biayaKemasan'`), and `participants[]` (`{ namaUsaha, qty, dpPaidRp, sisaTagihanRp }`).
+- **Instant Savings Calculator (`calculateKloterSavings(batch, desiredQty)`):** Returns `totalEceranRp`, `totalGrosirRp`, `totalHematRp`, `hematPct`, `dpKomitmenRp` (`Math.round(totalGrosirRp * dpPercent / 100)`), `sisaTagihanRp`, and `projectedFillPct`.
+- **Join Kloter (`joinKloter(batch, participantName, qty)`):** Caps `qty` cleanly to remaining MOQ capacity, appends participant with exact 30% DP commitment, updates `currentJoinedQty`, and transitions `status` from `'TERBUKA'` → `'KUOTA_PENUH'` at 100%.
+- **Auto Bill & Drop-Point Recap (`generateKloterRecap(batch)`):** Produces structured billing summary (total batch value, total DP collected, remaining balance per participant, and pickup drop-point schedule) ready to inspect in `KloterRecapDialog` or print.
+- **Closed-Loop HPP Bridge (`applyKloterToSku(sku, batch)`):** Deterministically updates the matching `hppBahan` or `biayaKemasan` on the active SKU using `batch.hargaGrosirUnit` and stores `activeKloterApplied` metadata so Margin Studio and Real-Case Simulator immediately display the exact **Before (Eceran) vs. After (Kloter MOQ)** margin jump!
+- **4 Seeded Semarang Kloters (`kloter-catalog.json`):**
+  1. *Cup Sablon 16oz + Tutup (Kec. Tembalang)* — `750 / 1.000 pcs` (`Rp 2.500 → Rp 1.450/pcs`, `-42%`, linked to **Kopi Susu** `biayaKemasan` — joining `250 pcs` hits **100% quota** immediately!).
+  2. *Kain Primisima & Pewarna Batik (Kec. Banyumanik)* — `160 / 200 meter` (`Rp 52.000 → Rp 36.500/unit`, `-30%`, linked to **Batik Tulis** `hppBahan` — joining `40` hits **100%**!).
+  3. *Box Hardbox Hampers + Pita Custom (Kec. Pedurungan)* — `220 / 300 box` (`Rp 14.000 → Rp 8.400/box`, `-40%`, linked to **Hampers Kue** `biayaKemasan`).
+  4. *Biji Kopi Arabika-Robusta House Blend 50kg (Kec. Semarang Selatan)* — `38 / 50 kg` (`Rp 11.500 → Rp 7.800/porsi`, `-32%`, linked to **Kopi Susu** `hppBahan`).
+
+### 4.6 Before-vs-After Real-Case Impact (`buyer-simulator.ts` Extension)
+- Add `compareEceranVsKloter(baselineSku, kloterSku, channelRule, monthlyOrders = 300)` returning exact deterministic monthly comparison: `labaBulananEceran`, `labaBulananKloter`, `tambahanLabaBulanan`, `bepUnitEceran`, `bepUnitKloter`, and `marginGainPct`—grounding `/simulasi` in concrete UMKM numbers alongside the 300-buyer visual canvas and P10/P50/P90 risk band.
+
+### 4.7 Promo Stack Waterfall & ROAS Floor (`channel-fees.ts` Extension)
+Extend `SkuInput` with optional `promoStack`: `{ voucherTokoRp: number, affiliatePct: number, gratisOngkirXtra: boolean }`.
+- Waterfall deduction order: `hargaSetelahDiskonCoret = Math.round(hargaJual * bundleQty * (1 - diskonPromoPct / 100))` → subtract `voucherTokoRp` → compute channel commission + dynamic fee + optional `gratisOngkirXtra` + `affiliatePct` on net selling price + fixed order fee + PPh 22.
+- Compute **`maxAdSpendRp = Math.max(0, labaBersih)`** and **`roasFloor`**: if `labaBersih <= 0` → `null` (`"Tidak Layak Iklan"`), else `Number((hargaSetelahPromo / labaBersih).toFixed(1))` (flag `roasWarning = roasFloor > 12` as *"ROAS terlalu tinggi / berisiko boncos"*).
+
+### 4.8 Bulk Catalog Margin Audit (`bulk-audit.ts`)
+- Pure RFC4180 CSV parser accepting columns `sku,nama_produk,kategori,hpp_modal,harga_jual,diskon_pct` (plus 1-click seeded 12-SKU sample catalog `public/sample-katalog-umkm.csv` covering skincare, fashion, F&B, and craft).
+- Runs `calculateChannelMargin()` across every SKU for the selected channel, classifying each row into `RUGI_KRITIS` (Merah), `MARGIN_TIPIS` (Kuning), or `AMAN` (Hijau), and returns summary counts + `exportFixedCatalogCsv()` with an added **`Harga Baru Aman (Rp)`** column ready to re-upload to Seller Center.
+
+### 4.9 Material Cost-Shock Ripple Simulator (`material-shock.ts`)
+- Models a realistic 5-item linked UMKM menu/catalog (e.g., *Kopi Susu Gula Aren*, *Matcha Latte*, *Es Kopi Klepon*, *Americano*, *Croissant Bundling*) mapped to shared raw ingredients (`susu_uht`, `biji_kopi`, `cup_sablon`, `gula_aren`) with exact per-cup cost weights.
+- Given a shock percentage per ingredient (e.g., `susu_uht: +15%`, `cup_sablon: +15%`), deterministically recalculates every menu item's new HPP, new GoFood/Shopee margin, marks which SKUs breach into Kuning/Merah first, and links directly to matching `Patungan Grosir` kloters that offset the shock.
+
 ---
 
 ## 5. Visual Design System & UX Rules
@@ -152,7 +202,7 @@ Provide a 1-click recommendation object (`recommendedSafePrice`, `savingsPer100U
   - **One Primary CTA per Sequence:** Only the single main action per view uses filled `#047857`; secondary controls use outlined/ghost styles.
   - **Compact Non-Sticky Header:** Max 4 items (`Ringkasan`, `Studio Margin`, `Simulasi 300 Pembeli`, `Reset Demo`).
   - **Native Controls & Component Anatomy:** Use native `<dialog>` for the Channel Fee Editor drawer, native `<input type="range">` styled cleanly for sliders, `≥ 44×44 px` mobile touch targets, `≥ 16 px` mobile inputs, complete hover/focus/empty/error states, and respect `prefers-reduced-motion` on the 300-buyer canvas.
-  - **Credible Indonesian Context:** Ground landing-page and methodology copy in verified public Indonesian sources (**BPS** UMKM/Ekraf data & **Permen UMKM No. 3 Tahun 2026 — SAPA UMKM**).
+  - **Credible Indonesian Context:** Ground landing-page and methodology copy in verified public & academic sources (**KemenkopUKM** 64M+ UMKM / >98% Mikro, **BPS & Bank Indonesia** UMKM constraint survey, **Permen UMKM No. 3 Tahun 2026 — SAPA UMKM**, and group-purchasing research by **Tella & Virolainen 2005** / **Nollet & Beaulieu 2005**).
 
 ---
 
@@ -183,6 +233,15 @@ Build strictly one phase at a time; pass every gate before advancing.
 - Audit responsive parity at **375px** and **1440px**, `tabular-nums`, WCAG AA contrast, native `<dialog>` Escape/focus, and zero redundant eyebrow labels.
 - Run Chrome Lighthouse on `npm run build && npm run preview` (target **Performance ≥ 95**, **Accessibility ≥ 95**, **Best Practices ≥ 95**).
 - **Gate:** 0 console errors, 0 broken assets, `npm run test` green, `npx tsc --noEmit` clean, `npm run build` clean.
+
+### Phase 4.5 (v2 Upgrade) — 3-Pillar Unification (`Studio Harga` | `Lab Simulasi` | `Patungan Grosir`)
+- **Step A (Pure Core + Tests):** Implement `kloter-engine.ts`, `compareEceranVsKloter()`, `promoStack` + `roasFloor` in `channel-fees.ts`, `bulk-audit.ts` (+ `public/sample-katalog-umkm.csv` 12-SKU preset), `material-shock.ts`, and `src/data/kloter-catalog.json`, with **70+ total passing Vitest unit tests** (`npm run test` & `npx tsc --noEmit` 100% green).
+- **Step B (3-Tab UI + Progressive Disclosure + Closed-Loop Integration):**
+  - **Tab 1 — `Studio Harga` (`/studio`):** Guided 3-input start (`HPP`, `Target/Harga Jual`, `Kanal`) with collapsible Promo Stack (`Voucher Toko`, `Affiliate %`, `Gratis Ongkir XTRA`, `SAPA UMKM -50%`, `Bundling`) + **ROAS Floor** badge on every channel card + inline **`Turunkan HPP via Patungan Grosir`** CTA inside `GuardrailBanner` + **`Mode Banyak SKU (Bulk CSV Audit)`** sub-tab with 1-click 12-SKU sample & `Harga Baru Aman` CSV download.
+  - **Tab 2 — `Lab Simulasi` (`/simulasi`):** **Material Cost-Shock Ripple Simulator** (shared ingredient shock → multi-menu ripple → CTA to `Patungan Grosir`) + **Before-vs-After Real-Case Impact** (*Eceran vs. Kloter MOQ*) + **300-Buyer Cohort Canvas & P10/P50/P90 Risk Band**.
+  - **Tab 3 — `Patungan Grosir` (`/kloter`):** Active Semarang MOQ kloter catalog, live quota progress bar, instant savings slider, zero-login `Gabung Kloter` `<dialog>` (pre-filled synthetic demo store/WA, 30% DP commitment), auto **Rekap Tagihan & Titik Ambil (Drop Point)** at 100% quota, and 1-click **`Terapkan HPP Patungan ke Studio Harga`**.
+  - Update `Navbar.tsx` (`Ringkasan`, `Studio Harga`, `Lab Simulasi`, `Patungan Grosir`, `Reset Demo`) and `LandingPage.tsx`.
+- **Gate:** All 3 real-world use cases pass end-to-end (Campaign 12.12 Promo Stack + ROAS Floor; Kedai Kopi +15% Material Cost-Shock → Kloter MOQ → Margin Flips Green; Bulk 12-SKU CSV Audit → Export Fixed CSV), 0 console errors, 375px & 1440px clean, Lighthouse ≥ 95.
 
 ### Phase 5 — Cloudflare Workers Deploy & Judge-Ready Documentation
 - Run final code-quality pass, write a crisp `README.md` (SDG 8 problem, live URL, pure-core architecture, verified test count, BPS / Permen UMKM No. 3/2026 methodology note, transparent AI-assisted development disclosure), and deploy `dist/` to **Cloudflare Workers Static Assets** via the `cf` CLI.

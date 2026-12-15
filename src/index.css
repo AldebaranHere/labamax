@@ -400,6 +400,30 @@ dialog.fee-drawer::backdrop {
   overscroll-behavior: contain;
 }
 
+/* Native centered <dialog> modals for Kloter MOQ */
+dialog.studio-modal {
+  margin: auto;
+  padding: 0;
+  width: min(calc(100vw - 2rem), 620px);
+  max-height: min(90dvh, 760px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+}
+
+dialog.studio-modal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.studio-modal::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   dialog.fee-drawer[open] {
     transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;

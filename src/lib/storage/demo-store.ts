@@ -1,6 +1,13 @@
 import channelRulesData from '../../data/channel-rules.json';
+import kloterCatalogData from '../../data/kloter-catalog.json';
 import skuPresetsData from '../../data/sku-presets.json';
-import type { ChannelId, ChannelRule, SkuInput, SkuPreset } from '../core/types';
+import type {
+  ChannelId,
+  ChannelRule,
+  KloterBatch,
+  SkuInput,
+  SkuPreset,
+} from '../core/types';
 
 export const STORAGE_KEY = 'labamax_v1';
 
@@ -13,11 +20,20 @@ export function getDefaultChannelRules(): ChannelRule[] {
   }));
 }
 
+export function getDefaultKloters(): KloterBatch[] {
+  return (kloterCatalogData as KloterBatch[]).map((batch) => ({
+    ...batch,
+    participants: batch.participants.map((p) => ({ ...p })),
+  }));
+}
+
 export interface LabamaxState {
   activePresetId: string;
   sku: SkuInput;
+  baselineSku: SkuInput;
   referencePriceRp: number;
   channelRules: ChannelRule[];
+  kloters: KloterBatch[];
   selectedSimChannelId: ChannelId;
 }
 
@@ -60,14 +76,21 @@ export function getDefaultState(): LabamaxState {
   const defaultPreset = SKU_PRESETS[0];
   return {
     activePresetId: defaultPreset.id,
-    sku: { ...defaultPreset.sku },
+    sku: { ...defaultPreset.sku, activeKloterApplied: null },
+    baselineSku: { ...defaultPreset.sku, activeKloterApplied: null },
     referencePriceRp: defaultPreset.referencePriceRp,
     channelRules: getDefaultChannelRules(),
+    kloters: getDefaultKloters(),
     selectedSimChannelId: 'tokopedia',
   };
 }
 
-function isValidState(value: unknown): value is LabamaxState {
+function isValidState(value: unknown): value is Partial<LabamaxState> & {
+  activePresetId: string;
+  referencePriceRp: number;
+  sku: SkuInput;
+  channelRules: ChannelRule[];
+} {
   if (!value || typeof value !== 'object') return false;
   const obj = value as Partial<LabamaxState>;
   return (
@@ -89,7 +112,24 @@ export function loadState(): LabamaxState {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (isValidState(parsed)) {
-      return parsed;
+      const defaults = getDefaultState();
+      return {
+        activePresetId: parsed.activePresetId,
+        sku: {
+          ...parsed.sku,
+          activeKloterApplied: parsed.sku.activeKloterApplied ?? null,
+        },
+        baselineSku: parsed.baselineSku
+          ? { ...parsed.baselineSku, activeKloterApplied: null }
+          : { ...parsed.sku, activeKloterApplied: null },
+        referencePriceRp: parsed.referencePriceRp,
+        channelRules: parsed.channelRules,
+        kloters:
+          Array.isArray(parsed.kloters) && parsed.kloters.length > 0
+            ? parsed.kloters
+            : defaults.kloters,
+        selectedSimChannelId: parsed.selectedSimChannelId ?? 'tokopedia',
+      };
     }
   } catch {
     // Corrupted JSON falls back cleanly to default state

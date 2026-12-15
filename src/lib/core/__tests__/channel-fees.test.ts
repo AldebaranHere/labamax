@@ -322,4 +322,72 @@ describe('channel-fees: integer-Rupiah calculations', () => {
     expect(check.marginPct).toBeGreaterThanOrEqual(batikSku.targetMarginPct);
     expect(check.status).toBe('AMAN');
   });
+
+  it('deducts promoStack voucherTokoRp before channel fees and charges affiliatePct on net price', () => {
+    // Batik Rp 90_000, 10% diskon -> 81_000; voucherTokoRp = 5_000 -> net = 76_000
+    // Tokopedia: 9% (6_840) + 8% (6_080) + fixed (1_250) + 0.5% (380) + affiliate 10% (7_600) = 22_150
+    const stackedSku: SkuInput = {
+      ...batikSku,
+      promoStack: {
+        voucherTokoRp: 5000,
+        affiliatePct: 10,
+        gratisOngkirXtra: true,
+      },
+    };
+    const res = evaluateChannel(stackedSku, tokopediaRule);
+
+    expect(res.hargaSetelahDiskonCoret).toBe(81000);
+    expect(res.voucherTokoRp).toBe(5000);
+    expect(res.hargaSetelahPromo).toBe(76000);
+    expect(res.breakdown.find((b) => b.id === 'affiliate_commission')?.amountRp).toBe(7600);
+    expect(res.totalPotongan).toBe(22150);
+    expect(res.labaBersih).toBe(76000 - 22150 - 62000); // -8_150 (RUGI_KRITIS)
+    expect(res.status).toBe('RUGI_KRITIS');
+  });
+
+  it('omits Shopee Gratis Ongkir XTRA fee when promoStack.gratisOngkirXtra is false', () => {
+    const withXtra = evaluateChannel(
+      {
+        ...batikSku,
+        promoStack: { voucherTokoRp: 0, affiliatePct: 0, gratisOngkirXtra: true },
+      },
+      shopeeRule
+    );
+    const withoutXtra = evaluateChannel(
+      {
+        ...batikSku,
+        promoStack: { voucherTokoRp: 0, affiliatePct: 0, gratisOngkirXtra: false },
+      },
+      shopeeRule
+    );
+
+    expect(
+      withoutXtra.breakdown.find((b) => b.id === 'gratis_ongkir_xtra')
+    ).toBeUndefined();
+    expect(withoutXtra.totalPotongan).toBe(withXtra.totalPotongan - 3645);
+  });
+
+  it('computes maxAdSpendRp, roasFloor, and flags roasWarning when roasFloor > 12x', () => {
+    // Default Batik on Tokopedia: hargaSetelahPromo=81_000, labaBersih=3_575 -> roasFloor = 81_000 / 3_575 = 22.7 (>12x warning!)
+    const thinRes = evaluateChannel(batikSku, tokopediaRule);
+    expect(thinRes.maxAdSpendRp).toBe(3575);
+    expect(thinRes.roasFloor).toBe(22.7);
+    expect(thinRes.roasWarning).toBe(true);
+
+    // Direct QRIS on Batik: hargaSetelahPromo=81_000, labaBersih=18_433 -> roasFloor = 4.4 (healthy, no warning)
+    const healthyRes = evaluateChannel(batikSku, directRule);
+    expect(healthyRes.maxAdSpendRp).toBe(18433);
+    expect(healthyRes.roasFloor).toBe(4.4);
+    expect(healthyRes.roasWarning).toBe(false);
+
+    // Loss-making SKU: maxAdSpendRp=0, roasFloor=null ("Tidak Layak Iklan")
+    const lossRes = evaluateChannel(
+      { ...batikSku, diskonPromoPct: 35 },
+      tokopediaRule
+    );
+    expect(lossRes.labaBersih).toBeLessThanOrEqual(0);
+    expect(lossRes.maxAdSpendRp).toBe(0);
+    expect(lossRes.roasFloor).toBeNull();
+    expect(lossRes.roasWarning).toBe(false);
+  });
 });

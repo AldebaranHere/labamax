@@ -12,6 +12,22 @@ export type BuyerCohortId =
 
 export type BuyerDecision = 'BELI' | 'TUNGGU_PROMO' | 'BATAL_MAHAL';
 
+export interface ActiveKloterApplied {
+  batchId: string;
+  namaBarang: string;
+  kecamatan: string;
+  hppTargetField: KloterHppTargetField;
+  hargaEceranUnit: number;
+  hargaGrosirUnit: number;
+  hematPerUnitRp: number;
+}
+
+export interface PromoStack {
+  voucherTokoRp: number;
+  affiliatePct: number;
+  gratisOngkirXtra: boolean;
+}
+
 export interface SkuInput {
   name: string;
   category: string;
@@ -25,6 +41,8 @@ export interface SkuInput {
   bundleQty: BundleQty;
   sapaUmkmVerified: boolean;
   enableFoodChannel: boolean;
+  promoStack?: PromoStack;
+  activeKloterApplied?: ActiveKloterApplied | null;
 }
 
 export interface SkuPreset {
@@ -69,6 +87,8 @@ export interface ChannelEvaluation {
   effectiveHpp: number;
   effectiveHppPerUnit: number;
   hargaKotorOrder: number;
+  hargaSetelahDiskonCoret: number;
+  voucherTokoRp: number;
   hargaSetelahPromo: number;
   hargaSetelahPromoPerUnit: number;
   breakdown: FeeBreakdownItem[];
@@ -79,6 +99,9 @@ export interface ChannelEvaluation {
   labaBersihPerUnit: number;
   marginPct: number;
   hargaAmanMinimum: number;
+  maxAdSpendRp: number;
+  roasFloor: number | null;
+  roasWarning: boolean;
   status: GuardrailStatus;
 }
 
@@ -163,4 +186,168 @@ export interface BuyerSimulationResult {
   priceSweep: PriceSweepPoint[];
   optimalPricePoint: PriceSweepPoint;
   riskBand: MonteCarloRiskBand;
+}
+
+export type KloterStatus = 'TERBUKA' | 'KUOTA_PENUH';
+
+export type KloterHppTargetField = 'hppBahan' | 'biayaKemasan';
+
+export interface KloterParticipant {
+  namaUsaha: string;
+  qty: number;
+  dpPaidRp: number;
+  sisaTagihanRp: number;
+}
+
+export interface KloterBatch {
+  id: string;
+  namaBarang: string;
+  kategori: string;
+  kecamatan: string;
+  supplierName: string;
+  satuan: string;
+  moqTarget: number;
+  currentJoinedQty: number;
+  hargaEceranUnit: number;
+  hargaGrosirUnit: number;
+  dpPercent: number;
+  deadlineIso: string;
+  dropPointAddress: string;
+  linkedPresetId: string;
+  hppTargetField: KloterHppTargetField;
+  status: KloterStatus;
+  participants: KloterParticipant[];
+}
+
+export interface KloterSavingsResult {
+  qty: number;
+  totalEceranRp: number;
+  totalGrosirRp: number;
+  totalHematRp: number;
+  hematPct: number;
+  dpKomitmenRp: number;
+  sisaTagihanRp: number;
+  projectedFillPct: number;
+}
+
+export interface KloterJoinResult {
+  batch: KloterBatch;
+  acceptedQty: number;
+  participant: KloterParticipant;
+  reachedFullQuota: boolean;
+}
+
+export interface KloterRecap {
+  batchId: string;
+  namaBarang: string;
+  supplierName: string;
+  kecamatan: string;
+  dropPointAddress: string;
+  deadlineIso: string;
+  status: KloterStatus;
+  moqTarget: number;
+  totalJoinedQty: number;
+  fillPct: number;
+  totalBatchValueRp: number;
+  totalEceranValueRp: number;
+  totalBatchHematRp: number;
+  totalDpCollectedRp: number;
+  totalSisaTagihanRp: number;
+  participants: KloterParticipant[];
+}
+
+export interface EceranVsKloterComparison {
+  channelId: ChannelId;
+  channelName: string;
+  monthlyOrders: number;
+  labaUnitEceran: number;
+  labaUnitKloter: number;
+  marginPctEceran: number;
+  marginPctKloter: number;
+  marginGainPct: number;
+  labaBulananEceran: number;
+  labaBulananKloter: number;
+  tambahanLabaBulanan: number;
+  bepUnitEceran: number | null;
+  bepUnitKloter: number | null;
+}
+
+export interface BulkCatalogRowInput {
+  sku: string;
+  namaProduk: string;
+  kategori: string;
+  hppModal: number;
+  hargaJual: number;
+  diskonPct: number;
+}
+
+export interface BulkAuditRowResult extends BulkCatalogRowInput {
+  channelId: ChannelId;
+  channelName: string;
+  hargaSetelahPromo: number;
+  totalPotongan: number;
+  labaBersih: number;
+  marginPct: number;
+  hargaBaruAmanRp: number;
+  roasFloor: number | null;
+  status: GuardrailStatus;
+}
+
+export interface BulkAuditSummary {
+  channelId: ChannelId;
+  channelName: string;
+  targetMarginPct: number;
+  totalSkus: number;
+  rugiCount: number;
+  tipisCount: number;
+  amanCount: number;
+  avgMarginPct: number;
+  rows: BulkAuditRowResult[];
+}
+
+export type IngredientId = 'susu_uht' | 'biji_kopi' | 'cup_sablon' | 'gula_aren';
+
+export interface IngredientSpec {
+  id: IngredientId;
+  label: string;
+  satuan: string;
+  linkedKloterId: string | null;
+}
+
+export interface LinkedMenuSku {
+  id: string;
+  namaMenu: string;
+  hargaJual: number;
+  diskonPromoPct: number;
+  otherCostRp: number;
+  ingredients: Partial<Record<IngredientId, number>>;
+}
+
+export interface MaterialShockItemResult {
+  id: string;
+  namaMenu: string;
+  hargaJual: number;
+  diskonPromoPct: number;
+  baseHpp: number;
+  shockedHpp: number;
+  hppDeltaRp: number;
+  baseLabaBersih: number;
+  shockedLabaBersih: number;
+  baseMarginPct: number;
+  shockedMarginPct: number;
+  marginDeltaPct: number;
+  baseStatus: GuardrailStatus;
+  shockedStatus: GuardrailStatus;
+  breached: boolean;
+  hargaAmanBaruRp: number;
+}
+
+export interface MaterialShockReport {
+  channelId: ChannelId;
+  channelName: string;
+  shocks: Record<IngredientId, number>;
+  items: MaterialShockItemResult[];
+  breachedCount: number;
+  rugiCount: number;
+  recommendedKloterIds: string[];
 }
