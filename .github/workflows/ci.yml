@@ -1,0 +1,45 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [staging]
+  pull_request:
+    branches: [main, staging]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: Quality Gate (Test, Typecheck, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce staging -> main promotion
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref != 'staging'
+        run: |
+          echo "::error::Pull requests into 'main' must originate from 'staging' (received '${{ github.head_ref }}'). Merge your feature branch into 'staging' first."
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests (Vitest)
+        run: npm run test
+
+      - name: TypeScript strict check
+        run: npx tsc --noEmit
+
+      - name: Production build (Cloudflare Workers Static Assets)
+        env:
+          CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT: 'true'
+        run: npx vite build
