@@ -1,18 +1,21 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { cloudflare } from '@cloudflare/vite-plugin';
+
+const isVitest = Boolean(globalThis.process?.env?.VITEST);
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    // Edits made through mounted/virtual file systems (WSL, VMs, agents)
-    // do not always fire native file events on Windows; polling keeps HMR live.
-    watch: { usePolling: true, interval: 250 },
-  },
+  plugins: [
+    react(),
+    tailwindcss(),
+    ...(!isVitest ? [cloudflare()] : []),
+  ],
   build: {
     rollupOptions: {
       output: {
         manualChunks: {
+          recharts: ['recharts'],
           'lucide-react': ['lucide-react'],
         },
       },

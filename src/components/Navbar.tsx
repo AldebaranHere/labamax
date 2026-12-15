@@ -51,7 +51,7 @@ function Tabs({ activeRoute, onNavigate, compact }: { activeRoute: AppRoute; onN
 
 export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-(--hair) bg-ground/85 backdrop-blur-xl backdrop-saturate-150">
+    <header className="sticky top-0 z-30 border-b border-(--hair) bg-ground/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
         <button
           type="button"
