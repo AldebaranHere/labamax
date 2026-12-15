@@ -194,7 +194,7 @@ export function OptimalPriceChart({
         aria-label={`Kurva laba. Harga optimal ${formatRupiah(optimal.hargaJual)} dengan total laba ${formatRupiah(optimal.totalNetProfitRp)}.`}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 44, right: 12, left: 0, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 44, right: 96, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id={`${gradId}-stroke`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset={zeroOffset} stopColor={SAFE} />

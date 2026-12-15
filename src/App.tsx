@@ -40,6 +40,14 @@ const BuyerSimPage = lazy(() =>
   }))
 );
 
+// Start fetching the deep-linked page right away, in parallel with the first render.
+if (typeof window !== 'undefined') {
+  const h = window.location.hash;
+  if (h.startsWith('#/studio')) void import('./pages/MarginStudioPage');
+  else if (h.startsWith('#/simulasi')) void import('./pages/BuyerSimPage');
+  else if (h.startsWith('#/kloter')) void import('./pages/KloterPage');
+}
+
 function parseRouteFromLocation(): AppRoute {
   if (typeof window === 'undefined') return 'ringkasan';
   const hash = window.location.hash.replace(/^#\/?/, '').trim();
@@ -315,11 +323,9 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="mx-auto mt-3 max-w-7xl px-4 sm:px-6"
+            className="toast-in fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-white shadow-[0_12px_32px_-8px_rgb(15_23_42/0.5)]"
           >
-            <div className="rounded-md border border-accent/30 bg-accent-tint px-3.5 py-2 text-xs font-semibold text-accent">
-              {toastMessage}
-            </div>
+            {toastMessage}
           </div>
         )}
 
@@ -333,11 +339,11 @@ export default function App() {
         ) : (
           <Suspense
             fallback={
-              <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+              <main className="page">
                 <div
                   role="status"
                   aria-label="Memuat halaman"
-                  className="h-48 animate-pulse rounded-xl border border-line bg-surface"
+                  className="h-48 animate-pulse rounded-[18px] border border-[var(--hair)] bg-surface"
                 />
               </main>
             }

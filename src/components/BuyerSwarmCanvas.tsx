@@ -332,7 +332,7 @@ export function BuyerSwarmCanvas({
             type="button"
             onClick={() => setRunNonce((n) => n + 1)}
             disabled={isAnimating}
-            className="btn btn-primary"
+            className="btn btn-outline btn-sm"
           >
             {runNonce > 0 || !isAnimating ? (
               <RotateCcw className="h-4 w-4" aria-hidden="true" />

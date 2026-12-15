@@ -40,7 +40,7 @@ export function PresetSelector({
                 className="seg-item min-h-12 items-start px-3.5 text-left"
               >
                 <span className="leading-tight">{preset.label}</span>
-                <span className="font-mono-num text-xs font-medium opacity-70">
+                <span className="font-mono-num text-xs font-medium text-ink-muted">
                   {formatRupiah(preset.sku.hargaJual)}
                 </span>
               </button>

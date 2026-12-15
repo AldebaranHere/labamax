@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Self-hosted fonts (SIL OFL 1.1, see /public/fonts/OFL-*.txt) */
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/jetbrains-mono-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2'); }
+
 :root {
   --bg-ground: #FAF9F6;
   --bg-surface: #FFFFFF;
@@ -74,13 +84,13 @@ p {
   text-wrap: pretty;
 }
 
-/* Friendly numerals: same face as the UI, fixed-width digits so live
-   values never jitter (Apple Wallet / Stripe style, not terminal mono). */
+/* Figures: JetBrains Mono with fixed-width digits so live values never jitter.
+   Used for every Rupiah amount, percentage, ROAS multiple and counter. */
 .font-mono-num {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1;
-  letter-spacing: -0.01em;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+  letter-spacing: -0.02em;
 }
 
 /* Accessible focus ring across all interactive controls */
@@ -106,9 +116,8 @@ p {
 @layer components {
   .card {
     background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
+    border: 1px solid var(--hair, #E7E5E0);
+    border-radius: 18px;
   }
 
   .well {
@@ -660,3 +669,166 @@ dialog.studio-modal::backdrop {
     .info-pop:popover-open { opacity: 0; transform: translateY(8px) scale(0.98); }
   }
 }
+
+
+/* ===============================================================
+   Editorial layer: page rhythm, ledger tables, gauges, quota, states
+   =============================================================== */
+:root {
+  --hair: #E7E5E0;
+  --hair-strong: #D6D3CC;
+  --paper: #FFFFFF;
+  --guard-tint: transparent;
+}
+
+@layer components {
+  .page {
+    margin-inline: auto;
+    max-width: 80rem;
+    padding: 2rem 1rem 4rem;
+  }
+  @media (min-width: 640px) { .page { padding-inline: 1.5rem; } }
+  @media (min-width: 1024px) { .page { padding: 2.75rem 2.5rem 5rem; } }
+
+  /* Page masthead: display title, a one-line dek, a hairline under both */
+  .masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--ink-primary);
+  }
+  @media (min-width: 768px) {
+    .masthead { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+  }
+  .masthead h1 {
+    font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.98;
+  }
+  .masthead .dek {
+    margin-top: 0.75rem;
+    max-width: 38rem;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  /* Flat surface: hairline edge, no drop shadow */
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    border-radius: 18px;
+  }
+  .rule { border-top: 1px solid var(--hair); }
+  .rule-ink { border-top: 1px solid var(--ink-primary); }
+
+  .sec-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+  }
+  .label-xs {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  /* Big editorial number */
+  .figure {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+
+  /* Status dot + text (used in tables instead of pill soup) */
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; }
+  .dot-safe { background: #16A34A; }
+  .dot-warn { background: #D97706; }
+  .dot-danger { background: #DC2626; }
+
+  /* Terminal ledger table */
+  .ledger { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8125rem; }
+  .ledger thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ink-primary);
+    color: #CBD5E1;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.75rem 0.875rem;
+    white-space: nowrap;
+  }
+  .ledger thead th:first-child { border-top-left-radius: 14px; }
+  .ledger thead th:last-child { border-top-right-radius: 14px; }
+  .ledger tbody td {
+    padding: 0.8rem 0.875rem;
+    border-bottom: 1px solid var(--hair);
+    background: var(--paper);
+    vertical-align: middle;
+  }
+  .ledger tbody tr:last-child td { border-bottom: 0; }
+  .ledger tbody tr:hover td { background: #FBFAF7; }
+  .ledger tbody tr[data-status="RUGI_KRITIS"] td:first-child { box-shadow: inset 3px 0 0 #DC2626; }
+  .ledger tbody tr[data-status="MARGIN_TIPIS"] td:first-child { box-shadow: inset 3px 0 0 #D97706; }
+  .ledger tbody tr[data-status="AMAN"] td:first-child { box-shadow: inset 3px 0 0 #16A34A; }
+  .ledger .num { text-align: right; font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Silky disclosure: animates height with grid rows, no JS measuring */
+  .reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--ease-out); }
+  .reveal[data-open="true"] { grid-template-rows: 1fr; }
+  .reveal > div { overflow: hidden; min-height: 0; }
+
+  /* ROAS gauge */
+  .gauge { position: relative; height: 8px; border-radius: 99px;
+    background: linear-gradient(to right, #16A34A 0 13.3%, #F59E0B 13.3% 40%, #DC2626 40% 100%); }
+  .gauge-pin { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 99px;
+    background: #FFFFFF; box-shadow: 0 0 0 3px var(--ink-primary); translate: -50% -50%;
+    transition: left 360ms var(--ease-out); }
+
+  /* Quota bar with milestone ticks */
+  .quota { position: relative; height: 14px; border-radius: 99px; background: #EEECE7; overflow: hidden; }
+  .quota-fill { position: absolute; inset-block: 0; left: 0; border-radius: 99px; background: var(--ink-primary);
+    transition: width 420ms var(--ease-out), background-color 240ms var(--ease-out); }
+  .quota-ghost { position: absolute; inset-block: 0; border-radius: 0 99px 99px 0;
+    background: repeating-linear-gradient(-45deg, #D97706 0 6px, #F59E0B 6px 12px);
+    transition: width 320ms var(--ease-out), left 420ms var(--ease-out), background 240ms var(--ease-out); }
+  .quota[data-full="true"] .quota-fill,
+  .quota[data-full="true"] .quota-ghost { background: var(--accent); }
+  .quota-ticks { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to right, transparent calc(25% - 1px), rgb(255 255 255 / 0.9) 0 calc(25% + 1px), transparent 0 calc(50% - 1px), rgb(255 255 255 / 0.9) 0 calc(50% + 1px), transparent 0 calc(75% - 1px), rgb(255 255 255 / 0.9) 0 calc(75% + 1px), transparent 0); }
+}
+
+/* Crossing 100%: one crisp pop + ring, then still */
+@keyframes quota-pop {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgb(4 120 87 / 0.45); }
+  40% { transform: scale(1.015); box-shadow: 0 0 0 8px rgb(4 120 87 / 0.18); }
+  100% { transform: scale(1); box-shadow: 0 0 0 14px rgb(4 120 87 / 0); }
+}
+.quota-pop { animation: quota-pop 620ms var(--ease-out) both; }
+@keyframes check-in {
+  from { opacity: 0; transform: scale(0.25); filter: blur(4px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+.check-in { animation: check-in 300ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+/* Ripple: a row whose numbers just changed flashes warm, then settles */
+@keyframes ripple-flash {
+  0% { background-color: #FEF3C7; }
+  100% { background-color: transparent; }
+}
+.ripple-flash td, .ripple-flash { animation: ripple-flash 900ms var(--ease-out) both; }
+
+/* Fail-closed: the whole studio shifts when any channel loses money */
+.guard-zone { transition: background-color 300ms var(--ease-out); }
+.guard-zone[data-guard="RUGI_KRITIS"] { background-color: #FBF3F2; }

@@ -1,5 +1,6 @@
 import { CheckCircle2, AlertTriangle, ChevronRight, ShieldAlert } from 'lucide-react';
 import { ChannelAvatar } from './ChannelAvatar';
+import { RoasFloor } from './RoasFloor';
 import { formatRupiah } from '../lib/core/channel-fees';
 import type { ChannelEvaluation, ChannelId } from '../lib/core/types';
 import { ProfitBar, ProfitLegend } from './ProfitBar';
@@ -46,7 +47,7 @@ export function ChannelComparisonGrid({
     <section aria-label="Perbandingan margin bersih per kanal">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 className="heading text-base text-ink">Detail per kanal</h2>
+          <h2 className="sec-title">Laba bersih per kanal</h2>
           <p className="mt-0.5 text-[13px] text-ink-muted">
             Ketuk kanal untuk melihat kurva harga terbaiknya.
           </p>
@@ -67,12 +68,12 @@ export function ChannelComparisonGrid({
           return (
             <article
               key={ev.channelId}
-              className={`card flex flex-col p-5 transition-shadow duration-150 ${
-                isSelected
-                  ? 'shadow-[0_0_0_2px_var(--accent),var(--shadow-card)]'
-                  : 'hover:shadow-[0_0_0_1px_var(--border-strong),var(--shadow-card)]'
+              data-status={ev.status}
+              className={`panel relative flex flex-col overflow-hidden p-5 transition-shadow duration-150 ${
+                isSelected ? 'shadow-[0_0_0_2px_var(--ink-primary)]' : 'hover:shadow-[0_0_0_1px_var(--hair-strong)]'
               }`}
             >
+              {isLoss && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#DC2626]" />}
               <button
                 type="button"
                 onClick={() => onSelectChannel(ev.channelId)}
@@ -100,12 +101,17 @@ export function ChannelComparisonGrid({
                       Laba bersih{ev.bundleQty > 1 ? ' / unit' : ''}
                     </span>
                     <span
-                      className={`font-mono-num mt-0.5 block text-[1.75rem] font-semibold leading-none tracking-tight ${
+                      className={`figure mt-1 block text-[2rem] ${
                         isLoss ? 'text-danger-fg' : 'text-ink'
                       }`}
                     >
                       {formatRupiah(ev.labaBersihPerUnit)}
                     </span>
+                    {isLoss && (
+                      <span className="mt-2 inline-block rounded-[6px] border-2 border-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-danger-fg">
+                        Promo diblokir
+                      </span>
+                    )}
                   </div>
                   <span
                     className={`font-mono-num text-lg font-semibold leading-none ${marginTone}`}
@@ -165,29 +171,7 @@ export function ChannelComparisonGrid({
                 </dl>
               </details>
 
-              <div
-                className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-xs ${
-                  ev.roasFloor === null
-                    ? 'border-[#FCA5A5] bg-danger-bg/60 text-danger-fg'
-                    : ev.roasWarning
-                      ? 'border-[#FCD34D] bg-warn-bg/70 text-warn-fg'
-                      : 'border-line bg-ground text-ink-muted'
-                }`}
-              >
-                <span>
-                  Max Iklan:{' '}
-                  <strong className="font-mono-num text-ink">
-                    {formatRupiah(ev.maxAdSpendRp)}
-                  </strong>
-                </span>
-                <span className="font-mono-num font-bold">
-                  {ev.roasFloor === null
-                    ? 'ROAS: Tidak Layak Iklan'
-                    : ev.roasWarning
-                      ? `ROAS Min ${ev.roasFloor}× (Berisiko Boncos)`
-                      : `ROAS Min ${ev.roasFloor}×`}
-                </span>
-              </div>
+              <RoasFloor roas={ev.roasFloor} maxAdSpendRp={ev.maxAdSpendRp} warning={ev.roasWarning} />
 
               <div className="mt-auto pt-2">
               <div className="flex min-h-11 items-center justify-between gap-2 border-t border-line pt-3 text-[13px]">
@@ -202,7 +186,7 @@ export function ChannelComparisonGrid({
                   <button
                     type="button"
                     onClick={() => onApplyChannelSafePrice(ev.hargaAmanMinimum)}
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-outline btn-sm"
                   >
                     Pakai harga ini
                   </button>

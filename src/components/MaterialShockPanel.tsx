@@ -1,13 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Flame,
-  PackagePlus,
-  RotateCcw,
-  ShieldAlert,
-} from 'lucide-react';
+import { ArrowRight, PackagePlus, RotateCcw } from 'lucide-react';
 import { formatRupiah } from '../lib/core/channel-fees';
 import {
   SHARED_INGREDIENTS,
@@ -33,26 +25,16 @@ function sliderProgressStyle(value: number, max: number): CSSProperties {
 }
 
 function StatusChip({ status }: { status: GuardrailStatus }) {
-  if (status === 'RUGI_KRITIS') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded bg-danger-bg px-2 py-0.5 text-xs font-bold text-danger-fg">
-        <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-        Rugi
-      </span>
-    );
-  }
-  if (status === 'MARGIN_TIPIS') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded bg-warn-bg px-2 py-0.5 text-xs font-bold text-warn-fg">
-        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-        Tipis
-      </span>
-    );
-  }
+  const [dot, label, tone] =
+    status === 'RUGI_KRITIS'
+      ? ['dot-danger', 'Rugi', 'text-danger-fg']
+      : status === 'MARGIN_TIPIS'
+        ? ['dot-warn', 'Tipis', 'text-warn-fg']
+        : ['dot-safe', 'Aman', 'text-safe-fg'];
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-safe-bg px-2 py-0.5 text-xs font-bold text-safe-fg">
-      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-      Aman
+    <span className={`inline-flex items-center gap-2 text-xs font-semibold ${tone}`}>
+      <span className={`dot ${dot}`} aria-hidden="true" />
+      {label}
     </span>
   );
 }
@@ -88,85 +70,69 @@ export function MaterialShockPanel({
   const firstRecommendedKloterId =
     report.recommendedKloterIds[0] ?? 'kloter-cup-sablon-tembalang';
 
+  // The weakest menu after the shock: lowest margin, ties broken by lowest laba.
+  const weakest = [...report.items].sort(
+    (x, y) => x.shockedMarginPct - y.shockedMarginPct || x.shockedLabaBersih - y.shockedLabaBersih
+  )[0];
+  const weakestKloter = kloters.find((k) => k.id === firstRecommendedKloterId);
+  const SCALE = 40; // margin bar scale, %
+  const toneOf = (st: GuardrailStatus) =>
+    st === 'RUGI_KRITIS' ? 'text-danger-fg' : st === 'MARGIN_TIPIS' ? 'text-warn-fg' : 'text-safe-fg';
+  const barOf = (st: GuardrailStatus) =>
+    st === 'RUGI_KRITIS' ? '#DC2626' : st === 'MARGIN_TIPIS' ? '#D97706' : '#16A34A';
+
   return (
-    <section
-      aria-label="Simulator efek domino kenaikan bahan baku"
-      className="rounded-xl border border-line bg-surface p-4 sm:p-5"
-    >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+    <section aria-label="Simulator efek domino kenaikan bahan baku" className="space-y-6">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <Flame className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
-            <h2 className="text-base font-bold text-ink">
-              Simulator Efek Domino Kenaikan Bahan Baku (5 Menu Terhubung)
-            </h2>
-          </div>
-          <p className="mt-1 text-xs text-ink-muted">
-            Geser kenaikan harga 1 bahan baku bersama untuk melihat menu mana
-            yang paling dulu jebol ke Kuning/Merah di{' '}
-            <strong>{report.channelName}</strong>.
+          <h2 className="sec-title text-xl">Efek domino bahan baku</h2>
+          <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-muted">
+            Satu bahan naik, lima menu ikut terdampak. Geser kenaikannya dan lihat menu mana yang
+            jebol duluan di <span className="font-medium text-ink">{report.channelName}</span>.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(['gofood', 'shopee', 'tokopedia'] as const).map((id) => {
-            const rule = channelRules.find((r) => r.id === id);
-            if (!rule) return null;
-            const active = rule.id === activeRule.id;
-            return (
-              <button
-                key={rule.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setChannelId(rule.id)}
-                className={`min-h-11 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'border-accent bg-accent-tint text-accent'
-                    : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-                }`}
-              >
-                {rule.shortName}
-              </button>
-            );
-          })}
-
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="seg" role="group" aria-label="Kanal simulasi bahan baku">
+            {(['gofood', 'shopee', 'tokopedia'] as const).map((id) => {
+              const rule = channelRules.find((r) => r.id === id);
+              if (!rule) return null;
+              return (
+                <button
+                  key={rule.id}
+                  type="button"
+                  aria-pressed={rule.id === activeRule.id}
+                  onClick={() => setChannelId(rule.id)}
+                  className="seg-item"
+                >
+                  {rule.shortName}
+                </button>
+              );
+            })}
+          </div>
           <button
             type="button"
-            onClick={() =>
-              setShocks({
-                susu_uht: 0,
-                biji_kopi: 0,
-                cup_sablon: 0,
-                gula_aren: 0,
-              })
-            }
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
+            onClick={() => setShocks({ susu_uht: 0, biji_kopi: 0, cup_sablon: 0, gula_aren: 0 })}
+            className="btn btn-ghost btn-sm"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Reset 0%</span>
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Reset
           </button>
         </div>
       </div>
 
-      {/* 4 Shared Ingredient Sliders */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Ingredient shocks: four columns on one hairline */}
+      <div className="grid grid-cols-1 border-y border-[var(--hair)] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-[var(--hair)]">
         {SHARED_INGREDIENTS.map((ing) => {
           const val = shocks[ing.id];
           return (
-            <div
-              key={ing.id}
-              className="rounded-lg border border-line bg-ground p-3"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <label
-                  htmlFor={`shock-${ing.id}`}
-                  className="text-xs font-semibold text-ink"
-                >
+            <div key={ing.id} className="py-4 lg:px-5 lg:first:pl-0 lg:last:pr-0">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={`shock-${ing.id}`} className="text-sm font-medium text-ink">
                   {ing.label}
                 </label>
                 <span
-                  className={`font-mono-num text-xs font-bold ${
-                    val > 0 ? 'text-danger-fg' : 'text-ink-muted'
+                  className={`font-mono-num rounded-[6px] px-1.5 py-0.5 text-sm font-semibold ${
+                    val > 0 ? 'bg-danger-bg text-danger-fg' : 'bg-subtle text-ink-muted'
                   }`}
                 >
                   +{val}%
@@ -182,12 +148,7 @@ export function MaterialShockPanel({
                 value={val}
                 aria-valuetext={`naik ${val} persen`}
                 style={sliderProgressStyle(val, 40)}
-                onChange={(e) =>
-                  setShocks((prev) => ({
-                    ...prev,
-                    [ing.id]: Number(e.target.value),
-                  }))
-                }
+                onChange={(e) => setShocks((prev) => ({ ...prev, [ing.id]: Number(e.target.value) }))}
                 className="studio-slider"
               />
             </div>
@@ -195,104 +156,120 @@ export function MaterialShockPanel({
         })}
       </div>
 
-      {/* Ripple Table */}
-      <div className="mt-4 overflow-x-auto rounded-lg border border-line">
-        <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+      {/* Spotlight: the weakest menu, with the bridge to Patungan Grosir */}
+      {weakest && (
+        <div
+          key={`${weakest.id}-${weakest.shockedHpp}`}
+          className={`check-in flex flex-col gap-4 rounded-[18px] p-5 sm:flex-row sm:items-center sm:justify-between ${
+            weakest.shockedStatus === 'AMAN' ? 'bg-surface ring-1 ring-[var(--hair)]' : 'bg-ink text-white'
+          }`}
+        >
+          <div className="min-w-0">
+            <p className={`label-xs ${weakest.shockedStatus === 'AMAN' ? '' : '!text-[#94A3B8]'}`}>Menu terlemah</p>
+            <p className="mt-1 text-lg font-semibold">{weakest.namaMenu}</p>
+            <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-mono-num text-sm opacity-70">{weakest.baseMarginPct.toFixed(1)}%</span>
+              <ArrowRight className="h-4 w-4 opacity-60" aria-hidden="true" />
+              <span
+                className={`figure text-4xl ${
+                  weakest.shockedStatus === 'AMAN' ? 'text-safe-fg' : weakest.shockedStatus === 'RUGI_KRITIS' ? 'text-[#FCA5A5]' : 'text-[#FCD34D]'
+                }`}
+              >
+                {weakest.shockedMarginPct.toFixed(1)}%
+              </span>
+              <span className="text-sm opacity-80">
+                laba <span className="font-mono-num font-semibold">{formatRupiah(weakest.shockedLabaBersih)}</span>/porsi
+              </span>
+            </p>
+          </div>
+          {hasAnyShock && (
+            <div className="flex flex-col items-start gap-2 sm:items-end">
+              <p className={`text-xs ${weakest.shockedStatus === 'AMAN' ? 'text-ink-muted' : 'text-[#CBD5E1]'}`}>
+                {report.rugiCount} menu rugi · {report.breachedCount} menu turun status
+              </p>
+              <button
+                type="button"
+                onClick={() => onOpenKloterPage(firstRecommendedKloterId)}
+                className={`btn ${weakest.shockedStatus === 'AMAN' ? 'btn-primary' : 'bg-white text-ink hover:bg-[#F1F5F9]'}`}
+              >
+                <PackagePlus className="h-4 w-4" aria-hidden="true" />
+                {weakestKloter ? `Tahan HPP: kloter ${weakestKloter.kecamatan}` : 'Cek Patungan Grosir'}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Ripple ledger: rows whose HPP changed flash, one after another */}
+      <div className="overflow-x-auto rounded-[16px] border border-ink/90">
+        <table className="ledger min-w-[720px]">
           <thead>
-            <tr className="border-b border-line bg-subtle text-ink-muted">
-              <th className="px-3 py-2 font-semibold">Menu Terhubung</th>
-              <th className="px-3 py-2 text-right font-semibold">HPP Baru</th>
-              <th className="px-3 py-2 text-right font-semibold">Laba Baru</th>
-              <th className="px-3 py-2 text-right font-semibold">
-                Margin (Sebelum → Sesudah)
-              </th>
-              <th className="px-3 py-2 font-semibold">Status</th>
-              <th className="px-3 py-2 text-right font-semibold">
-                Harga Aman Baru
-              </th>
+            <tr>
+              <th className="text-left">Menu</th>
+              <th className="text-right">HPP baru</th>
+              <th className="text-right">Laba / porsi</th>
+              <th className="w-[30%] text-left">Margin sebelum → sesudah</th>
+              <th className="text-left">Status</th>
+              <th className="text-right">Harga aman</th>
             </tr>
           </thead>
           <tbody>
-            {report.items.map((item) => (
+            {report.items.map((item, i) => (
               <tr
-                key={item.id}
-                className="border-b border-line last:border-b-0 hover:bg-ground"
+                key={`${item.id}-${item.shockedHpp}`}
+                data-status={item.shockedStatus}
+                className={item.hppDeltaRp > 0 ? 'ripple-flash' : ''}
+                style={{ animationDelay: `${i * 70}ms` }}
               >
-                <td className="px-3 py-2.5 font-semibold text-ink">
+                <td className="font-medium text-ink">
                   {item.namaMenu}
                   {item.breached && (
-                    <span className="ml-2 rounded bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold text-danger-fg">
+                    <span className="ml-2 rounded-[4px] border border-[#DC2626] px-1 text-[10px] font-bold uppercase tracking-[0.08em] text-danger-fg">
                       Jebol
                     </span>
                   )}
                 </td>
-                <td className="font-mono-num px-3 py-2.5 text-right text-ink">
+                <td className="num text-ink">
                   {formatRupiah(item.shockedHpp)}
                   {item.hppDeltaRp > 0 && (
-                    <span className="ml-1 text-[11px] text-danger-fg">
-                      (+{formatRupiah(item.hppDeltaRp)})
-                    </span>
+                    <span className="block text-[11px] text-danger-fg">+{formatRupiah(item.hppDeltaRp)}</span>
                   )}
                 </td>
-                <td
-                  className={`font-mono-num px-3 py-2.5 text-right font-bold ${
-                    item.shockedLabaBersih <= 0 ? 'text-danger-fg' : 'text-ink'
-                  }`}
-                >
+                <td className={`num font-semibold ${item.shockedLabaBersih <= 0 ? 'text-danger-fg' : 'text-ink'}`}>
                   {formatRupiah(item.shockedLabaBersih)}
                 </td>
-                <td className="font-mono-num px-3 py-2.5 text-right">
-                  <span className="text-ink-muted">
-                    {item.baseMarginPct.toFixed(1)}%
-                  </span>{' '}
-                  →{' '}
-                  <strong
-                    className={
-                      item.shockedMarginPct < item.baseMarginPct
-                        ? 'text-danger-fg'
-                        : 'text-ink'
-                    }
-                  >
-                    {item.shockedMarginPct.toFixed(1)}%
-                  </strong>
+                <td>
+                  <div className="flex items-center gap-3">
+                    <div className="relative h-2 flex-1 rounded-full bg-subtle" aria-hidden="true">
+                      <span
+                        className="absolute inset-y-0 left-0 rounded-full bg-[#CBD5E1]"
+                        style={{ width: `${Math.max(0, Math.min(100, (item.baseMarginPct / SCALE) * 100))}%` }}
+                      />
+                      <span
+                        className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ease-out"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, (item.shockedMarginPct / SCALE) * 100))}%`,
+                          backgroundColor: barOf(item.shockedStatus),
+                        }}
+                      />
+                    </div>
+                    <span className="font-mono-num w-[7.5rem] shrink-0 text-right text-xs">
+                      <span className="text-ink-muted">{item.baseMarginPct.toFixed(1)}</span>
+                      {' → '}
+                      <strong className={toneOf(item.shockedStatus)}>{item.shockedMarginPct.toFixed(1)}%</strong>
+                    </span>
+                  </div>
                 </td>
-                <td className="px-3 py-2.5">
+                <td>
                   <StatusChip status={item.shockedStatus} />
                 </td>
-                <td className="font-mono-num px-3 py-2.5 text-right font-semibold text-accent">
-                  {formatRupiah(item.hargaAmanBaruRp)}
-                </td>
+                <td className="num font-semibold text-accent">{formatRupiah(item.hargaAmanBaruRp)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-
-      {/* Contextual CTA to Patungan Grosir */}
-      {hasAnyShock && (
-        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-accent/35 bg-accent-tint/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5 text-xs text-ink">
-            <PackagePlus
-              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-              aria-hidden="true"
-            />
-            <p>
-              <strong>{report.rugiCount} menu rugi</strong> &amp;{' '}
-              <strong>{report.breachedCount} menu turun status</strong> akibat
-              kenaikan bahan baku. Gabung <strong>Patungan Grosir MOQ</strong>{' '}
-              untuk menahan HPP bahan/kemasan tanpa menaikkan harga jual.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenKloterPage(firstRecommendedKloterId)}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-bold text-white transition-transform hover:bg-accent-hover active:scale-[0.96]"
-          >
-            <span>Cek Patungan Grosir untuk Turunkan HPP</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      )}
     </section>
   );
 }

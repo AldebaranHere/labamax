@@ -233,7 +233,7 @@ export function KloterRecapDialog({
                 onApplyToStudio(batch);
                 dialogRef.current?.close();
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover active:scale-[0.96]"
+              className="btn btn-primary"
             >
               <span>Terapkan HPP Patungan ke Studio Harga</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
