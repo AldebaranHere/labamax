@@ -4,6 +4,7 @@ import {
   formatRupiah,
 } from '../lib/core/channel-fees';
 import type { BundleQty, SkuInput } from '../lib/core/types';
+import { SapaInfo } from './SapaInfo';
 import { SliderField } from './SliderField';
 
 interface ControlPanelProps {
@@ -135,8 +136,9 @@ export function ControlPanel({
 
       <label className="mt-5 flex cursor-pointer items-start justify-between gap-4 rounded-[10px] border border-line bg-ground p-3.5 transition-colors hover:border-line-strong has-[:checked]:border-accent/40 has-[:checked]:bg-accent-tint">
         <span>
-          <span className="block text-sm font-semibold text-ink">
+          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
             Insentif SAPA UMKM
+            <SapaInfo />
           </span>
           <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">
             Biaya layanan variabel −50% untuk produk UMK dalam negeri

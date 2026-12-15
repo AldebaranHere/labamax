@@ -1,5 +1,6 @@
 import { Download, Gift, GraduationCap, Heart, Printer, Tag, type LucideIcon } from 'lucide-react';
 import { BuyerSwarmCanvas } from '../components/BuyerSwarmCanvas';
+import { ProjectionCard } from '../components/ProjectionCard';
 import { priceRange } from '../components/ControlPanel';
 import { SliderField } from '../components/SliderField';
 import { formatRupiah } from '../lib/core/channel-fees';
@@ -61,7 +62,6 @@ export function BuyerSimPage({
     sku.hargaJual
   );
 
-  const { riskBand, optimalPricePoint } = simulation;
 
   return (
     <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-6 sm:px-6 sm:pt-10 lg:px-10">
@@ -81,7 +81,7 @@ export function BuyerSimPage({
           <button
             type="button"
             onClick={onExportCsv}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-outline btn-sm"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>Export CSV</span>
@@ -90,7 +90,7 @@ export function BuyerSimPage({
           <button
             type="button"
             onClick={onPrintReport}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-outline btn-sm"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
             <span>Cetak Laporan</span>
@@ -167,131 +167,12 @@ export function BuyerSimPage({
         onSelectChannel={onSelectChannel}
       />
 
-      {/* 25-Trial Monte Carlo Risk Band + Optimal Price Card */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section
-          aria-label="Rentang risiko Monte Carlo 25 percobaan"
-          className="card p-5 lg:col-span-7"
-        >
-          <div>
-            <h2 className="heading text-base text-ink">
-              Rentang risiko laba · {riskBand.trials} percobaan
-            </h2>
-          </div>
-          <p className="mt-1 text-xs text-ink-muted">
-            Simulasi fluktuasi trafik harian (±20%) pada harga{' '}
-            <span className="font-mono-num font-semibold text-ink">
-              {formatRupiah(sku.hargaJual)}
-            </span>{' '}
-            di {simulation.channelName}.
-          </p>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="well p-3.5">
-              <span className="block text-xs font-semibold text-ink-muted">
-                P10 · Hari Sepi
-              </span>
-              <span
-                className={`font-mono-num mt-1 block text-xl font-semibold tracking-tight ${
-                  riskBand.p10NetProfitRp <= 0 ? 'text-danger-fg' : 'text-ink'
-                }`}
-              >
-                {formatRupiah(riskBand.p10NetProfitRp)}
-              </span>
-              <span className="font-mono-num mt-0.5 block text-[11px] text-ink-muted">
-                ~{riskBand.p10ConvertedBuyers} pembeli beli
-              </span>
-            </div>
-
-            <div className="rounded-[var(--radius-inner)] bg-accent-tint p-3.5 shadow-[inset_0_0_0_1px_rgb(4_120_87/0.25)]">
-              <span className="block text-xs font-semibold text-accent">
-                P50 · Hari Normal
-              </span>
-              <span
-                className={`font-mono-num mt-1 block text-xl font-semibold tracking-tight ${
-                  riskBand.p50NetProfitRp <= 0
-                    ? 'text-danger-fg'
-                    : 'text-accent'
-                }`}
-              >
-                {formatRupiah(riskBand.p50NetProfitRp)}
-              </span>
-              <span className="font-mono-num mt-0.5 block text-[11px] text-ink-muted">
-                ~{riskBand.p50ConvertedBuyers} pembeli beli
-              </span>
-            </div>
-
-            <div className="well p-3.5">
-              <span className="block text-xs font-semibold text-ink-muted">
-                P90 · Hari Ramai
-              </span>
-              <span
-                className={`font-mono-num mt-1 block text-xl font-semibold tracking-tight ${
-                  riskBand.p90NetProfitRp <= 0 ? 'text-danger-fg' : 'text-ink'
-                }`}
-              >
-                {formatRupiah(riskBand.p90NetProfitRp)}
-              </span>
-              <span className="font-mono-num mt-0.5 block text-[11px] text-ink-muted">
-                ~{riskBand.p90ConvertedBuyers} pembeli beli
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-label="Rekomendasi harga optimal"
-          className="card flex flex-col justify-between p-5 lg:col-span-5"
-        >
-          <div>
-            <div>
-              <h2 className="heading text-base text-ink">
-                Harga optimal
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-ink-muted">
-              Titik harga yang memaksimalkan total laba bersih (bukan omzet
-              kotor) di <strong>{simulation.channelName}</strong>.
-            </p>
-
-            <div className="well mt-4 grid grid-cols-2 gap-3 p-4">
-              <div>
-                <span className="block text-xs text-ink-muted">
-                  Harga Optimal
-                </span>
-                <span className="font-mono-num mt-0.5 block text-2xl font-semibold tracking-tight text-accent">
-                  {formatRupiah(optimalPricePoint.hargaJual)}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="block text-xs text-ink-muted">
-                  Total Laba Bersih
-                </span>
-                <span className="font-mono-num mt-0.5 block text-2xl font-semibold tracking-tight text-ink">
-                  {formatRupiah(optimalPricePoint.totalNetProfitRp)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="font-mono-num text-xs text-ink-muted">
-              {optimalPricePoint.convertedBuyers}/300 beli (
-              {optimalPricePoint.conversionPct}%)
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateSku({ hargaJual: optimalPricePoint.hargaJual })
-              }
-              disabled={sku.hargaJual === optimalPricePoint.hargaJual}
-              className="btn btn-secondary"
-            >
-              Terapkan {formatRupiah(optimalPricePoint.hargaJual)}
-            </button>
-          </div>
-        </section>
-      </div>
+      {/* Current price vs optimal price, one shared axis */}
+      <ProjectionCard
+        simulation={simulation}
+        currentPrice={sku.hargaJual}
+        onApplyPrice={(price) => onUpdateSku({ hargaJual: price })}
+      />
 
       {/* 4 Indonesian Cohort Breakdown */}
       <section

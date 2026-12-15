@@ -77,7 +77,7 @@ export function MarginStudioPage({
           <button
             type="button"
             onClick={onExportCsv}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-outline btn-sm"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>Export CSV</span>
@@ -86,7 +86,7 @@ export function MarginStudioPage({
           <button
             type="button"
             onClick={onPrintReport}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-outline btn-sm"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
             <span>Cetak Laporan</span>
@@ -152,18 +152,20 @@ export function MarginStudioPage({
             }
           />
 
-          <OptimalPriceChart
-            evaluations={evaluations}
-            selectedChannelId={selectedSimChannelId}
-            simulation={simulation}
-            currentPrice={sku.hargaJual}
-            onSelectChannel={onSelectSimChannel}
-            onApplyOptimalPrice={(optimalPrice) =>
-              onUpdateSku({ hargaJual: optimalPrice })
-            }
-          />
         </div>
       </div>
+
+      {/* Full width: the curve reads better wide, and it fills the space under the controls */}
+      <OptimalPriceChart
+        evaluations={evaluations}
+        selectedChannelId={selectedSimChannelId}
+        simulation={simulation}
+        currentPrice={sku.hargaJual}
+        onSelectChannel={onSelectSimChannel}
+        onApplyOptimalPrice={(optimalPrice) =>
+          onUpdateSku({ hargaJual: optimalPrice })
+        }
+      />
 
       <footer className="max-w-3xl pt-4 text-xs leading-relaxed text-ink-muted">
         <strong className="font-semibold text-ink">Catatan metodologi.</strong> Tarif bawaan

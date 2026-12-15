@@ -136,7 +136,7 @@ export function OptimalPriceChart({
       aria-label="Kurva laba bersih terhadap harga jual"
       className="card p-5"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 className="heading text-base text-ink">Kurva harga optimal</h2>
           <p className="mt-0.5 text-[13px] text-ink-muted">
@@ -182,14 +182,14 @@ export function OptimalPriceChart({
           type="button"
           onClick={() => onApplyOptimalPrice(optimal.hargaJual)}
           disabled={currentPrice === optimal.hargaJual}
-          className="btn btn-secondary"
+          className="btn btn-outline-accent"
         >
           {currentPrice === optimal.hargaJual ? 'Harga optimal aktif' : 'Terapkan harga optimal'}
         </button>
       </div>
 
       <div
-        className="mt-4 h-64 w-full sm:h-72"
+        className="mt-4 h-64 w-full sm:h-80"
         role="img"
         aria-label={`Kurva laba. Harga optimal ${formatRupiah(optimal.hargaJual)} dengan total laba ${formatRupiah(optimal.totalNetProfitRp)}.`}
       >
@@ -201,11 +201,29 @@ export function OptimalPriceChart({
                 <stop offset={zeroOffset} stopColor={LOSS} />
               </linearGradient>
               <linearGradient id={`${gradId}-fill`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset={0} stopColor={SAFE} stopOpacity={0.18} />
+                <stop offset={0} stopColor={SAFE} stopOpacity={0.22} />
                 <stop offset={zeroOffset} stopColor={SAFE} stopOpacity={0.02} />
                 <stop offset={zeroOffset} stopColor={LOSS} stopOpacity={0.04} />
                 <stop offset={1} stopColor={LOSS} stopOpacity={0.14} />
               </linearGradient>
+              {/* Adapted from Evil Charts (MIT) DottedPattern: dot texture used as a mask */}
+              <pattern id={`${gradId}-dots`} x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="0.9" fill="#0F172A" fillOpacity={0.16} />
+              </pattern>
+              {/* Adapted from Evil Charts (MIT) GlowFilter: blurred copy merged under the line */}
+              <filter id={`${gradId}-glow`} x="-20%" y="-50%" width="140%" height="200%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+                <feColorMatrix
+                  in="blur"
+                  type="matrix"
+                  values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.9 0"
+                  result="glow"
+                />
+                <feMerge>
+                  <feMergeNode in="glow" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
             </defs>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis
@@ -247,12 +265,32 @@ export function OptimalPriceChart({
                 }}
               />
             )}
+            {/* 1: colour wash (profit green / loss red) */}
+            <Area
+              type="monotone"
+              dataKey="totalNetProfitRp"
+              stroke="none"
+              fill={`url(#${gradId}-fill)`}
+              activeDot={false}
+              isAnimationActive={false}
+            />
+            {/* 2: dotted texture on top of the wash */}
+            <Area
+              type="monotone"
+              dataKey="totalNetProfitRp"
+              stroke="none"
+              fill={`url(#${gradId}-dots)`}
+              activeDot={false}
+              isAnimationActive={false}
+            />
+            {/* 3: glowing profit line */}
             <Area
               type="monotone"
               dataKey="totalNetProfitRp"
               stroke={`url(#${gradId}-stroke)`}
-              strokeWidth={2.25}
-              fill={`url(#${gradId}-fill)`}
+              strokeWidth={2.5}
+              fill="none"
+              filter={`url(#${gradId}-glow)`}
               activeDot={{ r: 4, stroke: '#FFFFFF', strokeWidth: 2, fill: '#0F172A' }}
               isAnimationActive={false}
             />

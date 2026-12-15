@@ -170,6 +170,24 @@ p {
   }
   .btn-ghost:hover:not(:disabled) { background: var(--bg-subtle); color: var(--ink-primary); }
 
+  /* Outlined pill (iLovePDF-style chip): clear edge, white fill */
+  .btn-outline {
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    border-color: #D4D4D8;
+  }
+  .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); border-color: #A1A1AA; }
+
+  /* Bold accent outline for "Terapkan ..." actions */
+  .btn-outline-accent {
+    background: var(--bg-surface);
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    font-weight: 700;
+  }
+  .btn-outline-accent:hover:not(:disabled) { background: var(--accent-tint); }
+  .btn-outline-accent:disabled { opacity: 1; border-color: rgb(4 120 87 / 0.35); background: transparent; color: var(--status-safe-fg); cursor: default; }
+
   .btn-sm { min-height: 36px; padding: 0.4rem 0.875rem; font-size: 0.8125rem; }
 
   /* Segmented control: outer radius 12 = inner 8 + padding 4 */
@@ -594,5 +612,27 @@ dialog.fee-drawer::backdrop {
     @starting-style {
       dialog.fee-drawer[open] { transform: translateY(32px); opacity: 0; }
     }
+  }
+}
+
+/* SAPA "?" explainer: native popover, styled as an iOS-style card */
+.info-pop {
+  margin: auto;
+  inset: 0;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 22px;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 24px 60px -20px rgb(15 23 42 / 0.45), 0 0 0 1px rgb(15 23 42 / 0.06);
+}
+.info-pop::backdrop { background: rgb(15 23 42 / 0.28); }
+@media (prefers-reduced-motion: no-preference) {
+  .info-pop:popover-open { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+  @starting-style {
+    .info-pop:popover-open { opacity: 0; transform: translateY(8px) scale(0.98); }
   }
 }

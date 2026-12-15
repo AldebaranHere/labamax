@@ -28,18 +28,18 @@ const DECISIONS: BuyerDecision[] = ['BELI', 'TUNGGU_PROMO', 'BATAL_MAHAL'];
 
 const BUCKET_META: Record<
   BuyerDecision,
-  { label: string; dot: string; tint: string; text: string; swatch: string }
+  { label: string; short: string; dot: string; tint: string; text: string; swatch: string }
 > = {
-  BELI: { label: 'Beli', dot: '#047857', tint: '#ECFDF5', text: '#166534', swatch: 'bg-[#047857]' },
-  TUNGGU_PROMO: { label: 'Tunggu promo', dot: '#D97706', tint: '#FFFBEB', text: '#92400E', swatch: 'bg-[#D97706]' },
-  BATAL_MAHAL: { label: 'Batal mahal', dot: '#E11D48', tint: '#FFF1F2', text: '#9F1239', swatch: 'bg-[#E11D48]' },
+  BELI: { label: 'Beli', short: 'Beli', dot: '#047857', tint: '#ECFDF5', text: '#166534', swatch: 'bg-[#047857]' },
+  TUNGGU_PROMO: { label: 'Tunggu promo', short: 'Tunggu', dot: '#D97706', tint: '#FFFBEB', text: '#92400E', swatch: 'bg-[#D97706]' },
+  BATAL_MAHAL: { label: 'Batal mahal', short: 'Batal', dot: '#E11D48', tint: '#FFF1F2', text: '#9F1239', swatch: 'bg-[#E11D48]' },
 };
 
 const FONT = '"Plus Jakarta Sans", system-ui, sans-serif';
 const MONO = '"Plus Jakarta Sans", system-ui, sans-serif';
 const SPREAD_MS = 1500;
 const TOTAL_MS = 2500;
-const TOP_ZONE = 132; // gate + flight path height
+const TOP_ZONE = 96; // gate + flight path height (kept short: buckets sit close to the gate)
 const LABEL_ZONE = 30;
 const PAD = 12;
 
@@ -158,18 +158,19 @@ export function BuyerSwarmCanvas({
       ctx.fillText(gateText, width / 2, gateY + gateH / 2 + 0.5);
 
       const startX = width / 2;
-      const startY = gateY + gateH + 6;
+      const startY = gateY + gateH + 2;
 
-      // Guide curves: dashed hairlines, quiet.
+      // Guide curves: bold, solid, tinted per bucket so the split reads instantly.
       ctx.save();
-      ctx.strokeStyle = '#E2E0DA';
-      ctx.setLineDash([3, 5]);
-      ctx.lineWidth = 1;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = width < 560 ? 2.5 : 3.5;
       for (const b of buckets) {
         const cx = b.x + b.w / 2;
+        ctx.strokeStyle = BUCKET_META[b.dec].dot;
+        ctx.globalAlpha = 0.55;
         ctx.beginPath();
         ctx.moveTo(startX, startY);
-        ctx.quadraticCurveTo((startX + cx) / 2, bucketTop - 40, cx, bucketTop - 2);
+        ctx.bezierCurveTo(startX, startY + 24, cx, bucketTop - 30, cx, bucketTop - 3);
         ctx.stroke();
       }
       ctx.restore();
@@ -192,7 +193,7 @@ export function BuyerSwarmCanvas({
         ctx.textAlign = 'left';
         ctx.fillStyle = meta.text;
         ctx.font = `600 ${width < 560 ? 11 : 12}px ${FONT}`;
-        ctx.fillText(meta.label, b.x + 10, bucketTop + 20);
+        ctx.fillText(width < 560 ? meta.short : meta.label, b.x + 10, bucketTop + 20);
         ctx.textAlign = 'right';
         ctx.font = `600 ${width < 560 ? 11 : 12}px ${MONO}`;
         ctx.fillText(String(arrived[b.dec]), b.x + b.w - 10, bucketTop + 20);
@@ -351,7 +352,10 @@ export function BuyerSwarmCanvas({
             <div key={dec} className="px-3 py-3 first:pl-0 sm:px-5">
               <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
                 <span aria-hidden="true" className={`h-2 w-2 rounded-full ${meta.swatch}`} />
-                <span className="truncate">{meta.label}</span>
+                <span className="truncate">
+                  <span className="sm:hidden">{meta.short}</span>
+                  <span className="hidden sm:inline">{meta.label}</span>
+                </span>
               </dt>
               <dd className="mt-1 flex flex-wrap items-baseline gap-x-2">
                 <span

@@ -59,7 +59,7 @@ export function BrandMark({ size = 32 }: { size?: number }) {
 export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-line/60 bg-ground/75 backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <button
           type="button"
           onClick={() => onNavigate('ringkasan')}
@@ -89,7 +89,7 @@ export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
 
       <nav
         aria-label="Navigasi utama (seluler)"
-        className="mx-auto max-w-6xl px-4 pb-2.5 md:hidden"
+        className="mx-auto max-w-7xl px-4 pb-2.5 md:hidden"
       >
         <NavTabs activeRoute={activeRoute} onNavigate={onNavigate} compact />
       </nav>
