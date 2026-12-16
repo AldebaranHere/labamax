@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Plus Jakarta Sans, self-hosted (public/fonts, OFL) */
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
+
 /* =================================================================
    LABAMAX design tokens
    1. Primitives  — raw brand palette (never used directly in JSX)
@@ -1190,3 +1197,36 @@ header.sticky { view-transition-name: site-header; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(page), ::view-transition-new(page), .page-enter { animation: none; }
 }
+
+/* =================================================================
+   Shared utilities used by components that came from `staging`
+   (bulk audit ledger, guided tour, ROAS gauge…), re-expressed in
+   the Labamax palette so they sit inside this design system.
+   ================================================================= */
+:root {
+  --hair: var(--border-subtle);
+  --hair-strong: var(--border-strong);
+  --paper: var(--bg-surface);
+}
+.panel { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); }
+.rule { border-top: 1px solid var(--border-subtle); }
+.sec-title { font-family: var(--font-heading); font-size: 1.125rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink-primary); }
+.label-xs { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-secondary); }
+.figure { font-family: var(--font-heading); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; }
+.dot-danger { background: var(--loss); }
+.dot-warn { background: var(--caution); }
+.dot-safe { background: var(--profit); }
+.gauge { position: relative; height: 8px; border-radius: 99px; background: linear-gradient(to right, var(--profit) 0 13.3%, var(--caution) 13.3% 40%, var(--loss) 40% 100%); }
+.gauge-pin { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 99px; background: #FFFFFF; box-shadow: 0 0 0 3px var(--midnight); translate: -50% -50%; transition: left 60ms linear; }
+.ledger { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8125rem; }
+.ledger thead th { position: sticky; top: 0; z-index: 1; background: var(--midnight); color: #CBD5E1; font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.75rem 0.875rem; white-space: nowrap; }
+.ledger thead th:first-child { border-top-left-radius: 14px; }
+.ledger thead th:last-child { border-top-right-radius: 14px; }
+.ledger tbody td { padding: 0.8rem 0.875rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); vertical-align: middle; }
+.ledger tbody tr:last-child td { border-bottom: 0; }
+.ledger tbody tr:hover td { background: var(--frost); }
+.ledger tbody tr[data-status="RUGI_KRITIS"] td:first-child { box-shadow: inset 3px 0 0 var(--loss); }
+.ledger tbody tr[data-status="MARGIN_TIPIS"] td:first-child { box-shadow: inset 3px 0 0 var(--caution); }
+.ledger tbody tr[data-status="AMAN"] td:first-child { box-shadow: inset 3px 0 0 var(--profit); }
+.ledger .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }

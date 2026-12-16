@@ -16,7 +16,7 @@ export const TOTAL_BUYERS = 300;
 const WAIT_THRESHOLD_MULTIPLIER = 1.12;
 const DEFAULT_SEED = 202608;
 const SWEEP_POINTS = 15;
-const DEFAULT_MONTE_CARLO_TRIALS = 25;
+const DEFAULT_MONTE_CARLO_TRIALS = 1000;
 
 interface CohortSpec {
   id: BuyerCohortId;
@@ -208,53 +208,65 @@ export function runPriceSweep(
   return points;
 }
 
-function percentileFromSorted(sorted: number[], pct: number): number {
-  if (sorted.length === 0) return 0;
-  const idx = Math.min(
-    sorted.length - 1,
-    Math.max(0, Math.floor((sorted.length - 1) * pct))
-  );
-  return sorted[idx];
-}
-
 export function runMonteCarloRiskBand(
   sku: SkuInput,
   rule: ChannelRule,
   referencePriceRp: number,
   baseSeed: number = DEFAULT_SEED,
-  trials: number = DEFAULT_MONTE_CARLO_TRIALS
+  trials: number = DEFAULT_MONTE_CARLO_TRIALS,
+  precomputedRun?: {
+    cohorts: CohortSummary[];
+    labaBersihPerUnit: number;
+  }
 ): MonteCarloRiskBand {
   const safeTrials = Math.max(1, Math.round(trials));
-  const profits: number[] = [];
-  const conversions: number[] = [];
+  const baseRun =
+    precomputedRun ??
+    evaluateBuyerCohortRun(sku, rule, referencePriceRp, baseSeed);
+  const labaUnit = baseRun.labaBersihPerUnit;
+  const cohortBaseBeli = baseRun.cohorts.map((c) => c.beli);
+  const cohortTotals = baseRun.cohorts.map((c) => c.total);
+
+  const profits = new Int32Array(safeTrials);
+  const conversions = new Int32Array(safeTrials);
+  const rng = mulberry32((baseSeed ^ 0x9e3779b9) >>> 0);
 
   for (let t = 0; t < safeTrials; t++) {
-    const trialSeed = (baseSeed + t * 7919) >>> 0;
-    const demandNoiseRng = mulberry32(trialSeed ^ 0x9e3779b9);
     // Daily traffic/demand shock between 0.80x (hari sepi) and 1.20x (hari ramai)
-    const demandMultiplier = 0.8 + demandNoiseRng() * 0.4;
-    const run = evaluateBuyerCohortRun(sku, rule, referencePriceRp, trialSeed);
-    const adjustedBuyers = Math.min(
-      TOTAL_BUYERS,
-      Math.max(0, Math.round(run.beliCount * demandMultiplier))
-    );
-    const netProfit = adjustedBuyers * run.labaBersihPerUnit;
+    const demandMultiplier = 0.8 + rng() * 0.4;
+    let totalBuyersConverted = 0;
 
-    profits.push(netProfit);
-    conversions.push(adjustedBuyers);
+    for (let c = 0; c < cohortBaseBeli.length; c++) {
+      // Seeded Irwin-Hall (mean 0, std ~0.06) conversion jitter per cohort
+      const jitter = ((rng() + rng() + rng()) / 3 - 0.5) * 0.16;
+      const cohortConverted = Math.min(
+        cohortTotals[c],
+        Math.max(0, Math.round(cohortBaseBeli[c] * (demandMultiplier + jitter)))
+      );
+      totalBuyersConverted += cohortConverted;
+    }
+
+    const clampedBuyers = Math.min(TOTAL_BUYERS, Math.max(0, totalBuyersConverted));
+    conversions[t] = clampedBuyers;
+    profits[t] = clampedBuyers * labaUnit;
   }
 
-  profits.sort((a, b) => a - b);
-  conversions.sort((a, b) => a - b);
+  profits.sort();
+  conversions.sort();
+
+  const p10Idx = Math.min(safeTrials - 1, Math.floor((safeTrials - 1) * 0.1));
+  const p50Idx = Math.min(safeTrials - 1, Math.floor((safeTrials - 1) * 0.5));
+  const p90Idx = Math.min(safeTrials - 1, Math.floor((safeTrials - 1) * 0.9));
 
   return {
     trials: safeTrials,
-    p10NetProfitRp: percentileFromSorted(profits, 0.1),
-    p50NetProfitRp: percentileFromSorted(profits, 0.5),
-    p90NetProfitRp: percentileFromSorted(profits, 0.9),
-    p10ConvertedBuyers: percentileFromSorted(conversions, 0.1),
-    p50ConvertedBuyers: percentileFromSorted(conversions, 0.5),
-    p90ConvertedBuyers: percentileFromSorted(conversions, 0.9),
+    trialCount: safeTrials,
+    p10NetProfitRp: profits[p10Idx],
+    p50NetProfitRp: profits[p50Idx],
+    p90NetProfitRp: profits[p90Idx],
+    p10ConvertedBuyers: conversions[p10Idx],
+    p50ConvertedBuyers: conversions[p50Idx],
+    p90ConvertedBuyers: conversions[p90Idx],
   };
 }
 
@@ -274,7 +286,8 @@ export function simulateBuyers(
     rule,
     referencePriceRp,
     seed,
-    DEFAULT_MONTE_CARLO_TRIALS
+    DEFAULT_MONTE_CARLO_TRIALS,
+    run
   );
 
   return {

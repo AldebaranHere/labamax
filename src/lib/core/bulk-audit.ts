@@ -9,8 +9,18 @@ import type {
   SkuInput,
 } from './types';
 
+function detectDelimiter(input: string): string {
+  const firstLine = input.split(/\r?\n/).find((line) => line.trim().length > 0) ?? '';
+  if (firstLine.includes('\t')) return '\t';
+  const semicolons = (firstLine.match(/;/g) ?? []).length;
+  const commas = (firstLine.match(/,/g) ?? []).length;
+  if (semicolons > commas) return ';';
+  return ',';
+}
+
 function parseCsvRecords(input: string): string[][] {
   const cleaned = input.replace(/^\uFEFF/, '');
+  const delimiter = detectDelimiter(cleaned);
   const records: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -35,7 +45,7 @@ function parseCsvRecords(input: string): string[][] {
 
     if (ch === '"') {
       inQuotes = true;
-    } else if (ch === ',') {
+    } else if (ch === delimiter) {
       row.push(field.trim());
       field = '';
     } else if (ch === '\r') {

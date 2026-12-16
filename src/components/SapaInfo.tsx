@@ -32,7 +32,7 @@ export function SapaInfo({ savingsRp, channelName }: SapaInfoProps) {
         <div className="flex items-start justify-between gap-3">
           <span
             aria-hidden="true"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-accent-tint text-accent"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-tint text-accent"
           >
             <BadgePercent className="h-5 w-5" strokeWidth={1.9} />
           </span>

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientBackground } from './components/AmbientBackground';
 import { Navbar, type AppRoute } from './components/Navbar';
 import { PrintStrategyReport } from './components/PrintStrategyReport';
@@ -7,6 +7,7 @@ import { simulateBuyers } from './lib/core/buyer-simulator';
 import { evaluateAllChannels } from './lib/core/channel-fees';
 import { evaluateGuardrail } from './lib/core/guardrail';
 import { applyKloterToSku, joinKloter } from './lib/core/kloter-engine';
+import { decodeKloterSharePayload } from './lib/core/kloter-share';
 import type {
   ChannelId,
   KloterBatch,
@@ -38,9 +39,16 @@ function parseStudioStep(): StudioStep {
   return match ? (Number(match[1]) as StudioStep) : 1;
 }
 
+const GuidedTourOverlay = lazy(() =>
+  import('./components/GuidedTourOverlay').then((m) => ({
+    default: m.GuidedTourOverlay,
+  }))
+);
+
 function parseRouteFromLocation(): AppRoute {
   if (typeof window === 'undefined') return 'ringkasan';
-  const hash = window.location.hash.replace(/^#\/?/, '').trim();
+  // Strip a share query (`#/kloter?share=…`) before matching the route.
+  const hash = window.location.hash.replace(/^#\/?/, '').trim().split('?')[0];
   if (hash === 'studio' || hash.startsWith('studio/')) return 'studio';
   if (hash === 'kloter') return 'kloter';
   if (hash === 'simulasi') return 'simulasi';
@@ -53,6 +61,17 @@ function parseRouteFromLocation(): AppRoute {
   return 'ringkasan';
 }
 
+function parseSharedKloterFromHash(): KloterBatch | null {
+  if (typeof window === 'undefined') return null;
+  const rawHash = window.location.hash;
+  const queryIdx = rawHash.indexOf('?');
+  if (queryIdx === -1) return null;
+  const params = new URLSearchParams(rawHash.slice(queryIdx + 1));
+  const encoded = params.get('share');
+  if (!encoded) return null;
+  return decodeKloterSharePayload(encoded);
+}
+
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseRouteFromLocation());
   const [studioStep, setStudioStep] = useState<StudioStep>(() => parseStudioStep());
@@ -60,6 +79,7 @@ export default function App() {
   const [highlightedKloterId, setHighlightedKloterId] = useState<string | null>(
     null
   );
+  const [tourOpen, setTourOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const routeRef = useRef(route);
   routeRef.current = route;
@@ -69,18 +89,43 @@ export default function App() {
   }, [state]);
 
   useEffect(() => {
-    const onNav = () => {
+    // A shared kloter link (`#/kloter?share=…`) is imported into local state,
+    // then the hash is cleaned so a refresh does not import it again.
+    const importSharedKloter = () => {
+      const sharedBatch = parseSharedKloterFromHash();
+      if (!sharedBatch) return;
+      setState((prev) => {
+        const exists = prev.kloters.some((k) => k.id === sharedBatch.id);
+        return {
+          ...prev,
+          kloters: exists
+            ? prev.kloters.map((k) => (k.id === sharedBatch.id ? sharedBatch : k))
+            : [sharedBatch, ...prev.kloters],
+        };
+      });
+      setHighlightedKloterId(sharedBatch.id);
+      setToastMessage(
+        `Kloter "${sharedBatch.namaBarang}" (Kec. ${sharedBatch.kecamatan}) berhasil diimpor dari tautan bagikan!`
+      );
+      window.history.replaceState(null, '', `${window.location.pathname}#/kloter`);
+    };
+
+    const syncRouteAndShare = () => {
       const next = parseRouteFromLocation();
       withPageTransition(next !== routeRef.current, () => {
+        routeRef.current = next;
         setRoute(next);
         setStudioStep(parseStudioStep());
       });
+      importSharedKloter();
     };
-    window.addEventListener('hashchange', onNav);
-    window.addEventListener('popstate', onNav);
+
+    importSharedKloter();
+    window.addEventListener('hashchange', syncRouteAndShare);
+    window.addEventListener('popstate', syncRouteAndShare);
     return () => {
-      window.removeEventListener('hashchange', onNav);
-      window.removeEventListener('popstate', onNav);
+      window.removeEventListener('hashchange', syncRouteAndShare);
+      window.removeEventListener('popstate', syncRouteAndShare);
     };
   }, []);
 
@@ -115,19 +160,26 @@ export default function App() {
     );
   }, [state.channelRules, evaluations, state.selectedSimChannelId]);
 
-  const simulation = useMemo(
-    () =>
-      isWorkspaceRoute
-        ? simulateBuyers(
-            state.sku,
-            activeSimChannelRule,
-            state.referencePriceRp
-          )
-        : null,
-    [isWorkspaceRoute, state.sku, activeSimChannelRule, state.referencePriceRp]
-  );
+  const { simulation, simComputeMs } = useMemo(() => {
+    if (!isWorkspaceRoute) {
+      return { simulation: null, simComputeMs: 0 };
+    }
+    const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+    const sim = simulateBuyers(
+      state.sku,
+      activeSimChannelRule,
+      state.referencePriceRp
+    );
+    const elapsed =
+      typeof performance !== 'undefined' ? performance.now() - t0 : 0;
+    return { simulation: sim, simComputeMs: elapsed };
+  }, [isWorkspaceRoute, state.sku, activeSimChannelRule, state.referencePriceRp]);
 
   const navigate = (nextRoute: AppRoute, step?: StudioStep) => {
+    if (nextRoute === routeRef.current && nextRoute === 'studio' && step) {
+      changeStudioStep(step);
+      return;
+    }
     withPageTransition(nextRoute !== route, () => {
       routeRef.current = nextRoute;
       setRoute(nextRoute);
@@ -150,6 +202,13 @@ export default function App() {
       window.location.hash = `#/studio/${step}`;
     }
   };
+
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  // Stable identity: the tour lists it as an effect dependency.
+  const tourNavigate = useCallback((r: AppRoute, step?: number) => {
+    navigateRef.current(r, step as StudioStep | undefined);
+  }, []);
 
   const handleSelectPreset = (preset: SkuPreset) => {
     setState((prev) => ({
@@ -358,6 +417,7 @@ export default function App() {
             onOpenStudio={() => navigate('studio')}
             onOpenKloter={() => navigate('kloter')}
             onOpenSimulation={() => navigate('simulasi')}
+            onStartTour={() => setTourOpen(true)}
           />
         ) : (
           <Suspense
@@ -406,6 +466,7 @@ export default function App() {
                 onJoinKloter={handleJoinKloter}
                 onCreateKloter={handleCreateKloter}
                 onApplyKloterToStudio={handleApplyKloterToStudio}
+                onNotify={setToastMessage}
               />
             ) : simulation ? (
               <BuyerSimPage
@@ -419,6 +480,7 @@ export default function App() {
                 evaluations={evaluations}
                 selectedChannelId={activeSimChannelRule.id}
                 simulation={simulation}
+                simComputeMs={simComputeMs}
                 onSelectPreset={handleSelectPreset}
                 onUpdateSku={handleUpdateSku}
                 onSelectChannel={handleSelectSimChannel}
@@ -431,6 +493,17 @@ export default function App() {
         )}
         </div>
       </div>
+
+      {tourOpen && (
+        <Suspense fallback={null}>
+          <GuidedTourOverlay
+            activeRoute={route}
+            activeStudioStep={studioStep}
+            onNavigate={tourNavigate}
+            onClose={() => setTourOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {guardrail && simulation && (
         <PrintStrategyReport

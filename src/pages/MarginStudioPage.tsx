@@ -134,7 +134,7 @@ export function MarginStudioPage({
           <p className="mono min-w-0 truncate text-ink-muted">
             studio harga <span className="text-line-strong">/</span> {sku.name.toLowerCase()}
           </p>
-          <button type="button" onClick={() => setMode('bulk')} className="btn btn-ghost btn-sm -mr-3">
+          <button type="button" onClick={() => setMode('bulk')} data-tour="studio-bulk" className="btn btn-ghost btn-sm -mr-3">
             <FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Audit banyak produk (CSV)
           </button>
@@ -152,7 +152,7 @@ export function MarginStudioPage({
       )}
 
       <div className={`mt-10 sm:mt-14 ${isResult ? '' : 'grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-10'}`}>
-        <section key={step} className={`step-in ${isResult ? '' : 'glass rounded-[32px] p-5 sm:p-9 lg:col-span-7'}`} aria-live="off">
+        <section key={step} data-tour="studio-controls" className={`step-in ${isResult ? '' : 'glass rounded-[32px] p-5 sm:p-9 lg:col-span-7'}`} aria-live="off">
           {step === 1 && (
             <StepModal
               presets={SKU_PRESETS}

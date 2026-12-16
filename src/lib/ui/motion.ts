@@ -4,7 +4,11 @@ const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 type ViewTransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => unknown;
+  startViewTransition?: (update: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+    updateCallbackDone: Promise<void>;
+  };
 };
 
 export function supportsViewTransitions() {
@@ -22,7 +26,12 @@ export function withPageTransition(animate: boolean, update: () => void) {
     update();
     return;
   }
-  doc.startViewTransition(() => flushSync(update));
+  const vt = doc.startViewTransition(() => flushSync(update));
+  // A newer navigation skips the running transition; that rejection is expected.
+  const ignore = () => {};
+  vt.ready.catch(ignore);
+  vt.finished.catch(ignore);
+  vt.updateCallbackDone.catch(ignore);
 }
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);

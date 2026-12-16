@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import channelRulesData from '../../../data/channel-rules.json';
-import sampleCsvText from '../../../../public/sample-katalog-umkm.csv?raw';
+import sampleCsvText from '../../../data/sample-katalog-umkm.csv?raw';
 import type { ChannelRule } from '../types';
 import {
   auditBulkCatalog,
@@ -43,6 +43,37 @@ describe('bulk-audit: RFC 4180 CSV parser', () => {
     expect(
       parseBulkCatalogCsv('sku,nama_produk,kategori,hpp_modal,harga_jual,diskon_pct\n')
     ).toEqual([]);
+  });
+
+  it('auto-detects and parses tab-separated (TSV) rows pasted from Excel or Google Sheets', () => {
+    const tsv =
+      'sku\tnama_produk\tkategori\thpp_modal\tharga_jual\tdiskon_pct\n' +
+      'XL-01\tKopi Susu Literan\tF&B\t35000\t75000\t10\n' +
+      'XL-02\tBrownies Panggang\tF&B\t28000\t55000\t15\n';
+
+    const rows = parseBulkCatalogCsv(tsv);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toEqual({
+      sku: 'XL-01',
+      namaProduk: 'Kopi Susu Literan',
+      kategori: 'F&B',
+      hppModal: 35000,
+      hargaJual: 75000,
+      diskonPct: 10,
+    });
+    expect(rows[1].diskonPct).toBe(15);
+  });
+
+  it('auto-detects and parses semicolon-separated (;) rows from Indonesian/European Excel exports', () => {
+    const semi =
+      'sku;nama_produk;kategori;hpp_modal;harga_jual;diskon_pct\r\n' +
+      'ID-01;Batik Cap Pekalongan;Fashion;48000;89000;10\r\n';
+
+    const rows = parseBulkCatalogCsv(semi);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sku).toBe('ID-01');
+    expect(rows[0].hppModal).toBe(48000);
+    expect(rows[0].hargaJual).toBe(89000);
   });
 });
 

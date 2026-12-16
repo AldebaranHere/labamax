@@ -5,6 +5,7 @@ import { KloterCard } from '../components/KloterCard';
 import { KloterLiveBoard } from '../components/KloterLiveBoard';
 import { KloterRecapDialog } from '../components/KloterRecapDialog';
 import { OpenKloterDialog } from '../components/OpenKloterDialog';
+import { ShareKloterDialog } from '../components/ShareKloterDialog';
 import type { ChannelRule, KloterBatch } from '../lib/core/types';
 
 interface KloterPageProps {
@@ -21,6 +22,7 @@ interface KloterPageProps {
   ) => KloterBatch | null;
   onCreateKloter: (batch: KloterBatch) => void;
   onApplyKloterToStudio: (batch: KloterBatch) => void;
+  onNotify?: (msg: string) => void;
 }
 
 export function KloterPage({
@@ -33,10 +35,12 @@ export function KloterPage({
   onJoinKloter,
   onCreateKloter,
   onApplyKloterToStudio,
+  onNotify,
 }: KloterPageProps) {
   const [selectedDistrict, setSelectedDistrict] = useState<string>('Semua');
   const [openDialog, setOpenDialog] = useState(false);
   const [recapBatchId, setRecapBatchId] = useState<string | null>(null);
+  const [shareBatchId, setShareBatchId] = useState<string | null>(null);
   const [joinRequest, setJoinRequest] = useState<{
     batch: KloterBatch;
     qty: number;
@@ -50,7 +54,9 @@ export function KloterPage({
   const visibleKloters = useMemo(() => {
     if (selectedDistrict === 'Semua') return kloters;
     return kloters.filter((k) => k.kecamatan === selectedDistrict);
-  }, [kloters, selectedDistrict]);  const [focusId, setFocusId] = useState<string | null>(null);
+  }, [kloters, selectedDistrict]);
+
+  const [focusId, setFocusId] = useState<string | null>(null);
   const focusKloter = (id: string) => {
     setSelectedDistrict('Semua');
     setFocusId(id);
@@ -68,6 +74,11 @@ export function KloterPage({
   const recapBatch = useMemo(
     () => kloters.find((k) => k.id === recapBatchId) ?? null,
     [kloters, recapBatchId]
+  );
+
+  const shareBatch = useMemo(
+    () => kloters.find((k) => k.id === shareBatchId) ?? null,
+    [kloters, shareBatchId]
   );
 
   const handleConfirmJoin = (
@@ -136,7 +147,7 @@ export function KloterPage({
         ))}
       </div>
 
-      <section aria-label="Daftar kloter patungan aktif" className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section aria-label="Daftar kloter patungan aktif" data-tour="kloter-catalog" className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {visibleKloters.map((batch) => (
           <KloterCard
             key={batch.id}
@@ -146,6 +157,7 @@ export function KloterPage({
             isAppliedToStudio={activeAppliedKloterId === batch.id}
             onRequestJoin={(b, qty) => setJoinRequest({ batch: b, qty })}
             onOpenRecap={(b) => setRecapBatchId(b.id)}
+            onOpenShare={(b) => setShareBatchId(b.id)}
             onApplyToStudio={onApplyKloterToStudio}
           />
         ))}
@@ -173,6 +185,13 @@ export function KloterPage({
         batch={recapBatch}
         onClose={() => setRecapBatchId(null)}
         onApplyToStudio={onApplyKloterToStudio}
+        onNotify={onNotify}
+      />
+
+      <ShareKloterDialog
+        batch={shareBatch}
+        onClose={() => setShareBatchId(null)}
+        onNotify={onNotify}
       />
     </main>
   );

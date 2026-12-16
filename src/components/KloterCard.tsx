@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   FileText,
   MapPin,
+  QrCode,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ interface KloterCardProps {
   isAppliedToStudio?: boolean;
   onRequestJoin: (batch: KloterBatch, desiredQty: number) => void;
   onOpenRecap: (batch: KloterBatch) => void;
+  onOpenShare: (batch: KloterBatch) => void;
   onApplyToStudio: (batch: KloterBatch) => void;
 }
 
@@ -55,6 +57,7 @@ export function KloterCard({
   isAppliedToStudio,
   onRequestJoin,
   onOpenRecap,
+  onOpenShare,
   onApplyToStudio,
 }: KloterCardProps) {
   const remaining = Math.max(0, batch.moqTarget - batch.currentJoinedQty);
@@ -229,8 +232,15 @@ export function KloterCard({
           </button>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-            <button type="button" onClick={() => onOpenRecap(batch)} className="btn btn-ghost btn-sm -ml-3">              Peserta
-            </button>
+            <div className="-ml-3 flex items-center">
+              <button type="button" onClick={() => onOpenShare(batch)} className="btn btn-ghost btn-sm">
+                <QrCode className="h-4 w-4 text-electric" strokeWidth={1.75} aria-hidden="true" />
+                Bagikan
+              </button>
+              <button type="button" onClick={() => onOpenRecap(batch)} className="btn btn-ghost btn-sm">
+                Peserta
+              </button>
+            </div>
             <button type="button" onClick={() => onApplyToStudio(batch)} className="btn btn-ghost btn-sm -mr-3 text-electric">              Coba di Studio
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -250,6 +260,10 @@ export function KloterCard({
             <button type="button" onClick={() => onOpenRecap(batch)} className="btn btn-secondary">
               <FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Rekap
+            </button>
+            <button type="button" onClick={() => onOpenShare(batch)} className="btn btn-secondary">
+              <QrCode className="h-4 w-4 text-electric" strokeWidth={1.75} aria-hidden="true" />
+              Bagikan
             </button>
           </div>
         </div>

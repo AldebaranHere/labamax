@@ -246,13 +246,13 @@ export function JoinKloterDialog({
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}
-                className="min-h-11 rounded-md border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-subtle hover:text-ink"
+                className="btn btn-outline"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="min-h-11 rounded-md bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover active:scale-[0.96]"
+                className="btn btn-primary"
               >
                 Konfirmasi Gabung (DP {formatRupiah(savings.dpKomitmenRp)})
               </button>

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Compass } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { ScrollRevealText } from '../components/ScrollRevealText';
 import { simulateBuyers } from '../lib/core/buyer-simulator';
@@ -15,6 +15,7 @@ interface LandingPageProps {
   onOpenStudio: () => void;
   onOpenKloter: () => void;
   onOpenSimulation: () => void;
+  onStartTour?: () => void;
 }
 
 const PROMO_STEPS = [0, 10, 20] as const;
@@ -27,6 +28,7 @@ export function LandingPage({
   onOpenStudio,
   onOpenKloter,
   onOpenSimulation,
+  onStartTour,
 }: LandingPageProps) {
   const [promoPct, setPromoPct] = useState<number>(10);
   const [sapa, setSapa] = useState<boolean>(false);
@@ -116,6 +118,14 @@ export function LandingPage({
               <ArrowDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
+          {onStartTour && (
+            <div className="rise mt-3 flex justify-center" style={delay(280)}>
+              <button type="button" onClick={onStartTour} className="chip lift gap-1.5 text-ink">
+                <Compass className="h-3.5 w-3.5 text-electric" strokeWidth={2} aria-hidden="true" />
+                Tur interaktif · 60 detik
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Stage: glacier panel with the receipt standing in it */}

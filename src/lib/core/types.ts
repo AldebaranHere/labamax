@@ -158,6 +158,7 @@ export interface PriceSweepPoint {
 
 export interface MonteCarloRiskBand {
   trials: number;
+  trialCount: number;
   p10NetProfitRp: number;
   p50NetProfitRp: number;
   p90NetProfitRp: number;

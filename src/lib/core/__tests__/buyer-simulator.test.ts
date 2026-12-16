@@ -281,4 +281,29 @@ describe('buyer-simulator: 15-point price sweep & 25-trial Monte Carlo risk band
 
     expect(directLoyal.beli).toBeGreaterThanOrEqual(tokpedLoyal.beli);
   });
+
+  it('runs 1,000 seeded Monte Carlo trials deterministically in under 15ms with valid P10 <= P50 <= P90', () => {
+    const t0 = performance.now();
+    const bandA = runMonteCarloRiskBand(
+      batikSku,
+      tokopediaRule,
+      batikPreset.referencePriceRp,
+      2026,
+      1000
+    );
+    const elapsedMs = performance.now() - t0;
+    const simB = simulateBuyers(
+      batikSku,
+      tokopediaRule,
+      batikPreset.referencePriceRp,
+      2026
+    );
+
+    expect(bandA.trialCount).toBe(1000);
+    expect(bandA.trials).toBe(1000);
+    expect(elapsedMs).toBeLessThan(15);
+    expect(bandA).toEqual(simB.riskBand);
+    expect(bandA.p10NetProfitRp).toBeLessThanOrEqual(bandA.p50NetProfitRp);
+    expect(bandA.p50NetProfitRp).toBeLessThanOrEqual(bandA.p90NetProfitRp);
+  });
 });

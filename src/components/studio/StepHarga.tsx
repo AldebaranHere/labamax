@@ -79,13 +79,15 @@ export function StepHarga({
         </p>
       )}
 
-      <GuardrailBanner
-        guardrail={guardrail}
-        currentPrice={sku.hargaJual}
-        suggestedKloter={suggestedKloter}
-        onApplySafePrice={(price) => onUpdateSku({ hargaJual: price })}
-        onOpenKloterRescue={onOpenKloterRescue}
-      />
+      <div data-tour="studio-guardrail">
+        <GuardrailBanner
+          guardrail={guardrail}
+          currentPrice={sku.hargaJual}
+          suggestedKloter={suggestedKloter}
+          onApplySafePrice={(price) => onUpdateSku({ hargaJual: price })}
+          onOpenKloterRescue={onOpenKloterRescue}
+        />
+      </div>
 
       <div className="border-t border-line pt-8">
         <div className="flex items-baseline justify-between gap-3">

@@ -57,7 +57,7 @@ export function ProfitBar({
       <div
         role="img"
         aria-label={label}
-        className={`relative flex w-full gap-[2px] overflow-hidden rounded-full ${
+        className={`relative flex w-full gap-0.5 overflow-hidden rounded-full ${
           size === 'sm' ? 'h-2' : 'h-3'
         } ${isLoss ? 'ring-2 ring-loss/30 ring-offset-1' : ''}`}
       >

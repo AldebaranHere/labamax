@@ -36,6 +36,8 @@ interface BuyerSimPageProps {
   onOpenKloterPage: (kloterId?: string) => void;
   onExportCsv: () => void;
   onPrintReport: () => void;
+  /** How long the 300-buyer + Monte Carlo run took (ms), shown as a speed proof. */
+  simComputeMs?: number;
 }
 
 function sliderProgressStyle(
@@ -66,6 +68,7 @@ export function BuyerSimPage({
   onOpenKloterPage,
   onExportCsv,
   onPrintReport,
+  simComputeMs,
 }: BuyerSimPageProps) {
   const slider = priceSlider(referencePriceRp);
   const pricePos = slider.toPos(sku.hargaJual);
@@ -338,7 +341,7 @@ export function BuyerSimPage({
       </section>
 
       {/* 300-buyer canvas */}
-      <div className="mt-20">
+      <div className="mt-20" data-tour="sim-swarm">
         <BuyerSwarmCanvas
           simulation={simulation}
           evaluations={evaluations}
@@ -351,8 +354,18 @@ export function BuyerSimPage({
       <section aria-label="Rentang risiko dan harga optimal" className="mt-16 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="glass rounded-[32px] p-6 sm:p-8 lg:col-span-7">
           <h2 className="heading text-2xl text-ink">Dari hari sepi sampai ramai</h2>
-          <p className="mt-2 text-[15px] text-ink-muted">            {riskBand.trials} percobaan, trafik ±20%, harga{' '}
-            <span className="font-mono-num text-ink">{formatRupiah(sku.hargaJual)}</span>.
+          <p className="mt-2 text-[15px] text-ink-muted">
+            {riskBand.trials.toLocaleString('id-ID')} percobaan, trafik ±20%, harga{' '}
+            <span className="font-mono-num text-ink">{formatRupiah(sku.hargaJual)}</span>
+            {simComputeMs !== undefined && (
+              <>
+                {' '}· dihitung{' '}
+                <span className="font-mono-num text-ink">
+                  {simComputeMs < 1 ? '< 1 ms' : `${Math.ceil(simComputeMs)} ms`}
+                </span>
+              </>
+            )}
+            .
           </p>
           <dl className="mt-8 grid grid-cols-1 gap-6 border-t border-line pt-6 sm:grid-cols-3 sm:gap-4">
             {risk.map((r) => {
@@ -408,7 +421,7 @@ export function BuyerSimPage({
       </section>
 
       {/* Material shock */}
-      <div className="mt-20">
+      <div className="mt-20" data-tour="sim-shock">
         <MaterialShockPanel channelRules={channelRules} kloters={kloters} onOpenKloterPage={onOpenKloterPage} />
       </div>
 
