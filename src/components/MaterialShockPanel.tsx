@@ -1,14 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Flame,
-  PackagePlus,
-  RotateCcw,
-  ShieldAlert,
-} from 'lucide-react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
 import { formatRupiah } from '../lib/core/channel-fees';
+import { statusMeta } from '../lib/ui/status';
 import {
   SHARED_INGREDIENTS,
   simulateMaterialShock,
@@ -16,7 +9,6 @@ import {
 import type {
   ChannelId,
   ChannelRule,
-  GuardrailStatus,
   IngredientId,
   KloterBatch,
 } from '../lib/core/types';
@@ -30,31 +22,6 @@ interface MaterialShockPanelProps {
 function sliderProgressStyle(value: number, max: number): CSSProperties {
   const pct = max > 0 ? (Math.min(max, Math.max(0, value)) / max) * 100 : 0;
   return { '--slider-progress': `${pct.toFixed(1)}%` } as CSSProperties;
-}
-
-function StatusChip({ status }: { status: GuardrailStatus }) {
-  if (status === 'RUGI_KRITIS') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded bg-danger-bg px-2 py-0.5 text-xs font-bold text-danger-fg">
-        <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-        Rugi
-      </span>
-    );
-  }
-  if (status === 'MARGIN_TIPIS') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded bg-warn-bg px-2 py-0.5 text-xs font-bold text-warn-fg">
-        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-        Tipis
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded bg-safe-bg px-2 py-0.5 text-xs font-bold text-safe-fg">
-      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-      Aman
-    </span>
-  );
 }
 
 export function MaterialShockPanel({
@@ -88,211 +55,187 @@ export function MaterialShockPanel({
   const firstRecommendedKloterId =
     report.recommendedKloterIds[0] ?? 'kloter-cup-sablon-tembalang';
 
+  const maxMargin = Math.max(40, ...report.items.map((i) => i.baseMarginPct));
+  const marginW = (v: number) => `${Math.max(0, Math.min(100, (v / maxMargin) * 100))}%`;
+
   return (
-    <section
-      aria-label="Simulator efek domino kenaikan bahan baku"
-      className="rounded-xl border border-line bg-surface p-4 sm:p-5"
-    >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Flame className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
-            <h2 className="text-base font-bold text-ink">
-              Simulator Efek Domino Kenaikan Bahan Baku (5 Menu Terhubung)
-            </h2>
-          </div>
-          <p className="mt-1 text-xs text-ink-muted">
-            Geser kenaikan harga 1 bahan baku bersama untuk melihat menu mana
-            yang paling dulu jebol ke Kuning/Merah di{' '}
-            <strong>{report.channelName}</strong>.
+    <section aria-label="Simulator efek domino kenaikan bahan baku" className="card p-5 sm:p-8">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="max-w-xl">
+          <h2 className="heading text-2xl text-ink">Kalau harga bahan naik</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">
+            Satu bahan dipakai banyak menu. Geser, lihat menu mana yang kena duluan.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(['gofood', 'shopee', 'tokopedia'] as const).map((id) => {
-            const rule = channelRules.find((r) => r.id === id);
-            if (!rule) return null;
-            const active = rule.id === activeRule.id;
-            return (
-              <button
-                key={rule.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setChannelId(rule.id)}
-                className={`min-h-11 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'border-accent bg-accent-tint text-accent'
-                    : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-                }`}
-              >
-                {rule.shortName}
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() =>
-              setShocks({
-                susu_uht: 0,
-                biji_kopi: 0,
-                cup_sablon: 0,
-                gula_aren: 0,
-              })
-            }
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Reset 0%</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 4 Shared Ingredient Sliders */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {SHARED_INGREDIENTS.map((ing) => {
-          const val = shocks[ing.id];
-          return (
-            <div
-              key={ing.id}
-              className="rounded-lg border border-line bg-ground p-3"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <label
-                  htmlFor={`shock-${ing.id}`}
-                  className="text-xs font-semibold text-ink"
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="seg" role="group" aria-label="Kanal">
+            {(['gofood', 'shopee', 'tokopedia'] as const).map((id) => {
+              const rule = channelRules.find((r) => r.id === id);
+              if (!rule) return null;
+              return (
+                <button
+                  key={rule.id}
+                  type="button"
+                  aria-pressed={rule.id === activeRule.id}
+                  onClick={() => setChannelId(rule.id)}
+                  className="seg-item"
                 >
-                  {ing.label}
-                </label>
-                <span
-                  className={`font-mono-num text-xs font-bold ${
-                    val > 0 ? 'text-danger-fg' : 'text-ink-muted'
-                  }`}
-                >
-                  +{val}%
-                </span>
-              </div>
-              <input
-                id={`shock-${ing.id}`}
-                name={`shock_${ing.id}`}
-                type="range"
-                min={0}
-                max={40}
-                step={5}
-                value={val}
-                aria-valuetext={`naik ${val} persen`}
-                style={sliderProgressStyle(val, 40)}
-                onChange={(e) =>
-                  setShocks((prev) => ({
-                    ...prev,
-                    [ing.id]: Number(e.target.value),
-                  }))
-                }
-                className="studio-slider"
-              />
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Ripple Table */}
-      <div className="mt-4 overflow-x-auto rounded-lg border border-line">
-        <table className="w-full min-w-[640px] border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-line bg-subtle text-ink-muted">
-              <th className="px-3 py-2 font-semibold">Menu Terhubung</th>
-              <th className="px-3 py-2 text-right font-semibold">HPP Baru</th>
-              <th className="px-3 py-2 text-right font-semibold">Laba Baru</th>
-              <th className="px-3 py-2 text-right font-semibold">
-                Margin (Sebelum → Sesudah)
-              </th>
-              <th className="px-3 py-2 font-semibold">Status</th>
-              <th className="px-3 py-2 text-right font-semibold">
-                Harga Aman Baru
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.items.map((item) => (
-              <tr
-                key={item.id}
-                className="border-b border-line last:border-b-0 hover:bg-ground"
-              >
-                <td className="px-3 py-2.5 font-semibold text-ink">
-                  {item.namaMenu}
-                  {item.breached && (
-                    <span className="ml-2 rounded bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold text-danger-fg">
-                      Jebol
-                    </span>
-                  )}
-                </td>
-                <td className="font-mono-num px-3 py-2.5 text-right text-ink">
-                  {formatRupiah(item.shockedHpp)}
-                  {item.hppDeltaRp > 0 && (
-                    <span className="ml-1 text-[11px] text-danger-fg">
-                      (+{formatRupiah(item.hppDeltaRp)})
-                    </span>
-                  )}
-                </td>
-                <td
-                  className={`font-mono-num px-3 py-2.5 text-right font-bold ${
-                    item.shockedLabaBersih <= 0 ? 'text-danger-fg' : 'text-ink'
-                  }`}
-                >
-                  {formatRupiah(item.shockedLabaBersih)}
-                </td>
-                <td className="font-mono-num px-3 py-2.5 text-right">
-                  <span className="text-ink-muted">
-                    {item.baseMarginPct.toFixed(1)}%
-                  </span>{' '}
-                  →{' '}
-                  <strong
-                    className={
-                      item.shockedMarginPct < item.baseMarginPct
-                        ? 'text-danger-fg'
-                        : 'text-ink'
-                    }
-                  >
-                    {item.shockedMarginPct.toFixed(1)}%
-                  </strong>
-                </td>
-                <td className="px-3 py-2.5">
-                  <StatusChip status={item.shockedStatus} />
-                </td>
-                <td className="font-mono-num px-3 py-2.5 text-right font-semibold text-accent">
-                  {formatRupiah(item.hargaAmanBaruRp)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Contextual CTA to Patungan Grosir */}
-      {hasAnyShock && (
-        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-accent/35 bg-accent-tint/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5 text-xs text-ink">
-            <PackagePlus
-              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-              aria-hidden="true"
-            />
-            <p>
-              <strong>{report.rugiCount} menu rugi</strong> &amp;{' '}
-              <strong>{report.breachedCount} menu turun status</strong> akibat
-              kenaikan bahan baku. Gabung <strong>Patungan Grosir MOQ</strong>{' '}
-              untuk menahan HPP bahan/kemasan tanpa menaikkan harga jual.
-            </p>
+                  {rule.shortName}
+                </button>
+              );
+            })}
           </div>
           <button
             type="button"
-            onClick={() => onOpenKloterPage(firstRecommendedKloterId)}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-bold text-white transition-transform hover:bg-accent-hover active:scale-[0.96]"
+            onClick={() => setShocks({ susu_uht: 0, biji_kopi: 0, cup_sablon: 0, gula_aren: 0 })}
+            className="btn btn-ghost btn-sm"
           >
-            <span>Cek Patungan Grosir untuk Turunkan HPP</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            Reset
           </button>
         </div>
-      )}
+      </div>
+
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+        {/* Left: what got more expensive */}
+        <div className="lg:col-span-4">
+          <p className="mono text-ink-muted">bahan yang naik</p>
+          <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-subtle/60">
+            {SHARED_INGREDIENTS.map((ing) => {
+              const val = shocks[ing.id];
+              return (
+                <li key={ing.id} className="px-4 pb-1 pt-3.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <label htmlFor={`shock-${ing.id}`} className="text-sm font-semibold text-ink">
+                      {ing.label}
+                    </label>
+                    <span
+                      className={`font-mono-num rounded-full px-2 py-0.5 text-xs font-bold ${
+                        val > 0 ? 'bg-warn-bg text-warn-fg' : 'bg-white text-ink-muted'
+                      }`}
+                    >
+                      +{val}%
+                    </span>
+                  </div>
+                  <input
+                    id={`shock-${ing.id}`}
+                    name={`shock_${ing.id}`}
+                    type="range"
+                    min={0}
+                    max={40}
+                    step={5}
+                    value={val}
+                    aria-valuetext={`naik ${val} persen`}
+                    style={sliderProgressStyle(val, 40)}
+                    onChange={(e) => setShocks((prev) => ({ ...prev, [ing.id]: Number(e.target.value) }))}
+                    className="studio-slider"
+                  />
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-4 rounded-2xl bg-midnight p-5 text-white">
+            <div className="flex gap-6">
+              <div>
+                <p className="metric text-3xl">{report.rugiCount}</p>
+                <p className="mt-1 text-xs text-white/65">menu rugi</p>
+              </div>
+              <div>
+                <p className="metric text-3xl">{report.breachedCount}</p>
+                <p className="mt-1 text-xs text-white/65">turun status</p>
+              </div>
+            </div>
+            {hasAnyShock && (
+              <button
+                type="button"
+                onClick={() => onOpenKloterPage(firstRecommendedKloterId)}
+                className="btn btn-light btn-sm mt-4 w-full"
+              >
+                Tahan modal lewat patungan
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Right: every menu, one readable row each */}
+        <div className="lg:col-span-8">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="mono text-ink-muted">menu di {report.channelName.split(' /')[0].toLowerCase()}</p>
+            <p className="flex items-center gap-3 text-xs text-ink-muted">
+              <span className="flex items-center gap-1.5">
+                <span className="h-1.5 w-4 rounded-full bg-line-strong" aria-hidden="true" /> sebelum
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-1.5 w-4 rounded-full bg-electric" aria-hidden="true" /> sesudah
+              </span>
+            </p>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {report.items.map((item) => {
+              const meta = statusMeta(item.shockedStatus);
+              const down = item.shockedMarginPct < item.baseMarginPct - 0.05;
+              const barCls =
+                item.shockedStatus === 'RUGI_KRITIS'
+                  ? 'bg-loss'
+                  : item.shockedStatus === 'MARGIN_TIPIS'
+                    ? 'bg-caution'
+                    : 'bg-electric';
+              return (
+                <li key={item.id} className="row-hover rounded-2xl border border-line bg-white px-4 py-4 sm:px-5">
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2 font-semibold text-ink">
+                        {item.namaMenu}
+                        <span className={`badge ${meta.badge}`}>{meta.label}</span>
+                      </p>
+                      <p className="font-mono-num mt-1 text-xs text-ink-muted">
+                        modal {formatRupiah(item.shockedHpp)}
+                        {item.hppDeltaRp > 0 && <span className="text-warn-fg"> (+{formatRupiah(item.hppDeltaRp)})</span>}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p
+                        className={`metric text-xl ${item.shockedLabaBersih <= 0 ? 'text-danger-fg' : 'text-ink'}`}
+                      >
+                        {formatRupiah(item.shockedLabaBersih)}
+                      </p>
+                      <p className="mt-1 text-xs text-ink-muted">laba / unit</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1">
+                    <div className="space-y-1" aria-hidden="true">
+                      <div className="h-1.5 rounded-full bg-subtle">
+                        <div className="h-full rounded-full bg-line-strong" style={{ width: marginW(item.baseMarginPct) }} />
+                      </div>
+                      <div className="h-1.5 rounded-full bg-subtle">
+                        <div
+                          className={`h-full rounded-full transition-[width] duration-300 ${barCls}`}
+                          style={{ width: marginW(item.shockedMarginPct) }}
+                        />
+                      </div>
+                    </div>
+                    <p className="font-mono-num whitespace-nowrap text-sm">
+                      <span className="text-ink-muted">{item.baseMarginPct.toFixed(1)}%</span>
+                      <span className="text-ink-muted"> → </span>
+                      <span className={`font-bold ${down ? 'text-danger-fg' : 'text-ink'}`}>
+                        {item.shockedMarginPct.toFixed(1)}%
+                      </span>
+                    </p>
+                  </div>
+
+                  <p className="mt-2 text-xs text-ink-muted">
+                    Harga aman baru{' '}
+                    <span className="font-mono-num font-bold text-ink">{formatRupiah(item.hargaAmanBaruRp)}</span>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
     </section>
   );
 }

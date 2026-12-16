@@ -213,7 +213,7 @@ export function BulkAuditPanel({
         {errorMsg && (
           <p
             role="alert"
-            className="mt-3 rounded-md border border-[#FCA5A5] bg-danger-bg px-3 py-2 text-xs font-semibold text-danger-fg"
+            className="mt-3 rounded-md bg-danger-bg px-3 py-2 text-xs font-semibold text-danger-fg"
           >
             {errorMsg}
           </p>
@@ -261,19 +261,19 @@ export function BulkAuditPanel({
             {audit.totalSkus}
           </span>
         </div>
-        <div className="rounded-xl border border-[#FCA5A5] bg-danger-bg p-3.5 text-danger-fg">
+        <div className="rounded-2xl bg-danger-bg p-4 text-danger-fg">
           <span className="block text-xs font-semibold">Merah · Rugi Kritis</span>
           <span className="font-mono-num mt-1 block text-2xl font-extrabold">
             {audit.rugiCount}
           </span>
         </div>
-        <div className="rounded-xl border border-[#FCD34D] bg-warn-bg p-3.5 text-warn-fg">
+        <div className="rounded-2xl bg-warn-bg p-4 text-warn-fg">
           <span className="block text-xs font-semibold">Kuning · Margin Tipis</span>
           <span className="font-mono-num mt-1 block text-2xl font-extrabold">
             {audit.tipisCount}
           </span>
         </div>
-        <div className="rounded-xl border border-[#86EFAC] bg-safe-bg p-3.5 text-safe-fg">
+        <div className="rounded-2xl bg-safe-bg p-4 text-safe-fg">
           <span className="block text-xs font-semibold">Hijau · Margin Aman</span>
           <span className="font-mono-num mt-1 block text-2xl font-extrabold">
             {audit.amanCount}

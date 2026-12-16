@@ -1,14 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
-import { Download, FileSpreadsheet, PackageCheck, Printer, Sliders, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, FileSpreadsheet } from 'lucide-react';
 import { BulkAuditPanel } from '../components/BulkAuditPanel';
-import { ChannelComparisonGrid } from '../components/ChannelComparisonGrid';
 import { ChannelFeeDrawer } from '../components/ChannelFeeDrawer';
-import { ControlPanel } from '../components/ControlPanel';
-import { GuardrailBanner } from '../components/GuardrailBanner';
-import { GuidedStepBar, type StudioStep } from '../components/GuidedStepBar';
-import { OptimalPriceChart } from '../components/OptimalPriceChart';
-import { PresetSelector } from '../components/PresetSelector';
-import { formatRupiah } from '../lib/core/channel-fees';
+import { StepHarga } from '../components/studio/StepHarga';
+import { StepHasil } from '../components/studio/StepHasil';
+import { StepKanal } from '../components/studio/StepKanal';
+import { StepModal } from '../components/studio/StepModal';
+import { StepPromo } from '../components/studio/StepPromo';
+import { STUDIO_STEPS, StudioStepper, type StudioStep } from '../components/studio/StudioStepper';
+import { StudioSummary, StudioSummaryStrip } from '../components/studio/StudioSummary';
 import type {
   BuyerSimulationResult,
   ChannelEvaluation,
@@ -22,6 +22,8 @@ import type {
 import { SKU_PRESETS } from '../lib/storage/demo-store';
 
 interface MarginStudioPageProps {
+  step: StudioStep;
+  onStepChange: (step: StudioStep) => void;
   activePresetId: string;
   sku: SkuInput;
   referencePriceRp: number;
@@ -41,13 +43,15 @@ interface MarginStudioPageProps {
     patch: { ratePct?: number; amountRp?: number; capPerItemRp?: number | null }
   ) => void;
   onResetDefaultFees: () => void;
-  onOpenKloterRescue: (kloterId: string) => void;
+  onOpenKloterRescue: (kloterId?: string) => void;
   onExportCsv: () => void;
   onPrintReport: () => void;
   onNotify?: (msg: string) => void;
 }
 
 export function MarginStudioPage({
+  step,
+  onStepChange,
   activePresetId,
   sku,
   referencePriceRp,
@@ -68,247 +72,193 @@ export function MarginStudioPage({
   onPrintReport,
   onNotify,
 }: MarginStudioPageProps) {
-  const [studioMode, setStudioMode] = useState<'single' | 'bulk'>('single');
-  const [activeStep, setActiveStep] = useState<StudioStep>(
-    sku.activeKloterApplied ? 3 : 2
-  );
-  const [showCustomCosts, setShowCustomCosts] = useState(false);
+  const [mode, setMode] = useState<'flow' | 'bulk'>('flow');
   const [feeDrawerOpen, setFeeDrawerOpen] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
 
-  const step1Ref = useRef<HTMLDivElement>(null);
-  const step2Ref = useRef<HTMLDivElement>(null);
-  const step3Ref = useRef<HTMLDivElement>(null);
+  const focusEval = useMemo(
+    () => evaluations.find((e) => e.channelId === selectedSimChannelId) ?? evaluations[0],
+    [evaluations, selectedSimChannelId]
+  );
 
   const suggestedKloter = useMemo(() => {
     const linked = kloters.find(
-      (k) =>
-        k.linkedPresetId === activePresetId &&
-        k.id !== sku.activeKloterApplied?.batchId
+      (k) => k.linkedPresetId === activePresetId && k.id !== sku.activeKloterApplied?.batchId
     );
     return linked ?? kloters[0] ?? null;
   }, [kloters, activePresetId, sku.activeKloterApplied]);
 
-  const handleSelectStep = (step: StudioStep) => {
-    setActiveStep(step);
-    if (step === 1) {
-      setShowCustomCosts(true);
-      step1Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else if (step === 2) {
-      step2Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      step3Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Bring the new step into view (skip on first paint).
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
     }
-  };
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [step]);
+
+  const next = STUDIO_STEPS[step] ?? null;
+  const prev = step > 1 ? STUDIO_STEPS[step - 2] : null;
+  const isResult = step === 5;
+
+  if (mode === 'bulk') {
+    return (
+      <main className="mx-auto max-w-6xl px-5 pb-28 pt-10 sm:px-8 md:pb-16">
+        <button type="button" onClick={() => setMode('flow')} className="btn btn-ghost btn-sm -ml-3">
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          Kembali ke Studio Harga
+        </button>
+        <h1 className="display mt-6 text-4xl text-ink sm:text-5xl">Audit banyak produk</h1>
+        <p className="mt-3 max-w-xl text-base text-ink-muted">
+          Unggah CSV, lihat produk yang rugi, tipis, atau aman.
+        </p>
+        <div className="mt-10">
+          <BulkAuditPanel
+            channelRules={channelRules}
+            defaultChannelId={selectedSimChannelId}
+            targetMarginPct={sku.targetMarginPct}
+            sapaUmkmVerified={sku.sapaUmkmVerified}
+            promoStack={sku.promoStack}
+            onNotify={onNotify}
+          />
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Studio Harga
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Diagnosa margin integer-Rupiah, cek ROAS minimum iklan, atau audit
-            massal seluruh katalog CSV sebelum kampanye promo.
+    <main className="mx-auto max-w-6xl px-5 pb-28 pt-8 sm:px-8 md:pb-20">
+      <div ref={topRef} className="scroll-mt-20">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="mono min-w-0 truncate text-ink-muted">
+            studio harga <span className="text-line-strong">/</span> {sku.name.toLowerCase()}
           </p>
+          <button type="button" onClick={() => setMode('bulk')} className="btn btn-ghost btn-sm -mr-3">
+            <FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            Audit banyak produk (CSV)
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onExportCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onPrintReport}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-subtle"
-          >
-            <Printer className="h-4 w-4" aria-hidden="true" />
-            <span>Cetak Laporan</span>
-          </button>
+        <div className="mt-5">
+          <StudioStepper activeStep={step} onSelectStep={onStepChange} />
         </div>
       </div>
 
-      {/* Mode Switcher: 1 SKU vs. Mode Banyak SKU (Bulk CSV Audit) */}
-      <div
-        role="tablist"
-        aria-label="Mode Studio Harga"
-        className="inline-flex flex-wrap gap-2 rounded-xl border border-line bg-surface p-1.5"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={studioMode === 'single'}
-          onClick={() => setStudioMode('single')}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
-            studioMode === 'single'
-              ? 'bg-accent-tint text-accent'
-              : 'text-ink-muted hover:bg-subtle hover:text-ink'
-          }`}
-        >
-          <Sliders className="h-4 w-4" aria-hidden="true" />
-          <span>Mode 1 SKU (Detail Kanal &amp; ROAS)</span>
-        </button>
+      {!isResult && (
+        <div className="sticky top-[4.5rem] z-20 mt-6 lg:hidden">
+          <StudioSummaryStrip evaluation={focusEval} />
+        </div>
+      )}
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={studioMode === 'bulk'}
-          onClick={() => setStudioMode('bulk')}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
-            studioMode === 'bulk'
-              ? 'bg-accent-tint text-accent'
-              : 'text-ink-muted hover:bg-subtle hover:text-ink'
-          }`}
-        >
-          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-          <span>Mode Banyak SKU (Audit Katalog CSV)</span>
-        </button>
-      </div>
-
-      {studioMode === 'bulk' ? (
-        <BulkAuditPanel
-          channelRules={channelRules}
-          defaultChannelId={selectedSimChannelId}
-          targetMarginPct={sku.targetMarginPct}
-          sapaUmkmVerified={sku.sapaUmkmVerified}
-          promoStack={sku.promoStack}
-          onNotify={onNotify}
-        />
-      ) : (
-        <>
-          {/* 3-Step Guided Flow Bar */}
-          <GuidedStepBar
-            activeStep={activeStep}
-            onSelectStep={handleSelectStep}
-            hasKloterApplied={Boolean(sku.activeKloterApplied)}
-          />
-
-          {/* Active Kloter HPP Bridge Banner */}
-          {sku.activeKloterApplied && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#86EFAC] bg-accent-tint px-4 py-3 text-xs text-accent">
-              <div className="flex items-center gap-2">
-                <PackageCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  <strong>HPP Patungan Grosir Aktif:</strong>{' '}
-                  {sku.activeKloterApplied.namaBarang} (Kec.{' '}
-                  {sku.activeKloterApplied.kecamatan}) —{' '}
-                  <span className="font-mono-num line-through opacity-75">
-                    {formatRupiah(sku.activeKloterApplied.hargaEceranUnit)}
-                  </span>{' '}
-                  →{' '}
-                  <strong className="font-mono-num">
-                    {formatRupiah(sku.activeKloterApplied.hargaGrosirUnit)}
-                  </strong>{' '}
-                  (hemat{' '}
-                  <strong className="font-mono-num">
-                    {formatRupiah(sku.activeKloterApplied.hematPerUnitRp)}/unit
-                  </strong>
-                  ).
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onClearAppliedKloter}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/30 bg-surface px-3 py-1.5 text-xs font-semibold text-accent hover:bg-white"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Kembali ke HPP Eceran</span>
-              </button>
-            </div>
-          )}
-
-          {/* Step 1: HPP Eceran & Preset */}
-          <div ref={step1Ref} className="scroll-mt-4">
-            <PresetSelector
+      <div className={`mt-10 sm:mt-14 ${isResult ? '' : 'grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-10'}`}>
+        <section key={step} className={`step-in ${isResult ? '' : 'glass rounded-[32px] p-5 sm:p-9 lg:col-span-7'}`} aria-live="off">
+          {step === 1 && (
+            <StepModal
               presets={SKU_PRESETS}
               activePresetId={activePresetId}
               sku={sku}
-              showCustomCosts={showCustomCosts}
-              onSelectPreset={(preset) => {
-                onSelectPreset(preset);
-                setShowCustomCosts(false);
-                setActiveStep(2);
-              }}
-              onToggleCustomCosts={() => {
-                setShowCustomCosts((prev) => !prev);
-                setActiveStep(1);
-              }}
-              onUpdateSku={(patch) => {
-                onUpdateSku(patch);
-                setActiveStep(1);
-              }}
+              onSelectPreset={onSelectPreset}
+              onUpdateSku={onUpdateSku}
+              onClearAppliedKloter={onClearAppliedKloter}
+              onOpenKloter={() => onOpenKloterRescue(suggestedKloter?.id)}
+            />
+          )}
+          {step === 2 && (
+            <StepKanal
+              sku={sku}
+              channelRules={channelRules}
+              evaluations={evaluations}
+              selectedChannelId={focusEval?.channelId ?? selectedSimChannelId}
+              onSelectChannel={onSelectSimChannel}
+              onUpdateSku={onUpdateSku}
               onOpenFeeDrawer={() => setFeeDrawerOpen(true)}
             />
+          )}
+          {step === 3 && (
+            <StepHarga
+              sku={sku}
+              referencePriceRp={referencePriceRp}
+              evaluation={focusEval}
+              guardrail={guardrail}
+              suggestedKloter={suggestedKloter}
+              onUpdateSku={onUpdateSku}
+              onOpenKloterRescue={onOpenKloterRescue}
+            />
+          )}
+          {step === 4 && <StepPromo sku={sku} evaluation={focusEval} onUpdateSku={onUpdateSku} />}
+          {step === 5 && (
+            <StepHasil
+              sku={sku}
+              evaluations={evaluations}
+              evaluation={focusEval}
+              guardrail={guardrail}
+              simulation={simulation}
+              selectedChannelId={focusEval?.channelId ?? selectedSimChannelId}
+              suggestedKloter={suggestedKloter}
+              onSelectChannel={onSelectSimChannel}
+              onUpdateSku={onUpdateSku}
+              onOpenKloterRescue={onOpenKloterRescue}
+              onExportCsv={onExportCsv}
+              onPrintReport={onPrintReport}
+            />
+          )}
+
+          {/* Step navigation */}
+          <div className="mt-12 flex items-center justify-between gap-3 border-t border-line pt-6">
+            {prev ? (
+              <button type="button" onClick={() => onStepChange(prev.step)} className="btn btn-ghost -ml-3">
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                {prev.label}
+              </button>
+            ) : (
+              <span />
+            )}
+            {next ? (
+              <div className="flex items-center gap-0 sm:gap-1">
+                {step === 4 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateSku({
+                        diskonPromoPct: 0,
+                        bundleQty: 1,
+                        promoStack: { ...(sku.promoStack ?? { gratisOngkirXtra: true }), voucherTokoRp: 0, affiliatePct: 0 },
+                      });
+                      onStepChange(5);
+                    }}
+                    className="btn btn-ghost"
+                  >
+                    Tanpa promo
+                  </button>
+                )}
+                <button type="button" onClick={() => onStepChange(next.step)} className="btn btn-dark btn-lg magnetic">
+                  <span className="sm:hidden">Lanjut</span>
+                  <span className="hidden sm:inline">Lanjut ke {next.label.toLowerCase()}</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => onStepChange(1)} className="btn btn-secondary">
+                Ubah dari awal
+              </button>
+            )}
           </div>
+        </section>
 
-          {/* Fail-Closed Guardrail + Inline Patungan Grosir Rescue CTA */}
-          <GuardrailBanner
-            guardrail={guardrail}
-            currentPrice={sku.hargaJual}
-            suggestedKloter={suggestedKloter}
-            onApplySafePrice={(safePrice) => {
-              onUpdateSku({ hargaJual: safePrice });
-              setActiveStep(3);
-            }}
-            onOpenKloterRescue={onOpenKloterRescue}
-          />
-
-          {/* Step 2 (ControlPanel) + Step 3 (Channel Comparison & Optimal Curve) */}
-          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-            <div ref={step2Ref} className="scroll-mt-4 lg:col-span-4">
-              <ControlPanel
+        {!isResult && (
+          <div className="hidden lg:col-span-5 lg:block">
+            <div className="sticky top-24">
+              <StudioSummary
                 sku={sku}
-                referencePriceRp={referencePriceRp}
-                onChange={(patch) => {
-                  onUpdateSku(patch);
-                  setActiveStep(2);
-                }}
-              />
-            </div>
-
-            <div ref={step3Ref} className="scroll-mt-4 space-y-5 lg:col-span-8">
-              <ChannelComparisonGrid
                 evaluations={evaluations}
-                selectedChannelId={selectedSimChannelId}
-                onSelectChannel={(id) => {
-                  onSelectSimChannel(id);
-                  setActiveStep(3);
-                }}
-                onApplyChannelSafePrice={(safePrice) => {
-                  onUpdateSku({ hargaJual: safePrice });
-                  setActiveStep(3);
-                }}
-              />
-
-              <OptimalPriceChart
-                evaluations={evaluations}
-                selectedChannelId={selectedSimChannelId}
-                simulation={simulation}
+                evaluation={focusEval}
                 onSelectChannel={onSelectSimChannel}
-                onApplyOptimalPrice={(optimalPrice) => {
-                  onUpdateSku({ hargaJual: optimalPrice });
-                  setActiveStep(3);
-                }}
               />
             </div>
           </div>
-        </>
-      )}
-
-      <footer className="rounded-xl border border-line bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-muted">
-        <strong className="text-ink">Catatan Metodologi:</strong> Tarif bawaan
-        merefleksikan struktur potongan publik kanal digital Indonesia 2026
-        (dapat diubah lewat <em>Edit Tarif Kanal</em>) dan opsi diskon 50% biaya
-        layanan variabel merujuk pada insentif SAPA UMKM (Permen UMKM No. 3
-        Tahun 2026). ROAS minimum dihitung langsung dari rasio harga bersih
-        terhadap laba bersih per pesanan.
-      </footer>
+        )}
+      </div>
 
       <ChannelFeeDrawer
         isOpen={feeDrawerOpen}

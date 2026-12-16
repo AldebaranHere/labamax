@@ -1,6 +1,8 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { AmbientBackground } from './components/AmbientBackground';
 import { Navbar, type AppRoute } from './components/Navbar';
 import { PrintStrategyReport } from './components/PrintStrategyReport';
+import type { StudioStep } from './components/studio/StudioStepper';
 import { simulateBuyers } from './lib/core/buyer-simulator';
 import { evaluateAllChannels } from './lib/core/channel-fees';
 import { evaluateGuardrail } from './lib/core/guardrail';
@@ -20,30 +22,26 @@ import {
   type LabamaxState,
 } from './lib/storage/demo-store';
 import { downloadStrategyCsv } from './lib/storage/export-actions';
+import { HARGA_JUAL_MAX } from './lib/ui/price-range';
+import { supportsViewTransitions, withPageTransition } from './lib/ui/motion';
 import { LandingPage } from './pages/LandingPage';
+import { MarginStudioPage } from './pages/MarginStudioPage';
+import { KloterPage } from './pages/KloterPage';
+import { BuyerSimPage } from './pages/BuyerSimPage';
 
-const MarginStudioPage = lazy(() =>
-  import('./pages/MarginStudioPage').then((m) => ({
-    default: m.MarginStudioPage,
-  }))
-);
+// Pages are imported eagerly (not React.lazy) so a page change can run inside a
+// View Transition without suspending to a fallback mid-animation.
 
-const KloterPage = lazy(() =>
-  import('./pages/KloterPage').then((m) => ({
-    default: m.KloterPage,
-  }))
-);
-
-const BuyerSimPage = lazy(() =>
-  import('./pages/BuyerSimPage').then((m) => ({
-    default: m.BuyerSimPage,
-  }))
-);
+function parseStudioStep(): StudioStep {
+  if (typeof window === 'undefined') return 1;
+  const match = window.location.hash.match(/^#\/?studio\/([1-5])/);
+  return match ? (Number(match[1]) as StudioStep) : 1;
+}
 
 function parseRouteFromLocation(): AppRoute {
   if (typeof window === 'undefined') return 'ringkasan';
   const hash = window.location.hash.replace(/^#\/?/, '').trim();
-  if (hash === 'studio') return 'studio';
+  if (hash === 'studio' || hash.startsWith('studio/')) return 'studio';
   if (hash === 'kloter') return 'kloter';
   if (hash === 'simulasi') return 'simulasi';
   if (hash === 'ringkasan') return 'ringkasan';
@@ -57,18 +55,27 @@ function parseRouteFromLocation(): AppRoute {
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseRouteFromLocation());
+  const [studioStep, setStudioStep] = useState<StudioStep>(() => parseStudioStep());
   const [state, setState] = useState<LabamaxState>(() => loadState());
   const [highlightedKloterId, setHighlightedKloterId] = useState<string | null>(
     null
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const routeRef = useRef(route);
+  routeRef.current = route;
 
   useEffect(() => {
     saveState(state);
   }, [state]);
 
   useEffect(() => {
-    const onNav = () => setRoute(parseRouteFromLocation());
+    const onNav = () => {
+      const next = parseRouteFromLocation();
+      withPageTransition(next !== routeRef.current, () => {
+        setRoute(next);
+        setStudioStep(parseStudioStep());
+      });
+    };
     window.addEventListener('hashchange', onNav);
     window.addEventListener('popstate', onNav);
     return () => {
@@ -120,12 +127,27 @@ export default function App() {
     [isWorkspaceRoute, state.sku, activeSimChannelRule, state.referencePriceRp]
   );
 
-  const navigate = (nextRoute: AppRoute) => {
-    setRoute(nextRoute);
+  const navigate = (nextRoute: AppRoute, step?: StudioStep) => {
+    withPageTransition(nextRoute !== route, () => {
+      routeRef.current = nextRoute;
+      setRoute(nextRoute);
+      if (nextRoute === 'studio') setStudioStep(step ?? 1);
+      if (typeof window !== 'undefined') {
+        window.location.hash =
+          nextRoute === 'ringkasan'
+            ? '#/'
+            : nextRoute === 'studio' && step
+              ? `#/studio/${step}`
+              : `#/${nextRoute}`;
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    });
+  };
+
+  const changeStudioStep = (step: StudioStep) => {
+    setStudioStep(step);
     if (typeof window !== 'undefined') {
-      window.location.hash =
-        nextRoute === 'ringkasan' ? '#/' : `#/${nextRoute}`;
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      window.location.hash = `#/studio/${step}`;
     }
   };
 
@@ -141,6 +163,10 @@ export default function App() {
 
   const handleUpdateSku = (patch: Partial<SkuInput>) => {
     setState((prev) => {
+      if (patch.hargaJual !== undefined) {
+        const v = Number.isFinite(patch.hargaJual) ? patch.hargaJual : 0;
+        patch = { ...patch, hargaJual: Math.min(HARGA_JUAL_MAX, Math.max(0, Math.round(v))) };
+      }
       const updatedSku = { ...prev.sku, ...patch };
       const isCostOrNameChange =
         patch.name !== undefined ||
@@ -270,9 +296,9 @@ export default function App() {
     });
 
     setToastMessage(
-      `HPP Patungan "${batch.namaBarang}" diterapkan ke Studio Margin!`
+      `Harga grosir "${batch.namaBarang}" dipakai sebagai modal di Studio Harga.`
     );
-    navigate('studio');
+    navigate('studio', 5);
   };
 
   const handleOpenKloterRescue = (kloterId?: string) => {
@@ -304,28 +330,31 @@ export default function App() {
 
   return (
     <>
-      <div className="no-print min-h-screen bg-ground text-ink">
+      <div className="no-print relative isolate min-h-screen text-ink">
+        <AmbientBackground />
         <Navbar
           activeRoute={route}
-          onNavigate={navigate}
+          onNavigate={(r) => navigate(r)}
           onResetDemo={handleResetDemo}
         />
 
-        {toastMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mx-auto mt-3 max-w-7xl px-4 sm:px-6"
-          >
-            <div className="rounded-md border border-accent/30 bg-accent-tint px-3.5 py-2 text-xs font-semibold text-accent">
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-8"
+        >
+          {toastMessage && (
+            <div className="toast-in pointer-events-auto max-w-md rounded-full bg-midnight px-5 py-3 text-center text-sm font-medium text-white shadow-[var(--shadow-float)]">
               {toastMessage}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
+        <div key={route} className={`page-view${supportsViewTransitions() ? '' : ' page-enter'}`}>
         {route === 'ringkasan' ? (
           <LandingPage
             channelRules={state.channelRules}
+            kloters={state.kloters}
             onOpenStudio={() => navigate('studio')}
             onOpenKloter={() => navigate('kloter')}
             onOpenSimulation={() => navigate('simulasi')}
@@ -333,17 +362,19 @@ export default function App() {
         ) : (
           <Suspense
             fallback={
-              <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+              <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
                 <div
                   role="status"
                   aria-label="Memuat halaman"
-                  className="h-48 animate-pulse rounded-xl border border-line bg-surface"
+                  className="h-48 animate-pulse rounded-2xl bg-subtle"
                 />
               </main>
             }
           >
             {route === 'studio' && guardrail && simulation ? (
               <MarginStudioPage
+                step={studioStep}
+                onStepChange={changeStudioStep}
                 activePresetId={state.activePresetId}
                 sku={state.sku}
                 referencePriceRp={state.referencePriceRp}
@@ -367,6 +398,8 @@ export default function App() {
             ) : route === 'kloter' ? (
               <KloterPage
                 kloters={state.kloters}
+                activePresetId={state.activePresetId}
+                productName={state.sku.name}
                 channelRules={state.channelRules}
                 highlightedKloterId={highlightedKloterId}
                 activeAppliedKloterId={state.sku.activeKloterApplied?.batchId}
@@ -396,6 +429,7 @@ export default function App() {
             ) : null}
           </Suspense>
         )}
+        </div>
       </div>
 
       {guardrail && simulation && (
