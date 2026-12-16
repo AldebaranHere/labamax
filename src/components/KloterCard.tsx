@@ -134,7 +134,7 @@ export function KloterCard({
               {batch.supplierName}
             </span>
           </p>
-          <h2 className="mt-1.5 text-lg font-semibold leading-snug text-ink">{batch.namaBarang}</h2>
+          <h2 className="mt-1.5 text-lg font-semibold leading-snug text-ink wrap-break-word">{batch.namaBarang}</h2>
         </div>
         {isAppliedToStudio ? (
           <span className="badge-safe shrink-0">Aktif di Studio</span>
@@ -146,22 +146,22 @@ export function KloterCard({
       </div>
 
       {/* Price + margin lift on one hairline row */}
-      <dl className="mt-4 grid grid-cols-3 border-y border-(--hair) py-3">
-        <div>
+      <dl className="mt-4 grid grid-cols-3 gap-2 border-y border-(--hair) py-3">
+        <div className="min-w-0">
           <dt className="text-[11px] text-ink-muted">Eceran</dt>
-          <dd className="font-mono-num mt-0.5 text-sm text-ink-muted line-through decoration-[#94A3B8]">
+          <dd className="font-mono-num mt-0.5 text-xs text-ink-muted line-through decoration-[#94A3B8] wrap-anywhere sm:text-sm">
             {formatRupiah(batch.hargaEceranUnit)}
           </dd>
         </div>
-        <div>
-          <dt className="text-[11px] font-medium text-accent">Patungan / {batch.satuan}</dt>
-          <dd className="font-mono-num mt-0.5 text-base font-semibold text-accent">{formatRupiah(batch.hargaGrosirUnit)}</dd>
+        <div className="min-w-0">
+          <dt className="truncate text-[11px] font-medium text-accent">Patungan / {batch.satuan}</dt>
+          <dd className="font-mono-num mt-0.5 text-sm font-semibold text-accent wrap-anywhere sm:text-base">{formatRupiah(batch.hargaGrosirUnit)}</dd>
         </div>
-        <div className="text-right">
-          <dt className="text-[11px] text-ink-muted">
+        <div className="min-w-0 text-right">
+          <dt className="truncate text-[11px] text-ink-muted">
             Margin {marginLiftPreview.presetLabel.split(' ')[0]} · {marginLiftPreview.channelShort}
           </dt>
-          <dd className="font-mono-num mt-0.5 text-sm">
+          <dd className="font-mono-num mt-0.5 text-xs sm:text-sm">
             <span className="text-ink-muted">{marginLiftPreview.beforeMargin.toFixed(1)}</span>
             <span className="text-ink-muted"> → </span>
             <strong className="text-ink">{marginLiftPreview.afterMargin.toFixed(1)}%</strong>
@@ -171,7 +171,7 @@ export function KloterCard({
 
       {/* Quota */}
       <div className="mt-5">
-        <div className="flex items-end justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           <p className="whitespace-nowrap leading-none">
             <span className="figure text-2xl text-ink sm:text-3xl">
               {Math.min(batch.moqTarget, batch.currentJoinedQty + (isFull ? 0 : effectiveQty)).toLocaleString('id-ID')}

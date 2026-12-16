@@ -142,6 +142,7 @@ export function MarginStudioPage({
           role="tab"
           aria-selected={studioMode === 'bulk'}
           onClick={() => setStudioMode('bulk')}
+          data-tour="studio-bulk"
           className="seg-item flex-row gap-1.5 px-4"
         >
           <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
@@ -217,20 +218,22 @@ export function MarginStudioPage({
           {/* Fail-closed zone: the work area turns blush when any channel loses money */}
           <div className="guard-zone -mx-3 space-y-6 rounded-3xl px-3 py-3 sm:-mx-4 sm:px-4" data-guard={guardrail.overallStatus}>
           {/* Fail-Closed Guardrail + Inline Patungan Grosir Rescue CTA */}
-          <GuardrailBanner
-            guardrail={guardrail}
-            currentPrice={sku.hargaJual}
-            suggestedKloter={suggestedKloter}
-            onApplySafePrice={(safePrice) => {
-              onUpdateSku({ hargaJual: safePrice });
-              setActiveStep(3);
-            }}
-            onOpenKloterRescue={onOpenKloterRescue}
-          />
+          <div data-tour="studio-guardrail">
+            <GuardrailBanner
+              guardrail={guardrail}
+              currentPrice={sku.hargaJual}
+              suggestedKloter={suggestedKloter}
+              onApplySafePrice={(safePrice) => {
+                onUpdateSku({ hargaJual: safePrice });
+                setActiveStep(3);
+              }}
+              onOpenKloterRescue={onOpenKloterRescue}
+            />
+          </div>
 
           {/* Step 2 (ControlPanel) + Step 3 (Channel Comparison & Optimal Curve) */}
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <div ref={step2Ref} className="scroll-mt-24 lg:col-span-4">
+            <div ref={step2Ref} data-tour="studio-controls" className="scroll-mt-24 lg:col-span-4">
               <ControlPanel
                 sku={sku}
                 referencePriceRp={referencePriceRp}

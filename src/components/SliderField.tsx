@@ -38,12 +38,12 @@ export function SliderField({
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium text-ink">
+        <label htmlFor={id} className="min-w-0 text-sm font-medium text-ink">
           {label}
         </label>
         <output
           htmlFor={id}
-          className={`value-pill font-mono-num ${
+          className={`value-pill font-mono-num shrink-0 justify-end ${
             accent ? 'bg-accent-tint text-accent' : ''
           }`}
         >

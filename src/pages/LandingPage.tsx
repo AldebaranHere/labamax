@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Compass } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { SapaInfo } from '../components/SapaInfo';
 import { evaluateChannel, formatRupiah } from '../lib/core/channel-fees';
@@ -12,6 +12,7 @@ interface LandingPageProps {
   onOpenStudio: () => void;
   onOpenKloter: () => void;
   onOpenSimulation: () => void;
+  onStartTour: () => void;
 }
 
 const PROMO_STEPS = [0, 10, 20] as const;
@@ -24,7 +25,13 @@ const STATUS_COPY: Record<GuardrailStatus, { label: string; dot: string; tone: s
   RUGI_KRITIS: { label: 'Rugi', dot: 'dot-danger', tone: 'text-danger-fg' },
 };
 
-export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSimulation }: LandingPageProps) {
+export function LandingPage({
+  channelRules,
+  onOpenStudio,
+  onOpenKloter,
+  onOpenSimulation,
+  onStartTour,
+}: LandingPageProps) {
   const [promoPct, setPromoPct] = useState<number>(10);
   const [sapa, setSapa] = useState<boolean>(false);
   const [kloterOn, setKloterOn] = useState<boolean>(false);
@@ -77,6 +84,16 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
               Lihat patungan grosir
             </button>
           </div>
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={onStartTour}
+              className="btn btn-ghost btn-sm -ml-3 text-ink-muted hover:text-accent"
+            >
+              <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
+              Pertama kali? Ikuti Tur Interaktif (60 detik)
+            </button>
+          </div>
         </div>
 
         {/* Live rescue loop */}
@@ -84,7 +101,7 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
           <div className="panel overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-(--hair) px-5 py-3.5 sm:px-6">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">{preset.sku.name}</p>
+                <p className="truncate text-sm font-semibold text-ink" title={preset.sku.name}>{preset.sku.name}</p>
                 <p className="font-mono-num text-xs text-ink-muted">
                   {formatRupiah(preset.sku.hargaJual)} · {rule.shortName}
                 </p>

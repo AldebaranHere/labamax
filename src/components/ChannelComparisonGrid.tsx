@@ -15,23 +15,23 @@ interface ChannelComparisonGridProps {
 function StatusBadge({ status }: { status: ChannelEvaluation['status'] }) {
   if (status === 'RUGI_KRITIS') {
     return (
-      <span className="badge badge-danger">
-        <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-        Rugi
+      <span className="badge badge-danger shrink-0">
+        <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        Rugi · Diblokir
       </span>
     );
   }
   if (status === 'MARGIN_TIPIS') {
     return (
-      <span className="badge badge-warn">
-        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+      <span className="badge badge-warn shrink-0">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         Tipis
       </span>
     );
   }
   return (
-    <span className="badge badge-safe">
-      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+    <span className="badge badge-safe shrink-0">
+      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       Aman
     </span>
   );
@@ -81,10 +81,10 @@ export function ChannelComparisonGrid({
                 className="-m-2 rounded-[10px] p-2 text-left"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <ChannelAvatar id={ev.channelId} size={36} />
-                    <div>
-                      <h3 className="text-sm font-semibold text-ink">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-semibold text-ink" title={ev.channelName}>
                         {ev.channelName}
                       </h3>
                       <p className="mt-0.5 text-xs text-ink-muted">
@@ -96,25 +96,20 @@ export function ChannelComparisonGrid({
                 </div>
 
                 <div className="mt-4 flex items-end justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <span className="block text-xs text-ink-muted">
                       Laba bersih{ev.bundleQty > 1 ? ' / unit' : ''}
                     </span>
                     <span
-                      className={`figure mt-1 block text-[2rem] ${
+                      className={`figure mt-1 block text-[length:clamp(1.375rem,2.4vw,2rem)] leading-tight wrap-anywhere ${
                         isLoss ? 'text-danger-fg' : 'text-ink'
                       }`}
                     >
                       {formatRupiah(ev.labaBersihPerUnit)}
                     </span>
-                    {isLoss && (
-                      <span className="mt-2 inline-block rounded-md border-2 border-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-danger-fg">
-                        Promo diblokir
-                      </span>
-                    )}
                   </div>
                   <span
-                    className={`font-mono-num text-lg font-semibold leading-none ${marginTone}`}
+                    className={`font-mono-num shrink-0 text-lg font-semibold leading-none ${marginTone}`}
                   >
                     {ev.marginPct.toFixed(1)}%
                   </span>
@@ -174,8 +169,8 @@ export function ChannelComparisonGrid({
               <RoasFloor roas={ev.roasFloor} maxAdSpendRp={ev.maxAdSpendRp} warning={ev.roasWarning} />
 
               <div className="mt-auto pt-2">
-              <div className="flex min-h-11 items-center justify-between gap-2 border-t border-line pt-3 text-[13px]">
-                <span className="text-ink-muted">
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[13px]">
+                <span className="min-w-0 text-ink-muted">
                   Harga aman min{' '}
                   <strong className="font-mono-num font-semibold text-ink">
                     {formatRupiah(ev.hargaAmanMinimum)}

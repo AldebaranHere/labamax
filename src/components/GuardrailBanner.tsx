@@ -31,57 +31,61 @@ export function GuardrailBanner({
     ? Math.max(0, suggestedKloter.hargaEceranUnit - suggestedKloter.hargaGrosirUnit)
     : 0;
 
-  if (!isDanger && !isWarn) {
-    return (
-      <section role="status" aria-live="polite" className="flex items-center gap-3 border-y border-(--hair) py-3.5">
-        <CheckCircle2 className="h-5 w-5 shrink-0 text-safe-fg" aria-hidden="true" />
-        <p className="text-sm font-medium text-ink">
-          <span className="mr-2 font-semibold text-safe-fg">Margin aman.</span>
-          {headline}
-        </p>
-      </section>
-    );
-  }
+  const Icon = isDanger ? ShieldAlert : isWarn ? AlertTriangle : CheckCircle2;
+  const surfaceClass = isDanger
+    ? 'border border-[#7F1D1D] bg-[#7F1D1D] text-white shadow-[0_18px_40px_-24px_rgb(127_29_29/0.8)]'
+    : isWarn
+      ? 'border border-[#FCD34D] bg-[#FFFBEB] text-warn-fg'
+      : 'border border-accent/25 bg-accent-tint/55 text-ink';
 
-  const Icon = isDanger ? ShieldAlert : AlertTriangle;
   return (
     <section
       role="status"
       aria-live="polite"
-      className={`rounded-[18px] px-5 py-4 sm:px-6 ${
-        isDanger
-          ? 'bg-[#7F1D1D] text-white shadow-[0_18px_40px_-24px_rgb(127_29_29/0.8)]'
-          : 'border border-[#FCD34D] bg-[#FFFBEB] text-warn-fg'
-      }`}
+      className={`flex min-h-22 items-center rounded-[18px] px-5 py-4 transition-colors duration-150 sm:px-6 lg:min-h-31 ${surfaceClass}`}
     >
-      <div key={overallStatus} className="guardrail-in flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-3.5">
+      <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-3.5">
           <span
             aria-hidden="true"
             className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-              isDanger ? 'bg-white/15' : 'bg-warn-bg'
+              isDanger ? 'bg-white/15' : isWarn ? 'bg-warn-bg' : 'bg-safe-bg text-safe-fg'
             }`}
           >
             <Icon className="h-4.5 w-4.5" strokeWidth={2.25} />
           </span>
           <div className="min-w-0">
-            <p className="text-[15px] font-semibold leading-snug">
-              <span className={`label-xs mr-2 !text-[11px] ${isDanger ? '!text-[#FECACA]' : '!text-warn-fg'}`}>
-                {isDanger ? 'Diblokir · rugi kritis' : 'Margin tipis'}
+            <p className="text-[15px] font-semibold leading-snug wrap-break-word">
+              <span
+                className={`label-xs mr-2 text-[11px]! ${
+                  isDanger ? 'text-[#FECACA]!' : isWarn ? 'text-warn-fg!' : 'text-safe-fg!'
+                }`}
+              >
+                {isDanger ? 'Diblokir · rugi kritis' : isWarn ? 'Margin tipis' : 'Margin aman'}
               </span>
               {headline}
             </p>
-            {savingsPer100Units > 0 && (
-              <p className={`mt-1 text-[13px] leading-relaxed ${isDanger ? 'text-[#FECACA]' : 'text-warn-fg/90'}`}>
-                {isDanger ? 'Rugi dicegah per 100 unit ' : 'Tambahan laba per 100 unit '}
-                <strong className="font-mono-num font-semibold">{formatRupiah(savingsPer100Units)}</strong>
-                {suggestedKloter && kloterHemat > 0 && (
-                  <>
-                    {' '}· atau potong modal{' '}
-                    <strong className="font-mono-num font-semibold">−{formatRupiah(kloterHemat)}/unit</strong> lewat kloter{' '}
-                    {suggestedKloter.kecamatan}
-                  </>
-                )}
+            {isDanger || isWarn ? (
+              savingsPer100Units > 0 ? (
+                <p className={`mt-1 text-[13px] leading-relaxed ${isDanger ? 'text-[#FECACA]' : 'text-warn-fg/90'}`}>
+                  {isDanger ? 'Rugi dicegah per 100 unit ' : 'Tambahan laba per 100 unit '}
+                  <strong className="font-mono-num font-semibold">{formatRupiah(savingsPer100Units)}</strong>
+                  {suggestedKloter && kloterHemat > 0 && (
+                    <>
+                      {' '}· atau potong modal{' '}
+                      <strong className="font-mono-num font-semibold">−{formatRupiah(kloterHemat)}/unit</strong> lewat kloter{' '}
+                      {suggestedKloter.kecamatan}
+                    </>
+                  )}
+                </p>
+              ) : (
+                <p className={`mt-1 text-[13px] leading-relaxed ${isDanger ? 'text-[#FECACA]' : 'text-warn-fg/90'}`}>
+                  Sesuaikan harga jual atau turunkan HPP agar margin tiap kanal kembali aman.
+                </p>
+              )
+            ) : (
+              <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+                Semua kanal aktif memenuhi target margin bersih. Harga jual siap tayang.
               </p>
             )}
           </div>
@@ -99,7 +103,7 @@ export function GuardrailBanner({
                     : 'btn-outline'
                 }`}
               >
-                <PackagePlus className="h-4 w-4" aria-hidden="true" />
+                <PackagePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Turunkan HPP via Patungan
               </button>
             )}
