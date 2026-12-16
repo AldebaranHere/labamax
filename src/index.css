@@ -107,7 +107,7 @@ p {
   --radius-inner: 14px;
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -16px rgb(15 23 42 / 0.12);
   --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 1px rgb(15 23 42 / 0.04);
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --bar-hpp: #94A3B8;
   --bar-fee: #E11D48;
   --bar-promo: #F59E0B;
@@ -293,8 +293,9 @@ p {
   .badge-warn { background: var(--status-warn-bg); color: var(--status-warn-fg); }
   .badge-danger { background: var(--status-danger-bg); color: var(--status-danger-fg); }
 
+  /* High-frequency slider feedback: zero width lag while dragging */
   .bar-seg {
-    transition: flex-grow 420ms var(--ease-out), background-color 200ms var(--ease-out);
+    transition: background-color 120ms var(--ease-out);
   }
 }
 
@@ -435,14 +436,25 @@ dialog.studio-modal::backdrop {
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.fee-drawer[open] {
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    transition: transform 200ms var(--ease-out), opacity 180ms var(--ease-out);
     transform: translateX(0);
+    opacity: 1;
+  }
+
+  dialog.studio-modal[open] {
+    transition: transform 200ms var(--ease-out), opacity 180ms var(--ease-out);
+    transform: translateY(0) scale(1);
     opacity: 1;
   }
 
   @starting-style {
     dialog.fee-drawer[open] {
       transform: translateX(24px);
+      opacity: 0;
+    }
+
+    dialog.studio-modal[open] {
+      transform: translateY(8px) scale(0.98);
       opacity: 0;
     }
   }
@@ -785,24 +797,24 @@ dialog.studio-modal::backdrop {
   .ledger .num { text-align: right; font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* Silky disclosure: animates height with grid rows, no JS measuring */
-  .reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--ease-out); }
+  .reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms var(--ease-out); }
   .reveal[data-open="true"] { grid-template-rows: 1fr; }
   .reveal > div { overflow: hidden; min-height: 0; }
 
-  /* ROAS gauge */
+  /* ROAS gauge: crisp 60fps tracking during slider drags */
   .gauge { position: relative; height: 8px; border-radius: 99px;
     background: linear-gradient(to right, #16A34A 0 13.3%, #F59E0B 13.3% 40%, #DC2626 40% 100%); }
   .gauge-pin { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 99px;
     background: #FFFFFF; box-shadow: 0 0 0 3px var(--ink-primary); translate: -50% -50%;
-    transition: left 360ms var(--ease-out); }
+    transition: left 60ms linear; }
 
-  /* Quota bar with milestone ticks */
+  /* Quota bar with milestone ticks (ghost bar tracks MOQ slider immediately) */
   .quota { position: relative; height: 14px; border-radius: 99px; background: #EEECE7; overflow: hidden; }
   .quota-fill { position: absolute; inset-block: 0; left: 0; border-radius: 99px; background: var(--ink-primary);
-    transition: width 420ms var(--ease-out), background-color 240ms var(--ease-out); }
+    transition: width 180ms var(--ease-out), background-color 180ms var(--ease-out); }
   .quota-ghost { position: absolute; inset-block: 0; border-radius: 0 99px 99px 0;
     background: repeating-linear-gradient(-45deg, #D97706 0 6px, #F59E0B 6px 12px);
-    transition: width 320ms var(--ease-out), left 420ms var(--ease-out), background 240ms var(--ease-out); }
+    transition: background-color 150ms var(--ease-out); }
   .quota[data-full="true"] .quota-fill,
   .quota[data-full="true"] .quota-ghost { background: var(--accent); }
   .quota-ticks { position: absolute; inset: 0; pointer-events: none;

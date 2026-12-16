@@ -41,6 +41,12 @@ const BuyerSimPage = lazy(() =>
   }))
 );
 
+const GuidedTourOverlay = lazy(() =>
+  import('./components/GuidedTourOverlay').then((m) => ({
+    default: m.GuidedTourOverlay,
+  }))
+);
+
 // Start fetching the deep-linked page right away, in parallel with the first render.
 if (typeof window !== 'undefined') {
   const h = window.location.hash;
@@ -82,6 +88,7 @@ export default function App() {
   const [highlightedKloterId, setHighlightedKloterId] = useState<string | null>(
     null
   );
+  const [tourOpen, setTourOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -378,6 +385,7 @@ export default function App() {
             onOpenStudio={() => navigate('studio')}
             onOpenKloter={() => navigate('kloter')}
             onOpenSimulation={() => navigate('simulasi')}
+            onStartTour={() => setTourOpen(true)}
           />
         ) : (
           <Suspense
@@ -448,6 +456,16 @@ export default function App() {
           </Suspense>
         )}
       </div>
+
+      {tourOpen && (
+        <Suspense fallback={null}>
+          <GuidedTourOverlay
+            activeRoute={route}
+            onNavigate={navigate}
+            onClose={() => setTourOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {guardrail && simulation && (
         <PrintStrategyReport

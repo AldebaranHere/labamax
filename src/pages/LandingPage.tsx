@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Compass } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { SapaInfo } from '../components/SapaInfo';
 import { evaluateChannel, formatRupiah } from '../lib/core/channel-fees';
@@ -12,6 +12,7 @@ interface LandingPageProps {
   onOpenStudio: () => void;
   onOpenKloter: () => void;
   onOpenSimulation: () => void;
+  onStartTour: () => void;
 }
 
 const PROMO_STEPS = [0, 10, 20] as const;
@@ -24,7 +25,13 @@ const STATUS_COPY: Record<GuardrailStatus, { label: string; dot: string; tone: s
   RUGI_KRITIS: { label: 'Rugi', dot: 'dot-danger', tone: 'text-danger-fg' },
 };
 
-export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSimulation }: LandingPageProps) {
+export function LandingPage({
+  channelRules,
+  onOpenStudio,
+  onOpenKloter,
+  onOpenSimulation,
+  onStartTour,
+}: LandingPageProps) {
   const [promoPct, setPromoPct] = useState<number>(10);
   const [sapa, setSapa] = useState<boolean>(false);
   const [kloterOn, setKloterOn] = useState<boolean>(false);
@@ -64,15 +71,25 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
             LABAMAX menghitung laba bersih tiap kanal dalam Rupiah bulat, memblokir promo yang bikin rugi, lalu
             menurunkan modal lewat patungan grosir sekecamatan.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <button type="button" onClick={onOpenStudio} className="btn btn-primary">
               Hitung laba produkmu
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             </button>
             <button
               type="button"
+              onClick={onStartTour}
+              className="btn border-(--hair-strong) bg-surface pl-3.5 pr-4 text-ink shadow-[0_1px_2px_rgb(15_23_42/0.06),0_4px_12px_-4px_rgb(15_23_42/0.10)] hover:border-ink/25 hover:bg-subtle hover:shadow-[0_2px_4px_rgb(15_23_42/0.08),0_6px_16px_-4px_rgb(15_23_42/0.12)]"
+            >
+              <Compass className="h-4 w-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
+              Tur Interaktif (60 detik)
+            </button>
+          </div>
+          <div className="mt-2.5">
+            <button
+              type="button"
               onClick={onOpenKloter}
-              className="min-h-11 text-sm font-semibold text-ink underline decoration-(--hair-strong) underline-offset-[6px] hover:decoration-ink"
+              className="min-h-11 text-sm font-semibold text-ink-muted underline decoration-(--hair-strong) underline-offset-[6px] transition-colors duration-150 hover:text-ink hover:decoration-ink"
             >
               Lihat patungan grosir
             </button>
@@ -84,7 +101,7 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
           <div className="panel overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-(--hair) px-5 py-3.5 sm:px-6">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">{preset.sku.name}</p>
+                <p className="truncate text-sm font-semibold text-ink" title={preset.sku.name}>{preset.sku.name}</p>
                 <p className="font-mono-num text-xs text-ink-muted">
                   {formatRupiah(preset.sku.hargaJual)} · {rule.shortName}
                 </p>

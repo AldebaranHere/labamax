@@ -126,7 +126,11 @@ export function KloterPage({
         </div>
       </div>
 
-      <section aria-label="Daftar kloter patungan aktif" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section
+        aria-label="Daftar kloter patungan aktif"
+        data-tour="kloter-catalog"
+        className="grid grid-cols-1 gap-6 lg:grid-cols-2"
+      >
         {visibleKloters.map((batch) => (
           <KloterCard
             key={batch.id}

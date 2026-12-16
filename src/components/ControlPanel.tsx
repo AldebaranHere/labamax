@@ -237,12 +237,12 @@ export function ControlPanel({ sku, referencePriceRp, onChange }: ControlPanelPr
 
       <dl className="mt-2 space-y-2 border-t border-ink pt-4 text-[13px]">
         <div className="flex justify-between gap-2">
-          <dt className="text-ink-muted">HPP efektif ({sku.bundleQty}× pcs)</dt>
-          <dd className="font-mono-num font-semibold text-ink">{formatRupiah(effectiveHpp)}</dd>
+          <dt className="min-w-0 text-ink-muted">HPP efektif ({sku.bundleQty}× pcs)</dt>
+          <dd className="font-mono-num shrink-0 font-semibold text-ink">{formatRupiah(effectiveHpp)}</dd>
         </div>
         <div className="flex justify-between gap-2">
-          <dt className="text-ink-muted">Harga bersih pembeli</dt>
-          <dd className="font-mono-num font-semibold text-ink">{formatRupiah(hargaSetelahPromo)}</dd>
+          <dt className="min-w-0 text-ink-muted">Harga bersih pembeli</dt>
+          <dd className="font-mono-num shrink-0 font-semibold text-ink">{formatRupiah(hargaSetelahPromo)}</dd>
         </div>
       </dl>
     </aside>

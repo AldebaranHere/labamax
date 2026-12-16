@@ -152,7 +152,9 @@ export function BuyerSimPage({
       />
 
       {/* Material Cost-Shock Ripple Simulator */}
-      <MaterialShockPanel channelRules={channelRules} kloters={kloters} onOpenKloterPage={onOpenKloterPage} />
+      <div data-tour="sim-shock">
+        <MaterialShockPanel channelRules={channelRules} kloters={kloters} onOpenKloterPage={onOpenKloterPage} />
+      </div>
 
       {/* Before vs After: editorial split */}
       <section aria-label="Perbandingan beli eceran vs patungan kloter" className="border-t border-ink pt-8">
@@ -223,11 +225,15 @@ export function BuyerSimPage({
       </section>
 
       {/* 300-buyer stress test */}
-      <section aria-label="Stress-test 300 pembeli" className="space-y-6 border-t border-ink pt-8">
+      <section
+        aria-label="Stress-test 300 pembeli"
+        data-tour="sim-swarm"
+        className="space-y-6 border-t border-ink pt-8"
+      >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="sec-title text-xl">300 pembeli, satu harga</h2>
-            <p className="mt-1 text-[13px] text-ink-muted">
+            <p className="mt-1 text-[13px] text-ink-muted wrap-break-word">
               {sku.name} · <span className="font-mono-num">{sku.bundleQty}× pcs{sku.sapaUmkmVerified ? ' · SAPA −50%' : ''}</span>
             </p>
           </div>
