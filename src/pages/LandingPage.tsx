@@ -71,27 +71,27 @@ export function LandingPage({
             LABAMAX menghitung laba bersih tiap kanal dalam Rupiah bulat, memblokir promo yang bikin rugi, lalu
             menurunkan modal lewat patungan grosir sekecamatan.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <button type="button" onClick={onOpenStudio} className="btn btn-primary">
               Hitung laba produkmu
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={onOpenKloter}
-              className="min-h-11 text-sm font-semibold text-ink underline decoration-(--hair-strong) underline-offset-[6px] hover:decoration-ink"
-            >
-              Lihat patungan grosir
-            </button>
-          </div>
-          <div className="mt-3">
             <button
               type="button"
               onClick={onStartTour}
-              className="btn btn-ghost btn-sm -ml-3 text-ink-muted hover:text-accent"
+              className="btn border-(--hair-strong) bg-surface pl-3.5 pr-4 text-ink shadow-[0_1px_2px_rgb(15_23_42/0.06),0_4px_12px_-4px_rgb(15_23_42/0.10)] hover:border-ink/25 hover:bg-subtle hover:shadow-[0_2px_4px_rgb(15_23_42/0.08),0_6px_16px_-4px_rgb(15_23_42/0.12)]"
             >
-              <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
-              Pertama kali? Ikuti Tur Interaktif (60 detik)
+              <Compass className="h-4 w-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
+              Tur Interaktif (60 detik)
+            </button>
+          </div>
+          <div className="mt-2.5">
+            <button
+              type="button"
+              onClick={onOpenKloter}
+              className="min-h-11 text-sm font-semibold text-ink-muted underline decoration-(--hair-strong) underline-offset-[6px] transition-colors duration-150 hover:text-ink hover:decoration-ink"
+            >
+              Lihat patungan grosir
             </button>
           </div>
         </div>
