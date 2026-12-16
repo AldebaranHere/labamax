@@ -110,7 +110,7 @@ export function ControlPanel({ sku, referencePriceRp, onChange }: ControlPanelPr
             <span className="block text-xs text-ink-muted">
               Voucher, affiliate, ongkir, inflasi bahan, bundling, SAPA
               {activeAdvancedCount > 0 && (
-                <span className="font-mono-num ml-1.5 rounded-full bg-ink px-1.5 py-px text-[10px] font-semibold text-white">
+                <span className="font-mono-num ml-1.5 rounded-full bg-accent px-1.5 py-px text-[10px] font-semibold text-white">
                   {activeAdvancedCount}
                 </span>
               )}
@@ -235,7 +235,7 @@ export function ControlPanel({ sku, referencePriceRp, onChange }: ControlPanelPr
         </div>
       </div>
 
-      <dl className="mt-2 space-y-2 border-t border-ink pt-4 text-[13px]">
+      <dl className="mt-2 space-y-2 border-t border-white/10 pt-4 text-[13px]">
         <div className="flex justify-between gap-2">
           <dt className="text-ink-muted">HPP efektif ({sku.bundleQty}× pcs)</dt>
           <dd className="font-mono-num font-semibold text-ink">{formatRupiah(effectiveHpp)}</dd>

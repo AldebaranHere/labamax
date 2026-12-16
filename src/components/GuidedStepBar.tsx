@@ -40,7 +40,7 @@ export function GuidedStepBar({ activeStep, onSelectStep, hasKloterApplied }: Gu
                   aria-hidden="true"
                   className={`font-mono-num inline-flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold transition-colors ${
                     isActive
-                      ? 'bg-ink text-white shadow-[0_0_0_5px_var(--bg-ground)]'
+                      ? 'bg-accent text-white shadow-[0_0_0_5px_var(--bg-ground)]'
                       : isDone
                         ? 'bg-accent text-white shadow-[0_0_0_5px_var(--bg-ground)]'
                         : 'bg-ground text-ink-muted shadow-[0_0_0_1px_var(--hair-strong),0_0_0_5px_var(--bg-ground)] group-hover:text-ink'

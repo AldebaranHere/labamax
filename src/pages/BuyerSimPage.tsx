@@ -155,7 +155,7 @@ export function BuyerSimPage({
       <MaterialShockPanel channelRules={channelRules} kloters={kloters} onOpenKloterPage={onOpenKloterPage} />
 
       {/* Before vs After: editorial split */}
-      <section aria-label="Perbandingan beli eceran vs patungan kloter" className="border-t border-ink pt-8">
+      <section aria-label="Perbandingan beli eceran vs patungan kloter" className="border-t border-white/10 pt-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="sec-title text-xl">Eceran vs. Kloter, 300 order/bulan</h2>
@@ -210,7 +210,7 @@ export function BuyerSimPage({
             ))}
           </div>
 
-          <div className="flex flex-col justify-between rounded-[18px] bg-ink p-6 text-white lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-[18px] border border-white/12 bg-[#181A20] p-6 text-white lg:col-span-5">
             <span className="font-mono-num text-[11px] uppercase tracking-[0.08em] text-[#94A3B8]">Tambahan laba / bulan</span>
             <span className="figure mt-3 block text-[length:clamp(2.25rem,4.5vw,3.5rem)] text-[#6EE7B7]">
               +{formatRupiah(e.tambahanLabaBulanan)}
@@ -223,7 +223,7 @@ export function BuyerSimPage({
       </section>
 
       {/* 300-buyer stress test */}
-      <section aria-label="Stress-test 300 pembeli" className="space-y-6 border-t border-ink pt-8">
+      <section aria-label="Stress-test 300 pembeli" className="space-y-6 border-t border-white/10 pt-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="sec-title text-xl">300 pembeli, satu harga</h2>
@@ -309,7 +309,7 @@ export function BuyerSimPage({
       </section>
 
       {/* Cohorts: one ledger-like list */}
-      <section aria-label="Rincian 4 segmen pembeli" className="border-t border-ink pt-8">
+      <section aria-label="Rincian 4 segmen pembeli" className="border-t border-white/10 pt-8">
         <h2 className="sec-title text-xl">Empat segmen pembeli</h2>
         <ul className="mt-4 divide-y divide-(--hair) border-y border-(--hair)">
           {simulation.cohorts.map((cohort) => {

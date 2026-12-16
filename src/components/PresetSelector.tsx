@@ -69,7 +69,7 @@ export function PresetSelector({
               }
               className="switch"
             />
-            Kanal GoFood
+            Pemesanan Konsumsi Online
           </label>
 
           <button

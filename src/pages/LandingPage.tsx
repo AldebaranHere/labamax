@@ -50,7 +50,7 @@ export function LandingPage({ channelRules, onOpenStudio, onOpenKloter, onOpenSi
       {/* Hero: one screen, any zoom */}
       <section
         aria-label="Ringkasan LABAMAX"
-        className="grid grid-cols-1 items-center gap-10 border-b border-ink pb-[clamp(2.5rem,7svh,4.5rem)] pt-[clamp(0rem,3svh,2rem)] lg:grid-cols-12 lg:gap-12"
+        className="grid grid-cols-1 items-center gap-10 border-b border-white/10 pb-[clamp(2.5rem,7svh,4.5rem)] pt-[clamp(0rem,3svh,2rem)] lg:grid-cols-12 lg:gap-12"
       >
         <div className="lg:col-span-6">
           <h1 className="text-[length:clamp(2.5rem,min(6vw,9svh),5rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">

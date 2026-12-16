@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { CubeEqualizerBg } from './components/CubeEqualizerBg';
 import { Navbar, type AppRoute } from './components/Navbar';
 import { PrintStrategyReport } from './components/PrintStrategyReport';
 import { simulateBuyers } from './lib/core/buyer-simulator';
@@ -355,11 +356,13 @@ export default function App() {
 
   return (
     <>
-      <div className="no-print min-h-screen bg-ground text-ink">
+      <CubeEqualizerBg />
+      <div className="no-print relative z-10 min-h-screen bg-transparent pb-[calc(72px+env(safe-area-inset-bottom))] text-ink md:pb-0 md:pl-[68px]">
         <Navbar
           activeRoute={route}
           onNavigate={navigate}
           onResetDemo={handleResetDemo}
+          onNotify={setToastMessage}
         />
 
         {toastMessage && (

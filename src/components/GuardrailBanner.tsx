@@ -51,7 +51,7 @@ export function GuardrailBanner({
       className={`rounded-[18px] px-5 py-4 sm:px-6 ${
         isDanger
           ? 'bg-[#7F1D1D] text-white shadow-[0_18px_40px_-24px_rgb(127_29_29/0.8)]'
-          : 'border border-[#FCD34D] bg-[#FFFBEB] text-warn-fg'
+          : 'bg-[#FACC15] text-black'
       }`}
     >
       <div key={overallStatus} className="guardrail-in flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -59,20 +59,20 @@ export function GuardrailBanner({
           <span
             aria-hidden="true"
             className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-              isDanger ? 'bg-white/15' : 'bg-warn-bg'
+              isDanger ? 'bg-white/15' : 'bg-black/10 text-black'
             }`}
           >
             <Icon className="h-4.5 w-4.5" strokeWidth={2.25} />
           </span>
           <div className="min-w-0">
             <p className="text-[15px] font-semibold leading-snug">
-              <span className={`label-xs mr-2 !text-[11px] ${isDanger ? '!text-[#FECACA]' : '!text-warn-fg'}`}>
+              <span className={`label-xs mr-2 !text-[11px] ${isDanger ? '!text-[#FECACA]' : '!text-black'}`}>
                 {isDanger ? 'Diblokir · rugi kritis' : 'Margin tipis'}
               </span>
               {headline}
             </p>
             {savingsPer100Units > 0 && (
-              <p className={`mt-1 text-[13px] leading-relaxed ${isDanger ? 'text-[#FECACA]' : 'text-warn-fg/90'}`}>
+              <p className={`mt-1 text-[13px] leading-relaxed ${isDanger ? 'text-[#FECACA]' : 'text-black/80'}`}>
                 {isDanger ? 'Rugi dicegah per 100 unit ' : 'Tambahan laba per 100 unit '}
                 <strong className="font-mono-num font-semibold">{formatRupiah(savingsPer100Units)}</strong>
                 {suggestedKloter && kloterHemat > 0 && (
@@ -96,7 +96,7 @@ export function GuardrailBanner({
                 className={`btn ${
                   isDanger
                     ? 'border-white/50 bg-transparent text-white hover:bg-white/10'
-                    : 'btn-outline'
+                    : 'border border-black/25 bg-black/5 text-black hover:bg-black/10'
                 }`}
               >
                 <PackagePlus className="h-4 w-4" aria-hidden="true" />

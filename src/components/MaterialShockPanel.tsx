@@ -159,12 +159,11 @@ export function MaterialShockPanel({
       {/* Spotlight: the weakest menu, with the bridge to Patungan Grosir */}
       {weakest && (
         <div
-          key={`${weakest.id}-${weakest.shockedHpp}`}
-          className={`check-in flex flex-col gap-4 rounded-[18px] p-5 sm:flex-row sm:items-center sm:justify-between ${
-            weakest.shockedStatus === 'AMAN' ? 'bg-surface ring-1 ring-(--hair)' : 'bg-ink text-white'
+          className={`check-in flex flex-col gap-4 rounded-[18px] p-5 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between ${
+            weakest.shockedStatus === 'AMAN' ? 'bg-surface ring-1 ring-(--hair)' : 'bg-[#181A20] text-white ring-1 ring-white/15'
           }`}
         >
-          <div className="min-w-0">
+          <div key={`${weakest.id}-${weakest.shockedHpp}`} className="check-in min-w-0">
             <p className={`label-xs ${weakest.shockedStatus === 'AMAN' ? '' : '!text-[#94A3B8]'}`}>Menu terlemah</p>
             <p className="mt-1 text-lg font-semibold">{weakest.namaMenu}</p>
             <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">

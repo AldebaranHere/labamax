@@ -228,7 +228,7 @@ export function BulkAuditPanel({
           />
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-[18px] bg-ink p-5 text-white lg:col-span-5">
+        <div className="flex flex-col justify-between gap-4 rounded-[18px] border border-white/12 bg-[#181A20] p-5 text-white lg:col-span-5">
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-mono-num text-[11px] uppercase tracking-[0.08em] text-[#94A3B8]">Sumber</span>
             <span className="truncate text-sm font-medium">{sourceLabel}</span>

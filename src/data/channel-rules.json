@@ -81,8 +81,8 @@
   },
   {
     "id": "gofood",
-    "name": "GoFood / ShopeeFood",
-    "shortName": "GoFood",
+    "name": "Pemesanan Konsumsi Online",
+    "shortName": "Pemesanan Konsumsi Online",
     "sapaUmkmEligible": false,
     "isFoodChannel": true,
     "fees": [

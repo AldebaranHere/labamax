@@ -11,22 +11,22 @@
 @font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2'); }
 
 :root {
-  --bg-ground: #FAF9F6;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F3F2EE;
-  --ink-primary: #0F172A;
-  --ink-secondary: #475569;
-  --border-subtle: #E5E7EB;
-  --border-strong: #CBD5E1;
-  --accent: #047857;
-  --accent-hover: #065F46;
-  --accent-tint: #ECFDF5;
-  --status-safe-fg: #166534;
-  --status-safe-bg: #DCFCE7;
-  --status-warn-fg: #92400E;
-  --status-warn-bg: #FEF3C7;
-  --status-danger-fg: #991B1B;
-  --status-danger-bg: #FEE2E2;
+  --bg-ground: #09090B;
+  --bg-surface: #121318;
+  --bg-subtle: #1C1E26;
+  --ink-primary: #F8FAFC;
+  --ink-secondary: #94A3B8;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --accent: #10B981;
+  --accent-hover: #059669;
+  --accent-tint: rgba(16, 185, 129, 0.14);
+  --status-safe-fg: #4ADE80;
+  --status-safe-bg: rgba(34, 197, 94, 0.16);
+  --status-warn-fg: #FACC15;
+  --status-warn-bg: rgba(250, 204, 21, 0.16);
+  --status-danger-fg: #F87171;
+  --status-danger-bg: rgba(239, 68, 68, 0.16);
 }
 
 @theme inline {
@@ -271,7 +271,7 @@ p {
     inline-size: 20px;
     block-size: 20px;
     border-radius: 999px;
-    background: #FFFFFF;
+    background: var(--bg-surface);
     box-shadow: 0 1px 3px rgb(15 23 42 / 0.25);
     transition: transform 180ms var(--ease-out);
   }
@@ -361,7 +361,7 @@ input[type="range"].studio-slider:focus-visible::-webkit-slider-thumb {
 input[type="range"].studio-slider::-moz-range-track {
   block-size: var(--slider-track-size);
   border-radius: 999px;
-  background: #E2E0DA;
+  background: var(--border-strong);
 }
 
 input[type="range"].studio-slider::-moz-range-progress {
@@ -548,7 +548,7 @@ dialog.studio-modal::backdrop {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     padding-block-end: env(safe-area-inset-bottom);
-    background: rgb(250 249 246 / 0.86);
+    background: rgb(18 19 24 / 0.86);
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     border-top: 1px solid rgb(15 23 42 / 0.08);
@@ -591,7 +591,7 @@ dialog.studio-modal::backdrop {
   /* Paper receipt with torn bottom edge */
   .receipt {
     position: relative;
-    background: #FFFFFF;
+    background: var(--bg-surface);
     border-radius: 18px 18px 0 0;
     box-shadow: 0 30px 60px -30px rgb(15 23 42 / 0.35), 0 0 0 1px rgb(15 23 42 / 0.05);
   }
@@ -602,8 +602,8 @@ dialog.studio-modal::backdrop {
     inset-block-end: -11px;
     block-size: 12px;
     background:
-      linear-gradient(-45deg, transparent 8px, #FFFFFF 0) 0 0 / 16px 12px repeat-x,
-      linear-gradient(45deg, transparent 8px, #FFFFFF 0) 0 0 / 16px 12px repeat-x;
+      linear-gradient(-45deg, transparent 8px, var(--bg-surface) 0) 0 0 / 16px 12px repeat-x,
+      linear-gradient(45deg, transparent 8px, var(--bg-surface) 0) 0 0 / 16px 12px repeat-x;
     filter: drop-shadow(0 1px 0 rgb(15 23 42 / 0.05));
   }
   .receipt-rule { border-top: 1.5px dashed #E2E0DA; }
@@ -675,9 +675,9 @@ dialog.studio-modal::backdrop {
    Editorial layer: page rhythm, ledger tables, gauges, quota, states
    =============================================================== */
 :root {
-  --hair: #E7E5E0;
-  --hair-strong: #D6D3CC;
-  --paper: #FFFFFF;
+  --hair: rgba(255, 255, 255, 0.1);
+  --hair-strong: rgba(255, 255, 255, 0.2);
+  --paper: var(--bg-surface);
   --guard-tint: transparent;
 }
 
@@ -721,7 +721,7 @@ dialog.studio-modal::backdrop {
     border: 1px solid var(--hair);
     border-radius: 18px;
   }
-  .rule { border-top: 1px solid var(--hair); }
+  .rule { border-top: none; }
   .rule-ink { border-top: 1px solid var(--ink-primary); }
 
   .sec-title {
@@ -778,7 +778,7 @@ dialog.studio-modal::backdrop {
     vertical-align: middle;
   }
   .ledger tbody tr:last-child td { border-bottom: 0; }
-  .ledger tbody tr:hover td { background: #FBFAF7; }
+  .ledger tbody tr:hover td { background: rgba(255, 255, 255, 0.04); }
   .ledger tbody tr[data-status="RUGI_KRITIS"] td:first-child { box-shadow: inset 3px 0 0 #DC2626; }
   .ledger tbody tr[data-status="MARGIN_TIPIS"] td:first-child { box-shadow: inset 3px 0 0 #D97706; }
   .ledger tbody tr[data-status="AMAN"] td:first-child { box-shadow: inset 3px 0 0 #16A34A; }
@@ -793,11 +793,11 @@ dialog.studio-modal::backdrop {
   .gauge { position: relative; height: 8px; border-radius: 99px;
     background: linear-gradient(to right, #16A34A 0 13.3%, #F59E0B 13.3% 40%, #DC2626 40% 100%); }
   .gauge-pin { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 99px;
-    background: #FFFFFF; box-shadow: 0 0 0 3px var(--ink-primary); translate: -50% -50%;
+    background: var(--bg-surface); box-shadow: 0 0 0 3px var(--ink-primary); translate: -50% -50%;
     transition: left 360ms var(--ease-out); }
 
   /* Quota bar with milestone ticks */
-  .quota { position: relative; height: 14px; border-radius: 99px; background: #EEECE7; overflow: hidden; }
+  .quota { position: relative; height: 14px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; }
   .quota-fill { position: absolute; inset-block: 0; left: 0; border-radius: 99px; background: var(--ink-primary);
     transition: width 420ms var(--ease-out), background-color 240ms var(--ease-out); }
   .quota-ghost { position: absolute; inset-block: 0; border-radius: 0 99px 99px 0;
@@ -831,4 +831,4 @@ dialog.studio-modal::backdrop {
 
 /* Fail-closed: the whole studio shifts when any channel loses money */
 .guard-zone { transition: background-color 300ms var(--ease-out); }
-.guard-zone[data-guard="RUGI_KRITIS"] { background-color: #FBF3F2; }
+.guard-zone[data-guard="RUGI_KRITIS"] { background-color: rgba(239, 68, 68, 0.12); }

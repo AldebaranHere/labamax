@@ -228,19 +228,8 @@ export function MarginStudioPage({
             onOpenKloterRescue={onOpenKloterRescue}
           />
 
-          {/* Step 2 (ControlPanel) + Step 3 (Channel Comparison & Optimal Curve) */}
+          {/* Step 3 (Channel Comparison) on the left (long), Step 2 (ControlPanel) on the right */}
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <div ref={step2Ref} className="scroll-mt-24 lg:col-span-4">
-              <ControlPanel
-                sku={sku}
-                referencePriceRp={referencePriceRp}
-                onChange={(patch) => {
-                  onUpdateSku(patch);
-                  setActiveStep(2);
-                }}
-              />
-            </div>
-
             <div ref={step3Ref} className="scroll-mt-24 space-y-6 lg:col-span-8">
               <ChannelComparisonGrid
                 evaluations={evaluations}
@@ -254,7 +243,17 @@ export function MarginStudioPage({
                   setActiveStep(3);
                 }}
               />
+            </div>
 
+            <div ref={step2Ref} className="scroll-mt-24 lg:col-span-4">
+              <ControlPanel
+                sku={sku}
+                referencePriceRp={referencePriceRp}
+                onChange={(patch) => {
+                  onUpdateSku(patch);
+                  setActiveStep(2);
+                }}
+              />
             </div>
           </div>
 
