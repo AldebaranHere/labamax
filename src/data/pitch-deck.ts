@@ -20,18 +20,32 @@ import { formatCompactRp, formatPct } from '../lib/ui/status';
 
 export type SlideTone = 'light' | 'frost' | 'dark';
 
+/** Story sections shown in the deck's bottom navigation. */
+export type DeckSection = 'masalah' | 'solusi' | 'fitur' | 'development';
+
+export const SECTION_LABELS: Record<DeckSection, string> = {
+  masalah: 'Masalah',
+  solusi: 'Solusi',
+  fitur: 'Fitur',
+  development: 'Development',
+};
+
 interface SlideBase {
   id: string;
   /** Short name for the progress bar and screen readers. */
   label: string;
   /** Background; each kind has a default. */
   tone?: SlideTone;
+  /** Section in the bottom navigation; none for the cover and appendix. */
+  section?: DeckSection;
 }
 
 export interface PitchStat {
   stat: string;
   label: string;
   body: string;
+  /** Optional 0–100 meter drawn under the number. */
+  meter?: number;
 }
 
 /** Small chart drawn on a feature slide. */
@@ -58,7 +72,25 @@ export type FeatureVisual =
     };
 
 export type PitchSlide =
-  | (SlideBase & { kind: 'cover'; kicker: string; title: string; tagline: string; body: string; tags: string[] })
+  | (SlideBase & {
+      kind: 'cover';
+      kicker: string;
+      title: string;
+      tagline: string;
+      tags: string[];
+      /** App screenshots shown on the right (files in public/pitch/). */
+      shots: Array<{ src: string; label: string }>;
+    })
+  | (SlideBase & {
+      kind: 'context';
+      kicker: string;
+      title: string;
+      waffle: { pct: number; label: string; body: string };
+      donut: { pct: number; stat: string; label: string; body: string };
+      units: { stat: string; label: string; body: string };
+      takeaway: string;
+      note?: string;
+    })
   | (SlideBase & {
       kind: 'points';
       kicker: string;
@@ -106,6 +138,16 @@ export type PitchSlide =
       note?: string;
     })
   | (SlideBase & {
+      kind: 'keyissue';
+      kicker: string;
+      title: string;
+      issue: string;
+      issueBody: string;
+      causes: Array<{ stat: string; title: string; body: string }>;
+      consequence: { label: string; value: string; body: string };
+      note?: string;
+    })
+  | (SlideBase & {
       kind: 'bridge';
       kicker: string;
       title: string;
@@ -119,6 +161,20 @@ export type PitchSlide =
       bullets: string[];
       visual: FeatureVisual;
       note?: string;
+    })
+  | (SlideBase & {
+      kind: 'arch';
+      kicker: string;
+      title: string;
+      layers: Array<{ name: string; tech: string; body: string }>;
+      principles: string[];
+    })
+  | (SlideBase & {
+      kind: 'pipeline';
+      kicker: string;
+      title: string;
+      steps: Array<{ name: string; body: string; checks?: string[] }>;
+      stats: PitchStat[];
     })
   | (SlideBase & {
       kind: 'pillars';
@@ -190,9 +246,14 @@ const SHORT_LABEL: Record<string, string> = {
 
 export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
   const rp = formatRupiah;
+  const kali = (n: number) => n.toFixed(1).replace('.', ',');
   const potonganPct = (f.totalPotongan / f.hargaSetelahPromo) * 100;
   const k = f.kloter;
   const hematPct = k ? Math.round((1 - k.grosir / k.eceran) * 100) : 0;
+  const byLaba = [...f.channels].sort((a, b) => b.labaPerUnit - a.labaPerUnit);
+  const best = byLaba[0];
+  const worst = byLaba[byLaba.length - 1];
+  const profitLift = f.sim.current.profit > 0 ? f.sim.optimal.profit / f.sim.current.profit : 0;
 
   const slides: PitchSlide[] = [
     {
@@ -201,37 +262,41 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       label: 'LABAMAX',
       kicker: 'Techcomfest 2027 · Web Application',
       title: 'LABAMAX',
-      tagline: 'Laris belum tentu untung.',
-      body: 'Alat hitung laba untuk UMKM yang jualan di banyak kanal: cek laba bersih, uji harga ke 300 pembeli, dan turunkan modal lewat patungan grosir.',
+      tagline: 'Aplikasi web untuk UMKM: cek laba bersih tiap kanal, uji harga, dan hemat modal lewat patungan.',
       tags: ['SDG 8 · Pekerjaan layak & pertumbuhan ekonomi', 'Economy & Digital Empowerment'],
+      shots: [
+        { src: '/pitch/app-kloter.webp', label: 'Patungan Grosir' },
+        { src: '/pitch/app-simulasi.webp', label: 'Lab Simulasi' },
+        { src: '/pitch/app-studio.webp', label: 'Studio Harga' },
+      ],
     },
 
-    /* ------------------------------------------------------------ Problem */
+    /* ----------------------------------------------------------- Masalah */
     {
-      kind: 'points',
+      kind: 'context',
       id: 'konteks',
       label: 'Konteks',
-      big: true,
-      kicker: 'konteks',
-      title: 'Ekonomi Indonesia berdiri di atas UMKM.',
-      points: [
-        { stat: '65 jt', label: 'unit usaha', body: 'Hampir semuanya usaha mikro: satu orang mengurus produksi, jualan, dan keuangan sekaligus.' },
-        { stat: '61%', label: 'dari PDB nasional', body: 'Setara sekitar Rp 9.580 triliun nilai ekonomi per tahun.' },
-        { stat: '97%', label: 'tenaga kerja', body: 'Kalau UMKM tidak untung, yang terdampak adalah lapangan kerja.' },
-      ],
+      section: 'masalah',
+      kicker: 'masalah · konteks',
+      title: 'UMKM menyerap 97% tenaga kerja, jadi laba mereka ikut menentukan ekonomi.',
+      waffle: { pct: 97, label: 'tenaga kerja di UMKM', body: '97 dari setiap 100 pekerja Indonesia bekerja di UMKM.' },
+      donut: { pct: 61, stat: '61%', label: 'PDB nasional', body: 'Setara sekitar Rp 9.580 triliun per tahun.' },
+      units: { stat: '65 jt', label: 'unit usaha', body: 'Sebagian besar usaha mikro: pemilik merangkap produksi, jualan, dan pembukuan.' },
+      takeaway: 'Kalau margin UMKM bocor, yang terancam bukan cuma omzet, tapi lapangan kerja.',
       note: 'Sumber: Kemenko Perekonomian (2024); Kementerian UMKM, data BPS.',
     },
     {
       kind: 'quote',
       id: 'paradoks',
       label: 'Paradoks',
-      kicker: 'masalah',
-      title: 'Sudah go digital, belum tentu untung.',
+      section: 'masalah',
+      kicker: 'masalah · paradoks',
+      title: 'Penjualan UMKM sudah pindah ke online, tapi kemampuan menghitung labanya tertinggal.',
       quote: 'Banyak UMKM mengalami peningkatan penjualan, tetapi tidak diikuti dengan peningkatan keuntungan.',
       cite: 'Ridwan Mahmudi, kolom Kompas.com, Mei 2026',
       stats: [
-        { stat: '32 jt', label: 'UMKM sudah digital', body: 'Target 2024 tercapai, dihitung dari pendaftaran QRIS.' },
-        { stat: '66,46%', label: 'indeks literasi keuangan', body: 'Sekitar 1 dari 3 warga belum melek keuangan.' },
+        { stat: '32 jt', label: 'UMKM sudah digital', body: 'Sekitar separuh dari ±65 juta UMKM, dihitung dari pendaftaran QRIS.', meter: 49 },
+        { stat: '66,46%', label: 'indeks literasi keuangan', body: 'Sekitar 1 dari 3 warga belum melek keuangan.', meter: 66.46 },
       ],
       note: 'Sumber: KemenKopUKM via Katadata (Okt 2024); OJK & BPS, SNLIK 2025.',
     },
@@ -239,9 +304,9 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'timeline',
       id: 'potongan',
       label: 'Potongan',
+      section: 'masalah',
       kicker: 'masalah · 2025–2026',
-      title: 'Potongan bertambah, satu per satu.',
-      lead: 'Dalam setahun, lima perubahan aturan dan tarif ikut mengurangi uang yang sampai ke rekening penjual.',
+      title: 'Dalam 12 bulan, lima perubahan aturan dan tarif menggerus margin penjual online.',
       events: [
         { date: 'Jul 2025', title: 'PPh 22 dipungut marketplace', body: '0,5% dari omzet, langsung dipotong platform (PMK 37/2025).' },
         { date: 'Jul–Ags 2025', title: 'Biaya proses Rp 1.250', body: 'Per pesanan selesai: Shopee, lalu Tokopedia dan TikTok Shop.' },
@@ -255,9 +320,10 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'waterfall',
       id: 'rincian',
       label: 'Rincian',
+      section: 'masalah',
       tone: 'dark',
       kicker: `masalah · ${f.productName.toLowerCase()} di ${f.channelName}`,
-      title: `Dari ${rp(f.hargaJual)}, yang jadi laba ${rp(f.labaBersihPerUnit)}.`,
+      title: `Dari ${rp(f.hargaJual)}, hanya ${rp(f.labaBersihPerUnit)} yang benar-benar jadi laba.`,
       total: f.hargaJual,
       segments: [
         { label: 'Diskon promo', amount: f.diskonPromoRp, group: 'promo' },
@@ -266,16 +332,8 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
         { label: 'Laba', amount: Math.max(0, f.labaBersihPerUnit), group: 'laba' },
       ],
       callouts: [
-        {
-          stat: formatPct(potonganPct),
-          label: 'dipotong kanal',
-          body: 'Dari harga setelah promo. Sejalan dengan estimasi 15–20% di lapangan.',
-        },
-        {
-          stat: rp(f.maxAdSpendRp),
-          label: 'batas iklan per unit',
-          body: 'Lebih dari ini, setiap penjualan lewat iklan justru rugi.',
-        },
+        { stat: formatPct(potonganPct), label: 'dipotong kanal', body: 'Dari harga setelah promo. Sejalan dengan estimasi 15–20% di lapangan.' },
+        { stat: rp(f.maxAdSpendRp), label: 'batas iklan per unit', body: 'Lebih dari ini, setiap penjualan lewat iklan justru rugi.' },
       ],
       note: 'Dihitung mesin LABAMAX dengan tarif kanal publik 2026. Estimasi 15–20%: Kompas.com (Mei 2026).',
     },
@@ -283,8 +341,12 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'bars',
       id: 'tekanan',
       label: 'Tekanan',
-      kicker: 'masalah',
-      title: 'Tekanannya datang dari tiga arah.',
+      section: 'masalah',
+      kicker: 'masalah · tekanan biaya',
+      title:
+        f.shock.labaPerUnit < 0
+          ? `Bahan baku naik ${f.shock.pct}% saja sudah cukup membuat produk ini rugi.`
+          : `Bahan baku naik ${f.shock.pct}% langsung menekan margin ke ${formatPct(f.shock.marginPct)}.`,
       caption: 'Tantangan utama UKM, % responden (n = 1.211)',
       rows: [
         { label: 'Persaingan makin ketat', pct: 52 },
@@ -292,36 +354,80 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
         { label: 'Harga bahan baku naik', pct: 32, highlight: true },
       ],
       aside: [
-        { stat: '70%', label: 'biaya UMKM = bahan baku', body: 'Komponen biaya terbesar UMKM formal, disusul tenaga kerja 20%.' },
+        { stat: '70%', label: 'biaya UMKM = bahan baku', body: 'Komponen biaya terbesar UMKM formal, disusul tenaga kerja 20%.', meter: 70 },
         {
           stat: formatPct(f.shock.marginPct),
           label: `margin jika bahan naik ${f.shock.pct}%`,
-          body: `${f.productName} langsung ${f.shock.labaPerUnit < 0 ? 'rugi' : 'tersisa'} ${rp(Math.abs(f.shock.labaPerUnit))} per unit.`,
+          body: `${f.productName} ${f.shock.labaPerUnit < 0 ? 'rugi' : 'tersisa'} ${rp(Math.abs(f.shock.labaPerUnit))} per unit.`,
         },
       ],
       note: 'Sumber: Mandiri Business Survey 2025 via Kontan (Des 2025); Perbanas via Katadata (Jun 2026). Margin: mesin LABAMAX.',
     },
     {
+      kind: 'keyissue',
+      id: 'key-issue',
+      label: 'Key issue',
+      section: 'masalah',
+      tone: 'frost',
+      kicker: 'key issue',
+      title: 'UMKM memasang harga tanpa tahu berapa laba bersih yang tersisa.',
+      issue: 'Harga ditebak, bukan dihitung.',
+      issueBody: 'Tiga sebab menumpuk; kalkulator dan spreadsheet tidak menangkap ketiganya sekaligus.',
+      causes: [
+        { stat: formatPct(potonganPct), title: 'Potongan berlapis & terus berubah', body: 'Komisi, layanan, biaya proses, dan pajak beda di tiap kanal.' },
+        { stat: '52%', title: 'Harga tidak diuji ke pembeli', body: 'Persaingan ketat: harga salah berarti kehilangan pembeli atau laba.' },
+        { stat: '70%', title: 'Modal bahan sulit ditekan', body: 'Bahan baku porsi biaya terbesar, MOQ grosir terlalu besar sendirian.' },
+      ],
+      consequence: { label: 'Akibatnya', value: formatPct(f.marginPct), body: `margin ${f.productName} di ${f.channelName}: laris, tapi saldo tipis.` },
+      note: 'Angka dari slide sebelumnya; margin dihitung mesin LABAMAX.',
+    },
+
+    /* ------------------------------------------------------------ Solusi */
+    {
       kind: 'bridge',
       id: 'jawaban',
       label: 'Jawaban',
+      section: 'solusi',
       tone: 'frost',
-      kicker: 'dari masalah ke solusi',
-      title: 'Tiga pertanyaan sebelum pasang harga.',
+      kicker: 'solusi',
+      title: 'LABAMAX menjawab tiga pertanyaan penjual dengan tiga alat yang saling tersambung.',
       rows: [
         { n: '01', problem: 'Potongan berlapis, beda tiap kanal', question: 'Harga ini masih untung?', feature: 'Studio Harga' },
         { n: '02', problem: 'Persaingan ketat, daya beli lemah', question: 'Kalau harga dinaikkan, pembeli kabur?', feature: 'Lab Simulasi' },
         { n: '03', problem: 'Bahan baku mahal, MOQ terlalu besar', question: 'Bisa beli bahan lebih murah?', feature: 'Patungan Grosir' },
       ],
     },
+    {
+      kind: 'flow',
+      id: 'hasil',
+      label: 'Hasil',
+      section: 'solusi',
+      kicker: `solusi · hasil pada ${f.productName.toLowerCase()}`,
+      title: k
+        ? `Lewat tiga alat itu, margin ${f.productName} naik dari ${formatPct(f.marginPct)} ke ${formatPct(k.marginAfterPct)}.`
+        : `Lewat tiga alat itu, ${f.productName} menemukan harga yang aman dan paling untung.`,
+      lead: 'Satu produk contoh melewati ketiga alat. Semua angka dihitung ulang setiap halaman dibuka.',
+      steps: [
+        { label: 'Harga sekarang', value: rp(f.hargaJual), note: `laba ${rp(f.labaBersihPerUnit)}/unit · ${formatPct(f.marginPct)}`, tone: 'warn' },
+        { label: 'Harga aman', value: rp(f.hargaAman), note: `agar margin ${f.targetMarginPct}%` },
+        { label: 'Harga paling untung', value: rp(f.sim.optimal.harga), note: `dari simulasi ${f.sim.buyers} pembeli`, tone: 'accent' },
+        ...(k
+          ? [{ label: 'Lewat patungan', value: formatPct(k.marginAfterPct), note: `margin, naik dari ${formatPct(f.marginPct)}`, tone: 'good' as const }]
+          : []),
+      ],
+    },
 
-    /* ----------------------------------------------------------- Features */
+    /* ------------------------------------------------------------- Fitur */
     {
       kind: 'feature',
       id: 'studio',
       label: 'Studio Harga',
+      section: 'fitur',
       kicker: '01 · studio harga',
-      title: 'Laba bersih tiap kanal, dalam Rupiah.',
+      title:
+        best && worst && worst.labaPerUnit > 0 && best !== worst
+          ? `Jual lewat ${best.name} memberi laba ${kali(best.labaPerUnit / worst.labaPerUnit)} kali lipat dibanding ${worst.name}.`
+          : 'Studio Harga menunjukkan kanal mana yang benar-benar memberi laba.',
       answers: 'Menjawab: potongan berlapis',
       bullets: [
         'Tokopedia/TikTok Shop, Shopee, GoFood, dan QRIS dihitung sekaligus',
@@ -337,7 +443,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
           value: c.labaPerUnit,
           display: rp(c.labaPerUnit),
           sub: `margin ${formatPct(c.marginPct)}`,
-          highlight: c.labaPerUnit === Math.max(...f.channels.map((x) => x.labaPerUnit)),
+          highlight: c === best,
         })),
       },
     },
@@ -345,8 +451,12 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'feature',
       id: 'simulasi',
       label: 'Lab Simulasi',
+      section: 'fitur',
       kicker: '02 · lab simulasi',
-      title: 'Cari harga paling untung, bukan paling laku.',
+      title:
+        profitLift > 1
+          ? `Naik harga ke ${rp(f.sim.optimal.harga)} justru membuat total laba ${kali(profitLift)} kali lebih besar.`
+          : 'Lab Simulasi mencari harga paling untung, bukan paling laku.',
       answers: 'Menjawab: daya beli & persaingan',
       bullets: [
         `${f.sim.buyers} pembeli virtual dengan kepekaan harga berbeda`,
@@ -372,8 +482,9 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
             kind: 'feature' as const,
             id: 'patungan',
             label: 'Patungan Grosir',
+            section: 'fitur' as const,
             kicker: '03 · patungan grosir',
-            title: 'Beli bahan bareng, bayar harga grosir.',
+            title: `Patungan sekecamatan memangkas harga bahan ${hematPct}% tanpa harus memenuhi MOQ sendirian.`,
             answers: 'Menjawab: bahan baku & MOQ',
             bullets: [
               'Gabung kloter sekecamatan sampai tembus minimum order',
@@ -389,79 +500,52 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
                 { label: 'Grosir', value: k.grosir, display: rp(k.grosir), highlight: true },
               ],
               badge: `−${hematPct}% per ${k.satuan}`,
-              progress: {
-                label: 'Kloter terisi',
-                value: k.joined,
-                max: k.moq,
-                display: `${k.joined} / ${k.moq} ${k.satuan}`,
-              },
+              progress: { label: 'Kloter terisi', value: k.joined, max: k.moq, display: `${k.joined} / ${k.moq} ${k.satuan}` },
             },
           },
         ]
       : []),
 
-    /* -------------------------------------------------------------- Proof */
+    /* ------------------------------------------------------- Development */
     {
-      kind: 'flow',
-      id: 'contoh',
-      label: 'Contoh',
-      kicker: `hasil · ${f.channelName.toLowerCase()}`,
-      title: `${f.productName}, dari tipis ke sehat.`,
-      lead: 'Satu produk melewati ketiga alat. Semua angka dihitung ulang setiap halaman dibuka.',
+      kind: 'arch',
+      id: 'arsitektur',
+      label: 'Arsitektur',
+      section: 'development',
+      kicker: 'development · arsitektur',
+      title: 'Semua hitungan berjalan di browser, jadi data jualan tidak pernah meninggalkan perangkat.',
+      layers: [
+        { name: 'Data tarif', tech: 'JSON', body: 'Tarif 4 kanal 2026 dan katalog kloter, mudah diperbarui tanpa ubah kode.' },
+        { name: 'Mesin hitung', tech: 'TypeScript murni', body: '8 modul: biaya kanal, simulasi pembeli, kloter, guardrail, audit CSV, kenaikan bahan.' },
+        { name: 'Antarmuka', tech: 'React 19 · Tailwind', body: 'Satu web app untuk HP dan laptop, tanpa instalasi.' },
+        { name: 'Berbagi', tech: 'URL · QR', body: 'Kloter dikodekan ke tautan dan QR, dibuka di HP lain tanpa server.' },
+      ],
+      principles: ['Tanpa login', 'Tanpa database', 'Rupiah bulat & deterministik', 'Tanpa AI yang mengarang angka'],
+    },
+    {
+      kind: 'pipeline',
+      id: 'kualitas',
+      label: 'Kualitas',
+      section: 'development',
+      kicker: 'development · kualitas & rilis',
+      title: 'Setiap perubahan wajib lolos 85 tes otomatis sebelum sampai ke penjual.',
       steps: [
-        {
-          label: 'Harga sekarang',
-          value: rp(f.hargaJual),
-          note: `laba ${rp(f.labaBersihPerUnit)}/unit · ${formatPct(f.marginPct)}`,
-          tone: 'warn',
-        },
-        { label: 'Harga aman', value: rp(f.hargaAman), note: `agar margin ${f.targetMarginPct}%` },
-        { label: 'Harga paling untung', value: rp(f.sim.optimal.harga), note: `dari simulasi ${f.sim.buyers} pembeli`, tone: 'accent' },
-        ...(k
-          ? [
-              {
-                label: 'Lewat patungan',
-                value: formatPct(k.marginAfterPct),
-                note: `margin, naik dari ${formatPct(f.marginPct)}`,
-                tone: 'good' as const,
-              },
-            ]
-          : []),
+        { name: 'Branch fitur', body: 'Dikerjakan terpisah per anggota tim.' },
+        { name: 'staging', body: 'Pull request menjalankan quality gate.', checks: ['85 unit test', 'TypeScript strict', 'Build produksi'] },
+        { name: 'main', body: 'Hanya menerima merge dari staging.' },
+        { name: 'Cloudflare Workers', body: 'Tes diulang, lalu deploy otomatis ke edge.' },
       ],
-    },
-    {
-      kind: 'list',
-      id: 'beda',
-      label: 'Kenapa beda',
-      tone: 'frost',
-      kicker: 'kenapa labamax',
-      title: 'Dibuat untuk penjual, bukan akuntan.',
-      items: [
-        { title: 'Tanpa login', body: 'Buka, isi harga, langsung kelihatan labanya.' },
-        { title: 'Data tetap di perangkat', body: 'Semua dihitung di browser. Tidak ada server yang menyimpan data jualan.' },
-        { title: 'Angka pasti, bukan tebakan', body: 'Rumus deterministik dalam Rupiah bulat, tanpa AI yang mengarang angka.' },
-        { title: 'Bagikan tanpa database', body: 'Kloter dibagikan lewat QR dan WhatsApp, bisa dibuka di HP lain.' },
+      stats: [
+        { stat: '85', label: 'unit test', body: '8 file tes, satu per modul mesin hitung.' },
+        { stat: '1.000', label: 'percobaan Monte Carlo', body: 'Seed tetap: hasil sama setiap kali dijalankan.' },
+        { stat: '0', label: 'server data', body: 'Disajikan sebagai aset statis.' },
       ],
-    },
-    {
-      kind: 'points',
-      id: 'bukti',
-      label: 'Bukti',
-      big: true,
-      kicker: 'dampak & bukti',
-      title: 'Angka yang bisa dicek.',
-      points: [
-        { stat: '30–42%', label: 'hemat bahan', body: 'Selisih harga grosir vs eceran pada 4 kloter Semarang di LABAMAX (dimodelkan).' },
-        { stat: '−50%', label: 'biaya layanan', body: 'Insentif SAPA UMKM (Permen UMKM No. 3/2026) ikut dihitung otomatis.' },
-        { stat: '85', label: 'unit test lolos', body: 'Mesin hitung murni TypeScript: 4 kanal, 300 pembeli, 1.000 percobaan.' },
-      ],
-      note: 'Simulasi pembeli adalah uji sensitivitas harga, bukan jaminan penjualan.',
     },
     {
       kind: 'closing',
       id: 'penutup',
       label: 'Coba',
-      kicker: 'labamax',
+      kicker: 'penutup',
       title: 'Cek dulu, baru pasang harga.',
       body: 'Coba dengan produkmu sendiri. Gratis, tanpa daftar.',
     },
@@ -470,7 +554,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       id: 'referensi',
       label: 'Referensi',
       kicker: 'lampiran',
-      title: 'Referensi',
+      title: 'Setiap angka di deck ini bisa ditelusuri ke sumbernya.',
       items: [
         { ref: 'Kemenko Perekonomian, siaran pers Juli 2024', detail: 'UMKM 60,5–61% PDB (± Rp 9.580 T), 97% tenaga kerja' },
         { ref: 'Kementerian UMKM, mengutip BPS', detail: '±65 juta unit usaha UMKM' },

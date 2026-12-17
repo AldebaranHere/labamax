@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, Maximize2, Minimize2 } from 'lucide-react';
-import { slideTone, type FeatureVisual, type PitchSlide, type PitchStat } from '../data/pitch-deck';
+import { SECTION_LABELS, slideTone, type DeckSection, type FeatureVisual, type PitchSlide, type PitchStat } from '../data/pitch-deck';
 
 export interface PitchDeckAction {
   label: string;
@@ -29,6 +29,17 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
   const swipeRef = useRef<{ x: number; y: number } | null>(null);
   const total = slides.length;
   const current = slides[Math.min(index, total - 1)];
+
+  // Consecutive slides of one section form a group in the bottom navigation.
+  const groups = useMemo(() => {
+    const out: Array<{ section?: DeckSection; start: number; count: number }> = [];
+    slides.forEach((slide, i) => {
+      const last = out[out.length - 1];
+      if (last && last.section === slide.section) last.count += 1;
+      else out.push({ section: slide.section, start: i, count: 1 });
+    });
+    return out;
+  }, [slides]);
 
   const go = useCallback((next: number) => setIndex(Math.max(0, Math.min(total - 1, next))), [total]);
 
@@ -106,12 +117,9 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
             className="deck-slide"
           >
             <SlideBody slide={slide} actions={actions} onAction={runAction} />
-            {slide.kind !== 'image' && (
+            {slide.kind !== 'image' && slide.kind !== 'cover' && (
               <p className="ds-foot" aria-hidden="true">
-                <span>labamax</span>
-                <span>
-                  {pad(i + 1)} / {pad(total)}
-                </span>
+                {i + 1}
               </p>
             )}
           </div>
@@ -124,21 +132,46 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
           <span className="deck-count-label"> · {current.label}</span>
         </p>
 
-        <div className="deck-progress" role="group" aria-label="Pilih slide">
-          {slides.map((slide, i) => (
-            <button
-              key={slide.id}
-              type="button"
-              onClick={() => go(i)}
-              aria-label={`Slide ${i + 1}: ${slide.label}`}
-              aria-current={i === index ? 'step' : undefined}
-              className="deck-tick"
-              data-on={i <= index || undefined}
-            />
-          ))}
-        </div>
+        <nav className="deck-sections" aria-label="Bagian presentasi">
+          {groups.map((g) => {
+            const active = index >= g.start && index < g.start + g.count;
+            return (
+              <div
+                key={g.start}
+                className="deck-section"
+                data-active={active || undefined}
+                data-labelled={g.section ? true : undefined}
+                style={{ flexGrow: g.count }}
+              >
+                {g.section ? (
+                  <button type="button" className="deck-section-label" onClick={() => go(g.start)} aria-current={active ? 'true' : undefined}>
+                    {SECTION_LABELS[g.section]}
+                  </button>
+                ) : (
+                  <span className="deck-section-label" aria-hidden="true" />
+                )}
+                <div className="deck-progress">
+                  {slides.slice(g.start, g.start + g.count).map((slide, j) => {
+                    const i = g.start + j;
+                    return (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        onClick={() => go(i)}
+                        aria-label={`Slide ${i + 1}: ${slide.label}`}
+                        aria-current={i === index ? 'step' : undefined}
+                        className="deck-tick"
+                        data-on={i <= index || undefined}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="deck-buttons">
           <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Slide sebelumnya" className="deck-nav">
             <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           </button>
@@ -188,18 +221,127 @@ function SlideBody({
   switch (slide.kind) {
     case 'cover':
       return (
-        <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
-          <div className="ds-push">
-            <h3 className="ds-hero">{slide.title}</h3>
-            <p className="ds-tagline">{slide.tagline}</p>
-            <p className="ds-body ds-measure mt-[calc(var(--u)*1.6)]">{slide.body}</p>
+        <div className="ds-cover">
+          <div className="ds-fill">
+            <p className="ds-kicker">{slide.kicker}</p>
+            <div className="ds-push">
+              <h3 className="ds-hero">{slide.title}</h3>
+              <p className="ds-tagline">{slide.tagline}</p>
+            </div>
+            <ul className="ds-tags">
+              {slide.tags.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
           </div>
-          <ul className="ds-tags">
-            {slide.tags.map((t) => (
-              <li key={t}>{t}</li>
+          <ul className="ds-shots" aria-label="Halaman fitur LABAMAX">
+            {slide.shots.map((shot, i) => (
+              <li key={shot.src} className="ds-shot" style={{ '--i': i } as CSSProperties}>
+                <img src={shot.src} alt={`Tampilan ${shot.label}`} loading="lazy" draggable={false} />
+                <span className="ds-shot-label">{shot.label}</span>
+              </li>
             ))}
           </ul>
+        </div>
+      );
+
+    case 'context':
+      return <ContextSlide slide={slide} />;
+
+    case 'keyissue':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <h3 className="ds-title">{slide.title}</h3>
+          <div className="ds-issue ds-push">
+            <div className="ds-issue-core">
+              <p className="ds-issue-tag">key issue</p>
+              <p className="ds-issue-text">{slide.issue}</p>
+              <p className="ds-small ds-issue-body">{slide.issueBody}</p>
+            </div>
+            <ol className="ds-issue-causes">
+              {slide.causes.map((c, i) => (
+                <li key={c.title}>
+                  <span className="ds-issue-n">{i + 1}</span>
+                  <div>
+                    <p className="ds-issue-cause">{c.title}</p>
+                    <p className="ds-small ds-muted">{c.body}</p>
+                  </div>
+                  <p className="ds-issue-stat">{c.stat}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="ds-issue-result">
+              <p className="ds-small">{slide.consequence.label}</p>
+              <p className="ds-issue-value">{slide.consequence.value}</p>
+              <p className="ds-small">{slide.consequence.body}</p>
+            </div>
+          </div>
+          {slide.note && <p className="ds-note">{slide.note}</p>}
+        </div>
+      );
+
+    case 'arch':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <h3 className="ds-title">{slide.title}</h3>
+          <div className="ds-push">
+            <p className="ds-arch-frame" aria-hidden="true">
+              <span>browser pengguna</span>
+            </p>
+            <ol className="ds-arch">
+              {slide.layers.map((l, i) => (
+                <li key={l.name}>
+                  <p className="ds-arch-n">{String(i + 1).padStart(2, '0')}</p>
+                  <p className="ds-label">{l.name}</p>
+                  <p className="ds-arch-tech">{l.tech}</p>
+                  <p className="ds-small ds-muted">{l.body}</p>
+                </li>
+              ))}
+            </ol>
+            <ul className="ds-chips">
+              {slide.principles.map((p) => (
+                <li key={p}>
+                  <Check aria-hidden="true" strokeWidth={2.5} />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      );
+
+    case 'pipeline':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <h3 className="ds-title">{slide.title}</h3>
+          <div className="ds-push">
+            <ol className="ds-pipe">
+              {slide.steps.map((st) => (
+                <li key={st.name} data-gate={st.checks ? true : undefined}>
+                  <p className="ds-pipe-name">{st.name}</p>
+                  <p className="ds-small ds-muted">{st.body}</p>
+                  {st.checks && (
+                    <ul className="ds-pipe-checks">
+                      {st.checks.map((c) => (
+                        <li key={c}>
+                          <Check aria-hidden="true" strokeWidth={2.5} />
+                          {c}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+            <div className="ds-cols ds-pipe-stats" style={{ '--cols': slide.stats.length } as CSSProperties}>
+              {slide.stats.map((p) => (
+                <StatBlock key={p.label} stat={p} />
+              ))}
+            </div>
+          </div>
         </div>
       );
 
@@ -465,8 +607,68 @@ function StatBlock({ stat }: { stat: PitchStat }) {
       <p className="ds-stat">{stat.stat}</p>
       <div>
         <p className="ds-label">{stat.label}</p>
+        {stat.meter !== undefined && (
+          <span className="ds-meter" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, Math.max(0, stat.meter))}%` }} />
+          </span>
+        )}
         <p className="ds-body ds-muted">{stat.body}</p>
       </div>
+    </div>
+  );
+}
+
+function ContextSlide({ slide }: { slide: Extract<PitchSlide, { kind: 'context' }> }) {
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="ds-fill">
+      <p className="ds-kicker">{slide.kicker}</p>
+      <h3 className="ds-title">{slide.title}</h3>
+      <div className="ds-ctx ds-push">
+        <figure className="ds-ctx-card ds-ctx-waffle">
+          <div className="ds-waffle" aria-hidden="true">
+            {Array.from({ length: 100 }, (_, i) => (
+              <span key={i} data-on={i < slide.waffle.pct || undefined} />
+            ))}
+          </div>
+          <figcaption>
+            <p className="ds-stat">{slide.waffle.pct}%</p>
+            <p className="ds-label">{slide.waffle.label}</p>
+            <p className="ds-small ds-muted">{slide.waffle.body}</p>
+          </figcaption>
+        </figure>
+        <figure className="ds-ctx-card">
+          <div className="ds-donut" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r={r} className="ds-donut-track" />
+              <circle
+                cx="50"
+                cy="50"
+                r={r}
+                className="ds-donut-fill"
+                strokeDasharray={`${(slide.donut.pct / 100) * c} ${c}`}
+                transform="rotate(-90 50 50)"
+              />
+            </svg>
+            <span className="ds-donut-value">{slide.donut.stat}</span>
+          </div>
+          <figcaption>
+            <p className="ds-label">{slide.donut.label}</p>
+            <p className="ds-small ds-muted">{slide.donut.body}</p>
+          </figcaption>
+        </figure>
+        <figure className="ds-ctx-card ds-ctx-dark">
+          <p className="ds-stat">{slide.units.stat}</p>
+          <p className="ds-label">{slide.units.label}</p>
+          <p className="ds-small">{slide.units.body}</p>
+        </figure>
+        <p className="ds-takeaway">
+          <span className="ds-takeaway-tag">inti</span>
+          {slide.takeaway}
+        </p>
+      </div>
+      {slide.note && <p className="ds-note">{slide.note}</p>}
     </div>
   );
 }
