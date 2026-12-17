@@ -47,7 +47,7 @@ interface CustomTooltipProps {
   payload?: Array<{ payload: PriceSweepPoint }>;
 }
 
-function SweepTooltip({ active, payload }: CustomTooltipProps) {
+export function SweepTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0].payload;
   const loss = pt.totalNetProfitRp <= 0;
@@ -88,7 +88,7 @@ interface CalloutProps {
 }
 
 /** Direct label on the optimum dot: no legend lookup needed. */
-function OptimumCallout({ viewBox, text }: CalloutProps) {
+export function OptimumCallout({ viewBox, text }: CalloutProps) {
   const x = viewBox?.x ?? 0;
   const y = viewBox?.y ?? 0;
   const w = text.length * 7 + 20;
