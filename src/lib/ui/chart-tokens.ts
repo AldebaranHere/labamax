@@ -10,8 +10,8 @@ export const CHART = {
   axis: '#CBD5E1',
   cursor: '#94A3B8',
   surface: '#FFFFFF',
-  font: '"Plus Jakarta Sans", system-ui, sans-serif',
-  fontDisplay: '"Plus Jakarta Sans", system-ui, sans-serif',
+  font: '"Poppins", system-ui, sans-serif',
+  fontDisplay: '"Poppins", system-ui, sans-serif',
 
   // Monochrome blue scale for standard comparisons
   blue: {

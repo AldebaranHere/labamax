@@ -1,9 +1,13 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, Compass } from 'lucide-react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Compass, Presentation } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
+import { PitchDeck } from '../components/PitchDeck';
+import { TestimonialsSection } from '../components/TestimonialsSection';
 import { ScrollRevealText } from '../components/ScrollRevealText';
 import { simulateBuyers } from '../lib/core/buyer-simulator';
-import { evaluateChannel, formatRupiah } from '../lib/core/channel-fees';
+import { evaluateAllChannels, evaluateChannel, formatRupiah } from '../lib/core/channel-fees';
+import { applyKloterToSku } from '../lib/core/kloter-engine';
+import { buildPitchDeck } from '../data/pitch-deck';
 import type { ChannelRule, KloterBatch, PriceSweepPoint } from '../lib/core/types';
 import { formatPct } from '../lib/ui/status';
 import { smoothScrollToElement } from '../lib/ui/motion';
@@ -33,6 +37,27 @@ export function LandingPage({
   const [promoPct, setPromoPct] = useState<number>(10);
   const [sapa, setSapa] = useState<boolean>(false);
 
+  // Headline highlights further down the page sweep in when they scroll into view
+  useEffect(() => {
+    const marks = Array.from(document.querySelectorAll<HTMLElement>('.hl-mark-late'));
+    if (!('IntersectionObserver' in window)) {
+      marks.forEach((m) => m.classList.add('is-seen'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-seen');
+            io.unobserve(e.target);
+          }
+        }),
+      { threshold: 0.6 }
+    );
+    marks.forEach((m) => io.observe(m));
+    return () => io.disconnect();
+  }, []);
+
   const preset = SKU_PRESETS[0];
   const base = preset.sku;
   const tokpedRule = channelRules.find((r) => r.id === 'tokopedia') ?? channelRules[0];
@@ -50,15 +75,67 @@ export function LandingPage({
   const sim = useMemo(() => simulateBuyers(base, tokpedRule, preset.referencePriceRp), [base, tokpedRule, preset]);
   const kloter = kloters.find((k) => k.linkedPresetId === preset.id) ?? kloters[0];
 
+  // "Meet LABAMAX" deck: same engines, same demo product, so numbers agree with the app
+  const deck = useMemo(() => {
+    const kloterEv = kloter ? evaluateChannel(applyKloterToSku(base, kloter), tokpedRule) : null;
+    const shockPct = 10;
+    const shock = evaluateChannel({ ...base, kenaikanBahanPct: shockPct }, tokpedRule);
+    return buildPitchDeck({
+      productName: preset.label,
+      channelName: story.channelName,
+      hargaJual: base.hargaJual,
+      diskonPromoRp: story.hargaKotorOrder - story.hargaSetelahPromo,
+      hargaSetelahPromo: story.hargaSetelahPromo,
+      modalRp: story.effectiveHpp,
+      potongan: story.breakdown.filter((b) => !b.isSavings && b.amountRp > 0),
+      totalPotongan: story.totalPotongan,
+      labaBersihPerUnit: story.labaBersihPerUnit,
+      marginPct: story.marginPct,
+      maxAdSpendRp: story.maxAdSpendRp,
+      hargaAman: story.hargaAmanMinimum,
+      targetMarginPct: base.targetMarginPct,
+      optimalMarginPct: evaluateChannel({ ...base, hargaJual: sim.optimalPricePoint.hargaJual }, tokpedRule).marginPct,
+      channels: evaluateAllChannels(base, channelRules).map((c) => ({
+        name: c.shortName,
+        labaPerUnit: c.labaBersihPerUnit,
+        marginPct: c.marginPct,
+      })),
+      sim: {
+        buyers: sim.totalBuyers,
+        sweep: sim.priceSweep.map((p) => ({ harga: p.hargaJual, profit: p.totalNetProfitRp })),
+        current: { harga: sim.hargaJual, profit: sim.totalNetProfitRp },
+        optimal: {
+          harga: sim.optimalPricePoint.hargaJual,
+          profit: sim.optimalPricePoint.totalNetProfitRp,
+          converted: sim.optimalPricePoint.convertedBuyers,
+        },
+      },
+      shock: { pct: shockPct, labaPerUnit: shock.labaBersihPerUnit, marginPct: shock.marginPct },
+      kloter:
+        kloter && kloterEv
+          ? {
+              name: kloter.namaBarang,
+              kecamatan: kloter.kecamatan,
+              satuan: kloter.satuan,
+              eceran: kloter.hargaEceranUnit,
+              grosir: kloter.hargaGrosirUnit,
+              joined: kloter.currentJoinedQty,
+              moq: kloter.moqTarget,
+              marginAfterPct: kloterEv.marginPct,
+            }
+          : null,
+    });
+  }, [base, tokpedRule, channelRules, preset, story, sim, kloter]);
+
   const ratePct = (ruleId: string, feeId: string) => {
     const v = channelRules.find((r) => r.id === ruleId)?.fees.find((f) => f.id === feeId)?.ratePct;
     return v === undefined ? null : `${String(v).replace('.', ',')}%`;
   };
   const floatTags = [
-    { label: 'Komisi Tokopedia', value: ratePct('tokopedia', 'platform_commission'), dot: 'bg-electric', pos: 'left-0 top-10', depth: 34, fd: '0s' },
-    { label: 'Komisi GoFood', value: ratePct('gofood', 'food_commission'), dot: 'bg-ocean', pos: 'left-10 top-56', depth: -26, fd: '1.5s' },
-    { label: 'QRIS', value: ratePct('direct', 'qris_mdr'), dot: 'bg-glacier', pos: 'right-4 top-16', depth: -38, fd: '0.8s' },
-    { label: 'SAPA UMKM', value: '−50% biaya layanan', dot: 'bg-profit', pos: 'right-0 top-60', depth: 24, fd: '2.2s' },
+    { label: 'Komisi Tokopedia', value: ratePct('tokopedia', 'platform_commission'), pos: 'left-0 top-10', depth: 34, fd: '0s' },
+    { label: 'Komisi GoFood', value: ratePct('gofood', 'food_commission'), pos: 'left-10 top-56', depth: -26, fd: '1.5s' },
+    { label: 'QRIS', value: ratePct('direct', 'qris_mdr'), pos: 'right-4 top-16', depth: -38, fd: '0.8s' },
+    { label: 'SAPA UMKM', value: '−50% biaya layanan', pos: 'right-0 top-60', depth: 24, fd: '2.2s' },
   ].filter((t) => t.value !== null);
 
   const storyText = `Kemeja batik ${rp(base.hargaJual)} di Tokopedia. Setelah diskon dan potongan, sisa ${rp(story.labaBersihPerUnit)}. Belum termasuk iklan.`;
@@ -85,7 +162,6 @@ export function LandingPage({
               className={`float-tag float-y rise absolute ${t.pos}`}
               style={{ '--fd': t.fd, '--d': `${400 + i * 90}ms` } as CSSProperties}
             >
-              <span className={`h-2 w-2 rounded-full ${t.dot}`} />
               {t.label} <b>{t.value}</b>
             </span>
           ))}
@@ -96,7 +172,7 @@ export function LandingPage({
             untuk penjual UMKM
           </p>
           <h1 className="display rise mt-5 text-[2.75rem] text-ink sm:text-6xl lg:text-[5.5rem]" style={delay(80)}>
-            Laris <span className="text-electric">belum tentu</span> untung.
+            Laris <span className="hl-mark">belum tentu</span> untung.
           </h1>
           <p className="rise mx-auto mt-6 max-w-lg text-lg leading-relaxed text-ink-muted" style={delay(160)}>
             Lihat uang yang benar-benar masuk setelah komisi, biaya, dan promo.
@@ -118,14 +194,25 @@ export function LandingPage({
               <ArrowDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
-          {onStartTour && (
-            <div className="rise mt-3 flex justify-center" style={delay(280)}>
+          <div className="rise mt-3 flex flex-wrap justify-center gap-2" style={delay(280)}>
+            {onStartTour && (
               <button type="button" onClick={onStartTour} className="chip lift gap-1.5 text-ink">
                 <Compass className="h-3.5 w-3.5 text-electric" strokeWidth={2} aria-hidden="true" />
-                Tur interaktif · 60 detik
+                Lihat cara pakainya
               </button>
-            </div>
-          )}
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('meet');
+                if (el) smoothScrollToElement(el, 96);
+              }}
+              className="chip lift gap-1.5 text-ink"
+            >
+              <Presentation className="h-3.5 w-3.5 text-electric" strokeWidth={2} aria-hidden="true" />
+              Meet Labamax
+            </button>
+          </div>
         </div>
 
         {/* Stage: glacier panel with the receipt standing in it */}
@@ -334,6 +421,33 @@ export function LandingPage({
           </div>
         </div>
       </section>
+
+      {/* ---------------------------------------------- Meet LABAMAX (pitch deck) */}
+      <section id="meet" aria-labelledby="meet-title" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 sm:py-28">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mono text-ink-muted">meet labamax</p>
+            <h2 id="meet-title" className="display mt-4 text-4xl text-ink sm:text-[3.25rem]">
+              Kenalan sama <span className="hl-mark hl-mark-late">LABAMAX</span>.
+            </h2>
+          </div>
+          <p className="max-w-sm text-base text-ink-muted sm:text-right">
+            Dari data UMKM dan potongan marketplace, ke tiga alat yang menjawabnya. Geser slide, atau buka layar penuh untuk presentasi.
+          </p>
+        </div>
+        <div className="mt-10">
+          <PitchDeck
+            slides={deck}
+            actions={[
+              { label: 'Hitung labaku', onClick: onOpenStudio, primary: true },
+              ...(onStartTour ? [{ label: 'Lihat cara pakainya', onClick: onStartTour }] : []),
+            ]}
+          />
+        </div>
+      </section>
+
+      {/* ------------------------------------------- People using LABAMAX */}
+      <TestimonialsSection />
 
       {/* --------------------------------------------------------- Sources */}
       <footer>
