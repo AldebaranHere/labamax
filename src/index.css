@@ -2139,3 +2139,38 @@ button.deck-section-label:hover { color: var(--ink-primary); }
 .testi-photo { aspect-ratio: auto; height: 100%; min-height: 16rem; }
 .testi-photo img { position: absolute; inset: 0; }
 @media (max-width: 639px) { .testi-photo { aspect-ratio: 4 / 3; height: auto; min-height: 0; } }
+
+
+/* ── Guided tour: target ring + card entrance ─────────────────────────
+   The ring is an outline on the real element, so it follows scroll,
+   zoom and layout shifts without any JavaScript measuring. */
+[data-tour-active="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 20px;
+  scroll-margin-top: 96px;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-tour-active="true"] {
+    transition: outline-color 200ms ease, box-shadow 200ms ease;
+  }
+  .tour-card-in {
+    animation: tour-card-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes tour-card-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* The title takes programmatic focus on every step for screen readers; the card already shows where focus is. */
+[data-tour-card] .tour-title:focus,
+[data-tour-card] .tour-title:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+html.tour-open body {
+  padding-bottom: min(60dvh, 28rem);
+}

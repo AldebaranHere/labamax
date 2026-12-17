@@ -10,7 +10,15 @@ const AUTOPLAY_MS = 6500;
  * sit smaller and dimmer. Arrows, dots, swipe, or click a side card to move.
  * Advances on its own unless the visitor hovers, focuses or prefers less motion.
  */
-export function TestimonialsSection() {
+export function TestimonialsSection({ allowPlaceholder = false }: { allowPlaceholder?: boolean } = {}) {
+  // Never show sample quotes on the live site. The section comes back by itself
+  // once real, permissioned quotes are in and TESTIMONIALS_ARE_PLACEHOLDER is false.
+  if (TESTIMONIALS.length === 0) return null;
+  if (TESTIMONIALS_ARE_PLACEHOLDER && !allowPlaceholder) return null;
+  return <TestimonialsCarousel />;
+}
+
+function TestimonialsCarousel() {
   const total = TESTIMONIALS.length;
   // Start on the second card so both neighbours show beside the main one
   const [index, setIndex] = useState(() => Math.min(1, Math.max(0, total - 1)));

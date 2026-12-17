@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Compass, X } from 'lucide-react';
 import type { AppRoute } from './Navbar';
 
@@ -14,7 +14,7 @@ export interface GuidedTourStep {
   kenapa: string;
 }
 
-const TOUR_STEPS: readonly GuidedTourStep[] = [
+export const TOUR_STEPS: readonly GuidedTourStep[] = [
   {
     id: 'studio-controls',
     route: 'studio',
@@ -85,19 +85,6 @@ const TOUR_STEPS: readonly GuidedTourStep[] = [
   },
 ];
 
-interface SpotlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
-interface DesktopCoords {
-  width: number;
-  x: number;
-  y: number;
-}
-
 interface GuidedTourOverlayProps {
   activeRoute: AppRoute;
   /** Current Studio wizard step, so steps that live on a later step can jump there. */
@@ -106,471 +93,308 @@ interface GuidedTourOverlayProps {
   onClose: () => void;
 }
 
-const PAD = 8;
-const POPOVER_W = 400;
-const POPOVER_EST_H = 310;
-const VIEWPORT_MARGIN = 16;
+/** How long to wait for a lazy page to mount its target before showing the fallback card. */
+const FIND_TIMEOUT_MS = 1500;
+const FIND_INTERVAL_MS = 50;
+/** Space kept clear above the target for the sticky navbar. */
+const TOP_CLEARANCE = 96;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function measureTarget(targetAttr: string): SpotlightRect | null {
-  const el = document.querySelector<HTMLElement>(`[data-tour="${targetAttr}"]`);
-  if (!el) return null;
+/** Keys that a focused form control needs for itself (sliders, inputs, menus). */
+function isTypingTarget(el: EventTarget | null): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.isContentEditable) return true;
+  const tag = el.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  const role = el.getAttribute('role');
+  return role === 'slider' || role === 'spinbutton' || role === 'combobox' || role === 'tab';
+}
+
+/**
+ * Park the target just under the navbar, once per step. The coachmark card is
+ * docked to the bottom, so the top of the viewport is the space it never covers.
+ */
+function revealTarget(el: HTMLElement) {
   const r = el.getBoundingClientRect();
-  if (r.width === 0 && r.height === 0) return null;
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const top = Math.max(8, r.top - PAD);
-  const left = Math.max(8, r.left - PAD);
-  const right = Math.min(vw - 8, r.right + PAD);
-  const bottom = Math.min(vh - 8, r.bottom + PAD);
-
-  const width = Math.max(32, right - left);
-  const height = Math.max(32, bottom - top);
-  return { top, left, width, height };
+  // Already parked just under the navbar: leave the scroll alone.
+  if (Math.abs(r.top - TOP_CLEARANCE) <= 24) return;
+  const top = Math.max(0, r.top + window.scrollY - TOP_CLEARANCE);
+  window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
-function computeDesktopCoords(
-  rect: SpotlightRect | null,
-  vw: number,
-  vh: number,
-  popoverHeight: number
-): DesktopCoords {
-  const width = Math.min(POPOVER_W, vw - VIEWPORT_MARGIN * 2);
-  const h = popoverHeight;
+type FindState = 'searching' | 'found' | 'missing';
 
-  if (!rect) {
-    return {
-      width,
-      x: Math.max(VIEWPORT_MARGIN, vw - width - 24),
-      y: Math.max(VIEWPORT_MARGIN, vh - h - 24),
-    };
-  }
-
-  const clampX = (x: number) =>
-    Math.max(VIEWPORT_MARGIN, Math.min(vw - width - VIEWPORT_MARGIN, x));
-  const clampY = (y: number) =>
-    Math.max(VIEWPORT_MARGIN, Math.min(vh - h - VIEWPORT_MARGIN, y));
-
-  const spaceBelow = vh - (rect.top + rect.height);
-  const spaceAbove = rect.top;
-  const spaceRight = vw - (rect.left + rect.width);
-  const spaceLeft = rect.left;
-
-  if (spaceBelow >= h + 20) {
-    return { width, x: clampX(rect.left), y: rect.top + rect.height + 14 };
-  }
-  if (spaceAbove >= h + 20) {
-    return { width, x: clampX(rect.left), y: rect.top - h - 14 };
-  }
-  if (spaceRight >= width + 24) {
-    return { width, x: rect.left + rect.width + 16, y: clampY(rect.top) };
-  }
-  if (spaceLeft >= width + 24) {
-    return { width, x: rect.left - width - 16, y: clampY(rect.top) };
-  }
-  return {
-    width,
-    x: Math.max(VIEWPORT_MARGIN, vw - width - 24),
-    y: Math.max(VIEWPORT_MARGIN, vh - h - 24),
-  };
-}
-
+/**
+ * Guided tour as a docked coachmark.
+ *
+ * Earlier versions drew a cut-out spotlight from `getBoundingClientRect()` and
+ * positioned a floating card next to it. That broke on scroll, zoom, route
+ * transitions and lazy mounts. This version never measures layout for
+ * positioning: the card is docked (bottom-center), and the target is marked
+ * with `data-tour-active="true"`, which CSS turns into an outline ring that
+ * moves with the element for free.
+ */
 export function GuidedTourOverlay({
   activeRoute,
   activeStudioStep,
   onNavigate,
   onClose,
 }: GuidedTourOverlayProps) {
-  const maskId = useId();
+  const titleId = useId();
+  const descId = useId();
   const [stepIndex, setStepIndex] = useState(0);
-  const [rect, setRect] = useState<SpotlightRect | null>(null);
-  const [viewport, setViewport] = useState(() => ({
-    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
-    h: typeof window !== 'undefined' ? window.innerHeight : 800,
-  }));
-  const [popoverHeight, setPopoverHeight] = useState(POPOVER_EST_H);
+  const [findState, setFindState] = useState<FindState>('searching');
 
-  const popoverRef = useRef<HTMLDivElement | null>(null);
-  const spotlightRef = useRef<HTMLDivElement | null>(null);
-  const maskRectRef = useRef<SVGRectElement | null>(null);
-  const popoverHeightRef = useRef(popoverHeight);
-  popoverHeightRef.current = popoverHeight;
-  const hasScrolledStepRef = useRef<string | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const step = TOUR_STEPS[stepIndex];
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === TOUR_STEPS.length - 1;
 
-  // Navigate automatically when the current step belongs to another route
   const wrongStudioStep =
     step.route === 'studio' &&
     step.studioStep !== undefined &&
     activeStudioStep !== step.studioStep;
   const onTarget = activeRoute === step.route && !wrongStudioStep;
 
+  // 1. Route + Studio step: ask the app to go where this step lives.
   useEffect(() => {
-    if (!onTarget) {
-      setRect(null);
-      hasScrolledStepRef.current = null;
-      onNavigate(step.route, step.studioStep);
-    }
+    if (!onTarget) onNavigate(step.route, step.studioStep);
   }, [onTarget, step.route, step.studioStep, onNavigate]);
 
-  // Close cleanly on Escape key
+  // 2. Find the target (pages are lazy), mark it, scroll it into view once.
+  useEffect(() => {
+    setFindState('searching');
+    if (!onTarget) return;
+
+    let cancelled = false;
+    let marked: HTMLElement | null = null;
+    let elapsed = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const tryFind = () => {
+      if (cancelled) return;
+      const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
+      if (el) {
+        marked = el;
+        el.setAttribute('data-tour-active', 'true');
+        setFindState('found');
+        revealTarget(el);
+        // A route change scrolls the page to the top once its transition ends,
+        // which can undo the first reveal. Check again after it settles.
+        timer = setTimeout(() => {
+          if (!cancelled && el.isConnected) revealTarget(el);
+        }, prefersReducedMotion() ? 120 : 450);
+        return;
+      }
+      elapsed += FIND_INTERVAL_MS;
+      if (elapsed >= FIND_TIMEOUT_MS) {
+        setFindState('missing');
+        return;
+      }
+      timer = setTimeout(tryFind, FIND_INTERVAL_MS);
+    };
+    tryFind();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      marked?.removeAttribute('data-tour-active');
+    };
+  }, [onTarget, step.target, step.id]);
+
+  // 3. A re-render of the page can replace the target node (e.g. a keyed section).
+  //    Keep the ring on whatever node currently carries the data-tour attribute.
+  useEffect(() => {
+    if (findState !== 'found' || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
+      if (el && el.getAttribute('data-tour-active') !== 'true') {
+        document
+          .querySelectorAll('[data-tour-active="true"]')
+          .forEach((n) => n.removeAttribute('data-tour-active'));
+        el.setAttribute('data-tour-active', 'true');
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [findState, step.target]);
+
+  // 4. Focus: remember the opener, move focus into the card on every step, restore on close.
+  useEffect(() => {
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Room under the page the size of the docked card, so a target at the very
+    // end of a short page can still scroll up clear of the card.
+    document.documentElement.classList.add('tour-open');
+    return () => {
+      document.documentElement.classList.remove('tour-open');
+      document
+        .querySelectorAll('[data-tour-active="true"]')
+        .forEach((n) => n.removeAttribute('data-tour-active'));
+      const back = returnFocusRef.current;
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, [stepIndex]);
+
+  const goPrev = () => setStepIndex((i) => Math.max(0, i - 1));
+  const goNext = () => {
+    if (stepIndex >= TOUR_STEPS.length - 1) {
+      onCloseRef.current();
+      return;
+    }
+    setStepIndex((i) => i + 1);
+  };
+  const goNextRef = useRef(goNext);
+  goNextRef.current = goNext;
+
+  // 5. Keyboard: Escape closes, arrows step. Arrows are left alone inside form controls.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+      if (e.altKey || e.ctrlKey || e.metaKey || isTypingTarget(e.target)) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goNextRef.current();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setStepIndex((i) => Math.max(0, i - 1));
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
-  /**
-   * Direct DOM write for high-frequency scroll tracking: updates composite-only
-   * `transform` on the spotlight ring & popover plus SVG mask hole without
-   * triggering React re-renders or restarting CSS transitions every frame.
-   */
-  const applyGeometryDirect = useCallback((next: SpotlightRect) => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    if (spotlightRef.current) {
-      spotlightRef.current.style.transform = `translate3d(${next.left}px, ${next.top}px, 0)`;
-      spotlightRef.current.style.width = `${next.width}px`;
-      spotlightRef.current.style.height = `${next.height}px`;
-    }
-    if (maskRectRef.current) {
-      maskRectRef.current.setAttribute('x', String(next.left));
-      maskRectRef.current.setAttribute('y', String(next.top));
-      maskRectRef.current.setAttribute('width', String(next.width));
-      maskRectRef.current.setAttribute('height', String(next.height));
-    }
-    if (popoverRef.current && vw >= 640) {
-      const coords = computeDesktopCoords(next, vw, vh, popoverHeightRef.current);
-      popoverRef.current.style.width = `${coords.width}px`;
-      popoverRef.current.style.transform = `translate3d(${coords.x}px, ${coords.y}px, 0)`;
-    }
   }, []);
 
-  const syncState = useCallback(() => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    setViewport((prev) => (prev.w === vw && prev.h === vh ? prev : { w: vw, h: vh }));
-    const next = measureTarget(step.target);
-    if (next) setRect(next);
-    return next;
-  }, [step.target]);
-
-  // Wait for target element once per step, disconnect MutationObserver immediately,
-  // and coalesce scroll/resize reads into a single rAF without React re-renders on scroll.
-  useEffect(() => {
-    if (!onTarget) return;
-
-    let cancelled = false;
-    let findRafId = 0;
-    let scrollRafId = 0;
-    let scrollStartRafId = 0;
-    let settleTimer: ReturnType<typeof setTimeout> | null = null;
-    let attempts = 0;
-    const maxAttempts = 120; // ~2s at 60fps
-    let observer: MutationObserver | null = null;
-
-    const attachAndMeasure = () => {
-      if (cancelled) return;
-      const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
-      if (!el) {
-        if (attempts < maxAttempts) {
-          attempts += 1;
-          findRafId = window.requestAnimationFrame(attachAndMeasure);
-        }
-        return;
-      }
-
-      // Target found: stop observing DOM mutations immediately
-      if (observer) {
-        observer.disconnect();
-        observer = null;
-      }
-
-      const initial = syncState();
-
-      if (hasScrolledStepRef.current !== step.id) {
-        hasScrolledStepRef.current = step.id;
-        const r = el.getBoundingClientRect();
-        const alreadyVisible = r.top >= 76 && r.bottom <= window.innerHeight - 76;
-        if (!alreadyVisible) {
-          // Defer 1 frame so any route/step scroll settles before starting tour scroll
-          scrollStartRafId = window.requestAnimationFrame(() => {
-            if (cancelled) return;
-            el.scrollIntoView({
-              behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-              block: 'center',
-              inline: 'nearest',
-            });
-          });
-          settleTimer = setTimeout(() => {
-            if (!cancelled) {
-              const settled = measureTarget(step.target);
-              if (settled) {
-                applyGeometryDirect(settled);
-                setRect(settled);
-              }
-            }
-          }, prefersReducedMotion() ? 40 : 420);
-        } else if (initial) {
-          applyGeometryDirect(initial);
-        }
-      }
-    };
-
-    observer = new MutationObserver(() => {
-      if (!cancelled) attachAndMeasure();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    attachAndMeasure();
-
-    const onScroll = () => {
-      if (cancelled || scrollRafId) return;
-      scrollRafId = window.requestAnimationFrame(() => {
-        scrollRafId = 0;
-        if (cancelled) return;
-        const next = measureTarget(step.target);
-        if (next) applyGeometryDirect(next);
-      });
-    };
-
-    const onResize = () => {
-      if (cancelled || scrollRafId) return;
-      scrollRafId = window.requestAnimationFrame(() => {
-        scrollRafId = 0;
-        if (!cancelled) syncState();
-      });
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize, { passive: true });
-
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(findRafId);
-      window.cancelAnimationFrame(scrollRafId);
-      window.cancelAnimationFrame(scrollStartRafId);
-      if (settleTimer) clearTimeout(settleTimer);
-      observer?.disconnect();
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-    };
-  }, [onTarget, step.id, step.target, syncState, applyGeometryDirect]);
-
-  // Measure actual popover height only when step or viewport width changes (never on scroll)
-  useLayoutEffect(() => {
-    if (popoverRef.current) {
-      const h = popoverRef.current.getBoundingClientRect().height;
-      if (h > 0 && Math.abs(h - popoverHeightRef.current) > 4) {
-        setPopoverHeight(h);
-      }
-    }
-  }, [stepIndex, viewport.w]);
-
-  const isMobile = viewport.w < 640;
-
-  const desktopStyle: React.CSSProperties | undefined = (() => {
-    if (isMobile) return undefined;
-    const coords = computeDesktopCoords(rect, viewport.w, viewport.h, popoverHeight);
-    return {
-      top: 0,
-      left: 0,
-      width: coords.width,
-      transform: `translate3d(${coords.x}px, ${coords.y}px, 0)`,
-    };
-  })();
-
-  const handlePrev = () => {
-    if (!isFirst) {
-      hasScrolledStepRef.current = null;
-      setStepIndex((i) => i - 1);
-    }
-  };
-
-  const handleNext = () => {
-    if (isLast) {
-      onClose();
-      return;
-    }
-    hasScrolledStepRef.current = null;
-    setStepIndex((i) => i + 1);
-  };
+  const missing = findState === 'missing';
 
   return (
-    <div
-      className="no-print fixed inset-0 z-50 pointer-events-none"
-      aria-live="polite"
-    >
-      {/* Lightweight SVG backdrop cutout (replaces 9999px box-shadow repaint) */}
-      <svg
-        aria-hidden="true"
-        className="fixed inset-0 h-full w-full"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <mask id={maskId}>
-            <rect width="100%" height="100%" fill="#FFFFFF" />
-            {rect && (
-              <rect
-                ref={maskRectRef}
-                x={rect.left}
-                y={rect.top}
-                width={rect.width}
-                height={rect.height}
-                rx={16}
-                ry={16}
-                fill="#000000"
-              />
-            )}
-          </mask>
-        </defs>
-        <rect
-          width="100%"
-          height="100%"
-          fill="rgba(8, 15, 30, 0.44)"
-          mask={`url(#${maskId})`}
-        />
-      </svg>
-
-      {/* Spotlight accent focus ring — positioned with GPU-composited translate3d */}
-      {rect && (
-        <div
-          ref={spotlightRef}
-          aria-hidden="true"
-          className="fixed left-0 top-0 rounded-2xl border-2 border-accent shadow-[0_0_0_4px_rgba(8,125,193,0.22)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-          style={{
-            width: rect.width,
-            height: rect.height,
-            transform: `translate3d(${rect.left}px, ${rect.top}px, 0)`,
-          }}
-        />
+    <div className="no-print" data-tour-overlay="true">
+      {/* Only the fallback dims the page: a docked card must never trap the controls it explains. */}
+      {missing && (
+        <div aria-hidden="true" className="fixed inset-0 z-50 bg-[rgb(8_15_30/0.36)]" />
       )}
 
-      {/* Editorial Popover Card (Desktop GPU-composited translate3d / Mobile bottom sheet) */}
       <div
-        ref={popoverRef}
+        ref={cardRef}
         role="dialog"
         aria-modal="false"
-        aria-labelledby="guided-tour-title"
-        style={desktopStyle}
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        data-tour-card={missing ? 'center' : 'docked'}
         className={
-          isMobile
-            ? 'pointer-events-auto fixed inset-x-3 bottom-3 max-h-[65dvh] overflow-y-auto rounded-2xl border border-(--hair-strong) bg-surface p-4 shadow-[0_20px_50px_-12px_rgb(15_23_42/0.45)]'
-            : 'pointer-events-auto fixed rounded-2xl border border-(--hair-strong) bg-surface p-5 shadow-[0_20px_50px_-12px_rgb(15_23_42/0.42)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+          missing
+            ? 'fixed left-1/2 top-1/2 z-[60] w-[min(28rem,calc(100vw-1.5rem))] max-h-[85dvh] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-(--hair-strong) bg-surface p-5 shadow-[0_20px_50px_-12px_rgb(15_23_42/0.45)]'
+            : 'fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] mx-auto max-h-[min(58dvh,26rem)] max-w-[30rem] overflow-y-auto rounded-2xl border border-(--hair-strong) bg-surface p-4 shadow-[0_20px_50px_-12px_rgb(15_23_42/0.42)] sm:bottom-6 sm:p-5'
         }
       >
-        {/* Header: step progress + close */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-tint px-2.5 py-0.5 font-mono-num font-semibold text-accent">
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              Langkah {stepIndex + 1} dari {TOUR_STEPS.length}
-            </span>
-            <span className="truncate font-medium text-ink-muted">
-              {step.pillar}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup tur interaktif"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-subtle hover:text-ink"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Progress segments */}
-        <div
-          className="mt-3 grid grid-cols-6 gap-1.5"
-          aria-hidden="true"
-        >
-          {TOUR_STEPS.map((s, idx) => (
-            <span
-              key={s.id}
-              className={`h-1 rounded-full transition-colors ${
-                idx <= stepIndex ? 'bg-accent' : 'bg-subtle'
-              }`}
-            />
-          ))}
-        </div>
-
-        {/* Title */}
-        <h2
-          id="guided-tour-title"
-          className="mt-3.5 text-base font-bold leading-snug tracking-tight text-ink"
-        >
-          {step.title}
-        </h2>
-
-        {/* Structured Masalah + Kenapa */}
-        <dl className="mt-3 space-y-2.5 text-[13px] leading-relaxed">
-          <div className="rounded-xl border border-(--hair) bg-ground px-3 py-2">
-            <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-danger-fg">
-              Masalah UMKM
-            </dt>
-            <dd className="mt-0.5 text-ink">{step.masalah}</dd>
-          </div>
-          <div className="rounded-xl border border-accent/20 bg-accent-tint/55 px-3 py-2">
-            <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-accent">
-              Kenapa Fitur Ini Ada
-            </dt>
-            <dd className="mt-0.5 text-ink">{step.kenapa}</dd>
-          </div>
-        </dl>
-
-        {/* Controls */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-(--hair) pt-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 px-2 text-xs font-semibold text-ink-muted hover:text-ink"
-          >
-            Lewati
-          </button>
-
-          <div className="flex items-center gap-2">
-            {!isFirst && (
-              <button
-                type="button"
-                onClick={handlePrev}
-                className="btn btn-outline btn-sm"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                Kembali
-              </button>
-            )}
+        <div key={step.id} className="tour-card-in">
+          {/* Header: step progress + close */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 text-xs">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent-tint px-2.5 py-0.5 font-mono-num font-semibold text-accent">
+                <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                Langkah {stepIndex + 1} dari {TOUR_STEPS.length}
+              </span>
+              <span className="truncate font-medium text-ink-muted">{step.pillar}</span>
+            </div>
             <button
               type="button"
-              onClick={handleNext}
-              className="btn btn-primary btn-sm"
+              onClick={onClose}
+              aria-label="Tutup tur interaktif"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-subtle hover:text-ink"
             >
-              {isLast ? (
-                <>
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  Selesai &amp; Coba Sendiri
-                </>
-              ) : (
-                <>
-                  Lanjut
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </>
-              )}
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
+
+          {/* Progress segments */}
+          <div className="mt-2 grid grid-cols-6 gap-1.5" aria-hidden="true">
+            {TOUR_STEPS.map((s, idx) => (
+              <span
+                key={s.id}
+                className={`h-1 rounded-full transition-colors ${idx <= stepIndex ? 'bg-accent' : 'bg-subtle'}`}
+              />
+            ))}
+          </div>
+
+          <h2
+            id={titleId}
+            ref={headingRef}
+            tabIndex={-1}
+            className="tour-title mt-3 text-base font-bold leading-snug tracking-tight text-ink"
+          >
+            {step.title}
+          </h2>
+
+          <div id={descId}>
+            {missing && (
+              <p role="status" className="mt-2 rounded-xl bg-subtle px-3 py-2 text-xs text-ink-muted">
+                Bagian ini belum tampil di layar. Penjelasannya tetap bisa kamu baca di sini.
+              </p>
+            )}
+            <dl className="mt-3 space-y-2 text-[13px] leading-relaxed">
+              <div className="rounded-xl border border-(--hair) bg-ground px-3 py-2">
+                <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-danger-fg">Masalah UMKM</dt>
+                <dd className="mt-0.5 text-ink">{step.masalah}</dd>
+              </div>
+              <div className="rounded-xl border border-accent/20 bg-accent-tint/55 px-3 py-2">
+                <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-accent">Kenapa Fitur Ini Ada</dt>
+                <dd className="mt-0.5 text-ink">{step.kenapa}</dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Controls */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-(--hair) pt-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-11 px-2 text-xs font-semibold text-ink-muted hover:text-ink"
+            >
+              Lewati
+            </button>
+            <div className="flex items-center gap-2">
+              {!isFirst && (
+                <button type="button" onClick={goPrev} className="btn btn-outline btn-sm min-h-11">
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Kembali
+                </button>
+              )}
+              <button type="button" onClick={goNext} className="btn btn-primary btn-sm min-h-11">
+                {isLast ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    Selesai &amp; Coba Sendiri
+                  </>
+                ) : (
+                  <>
+                    Lanjut
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+          <p className="mt-1 hidden text-right text-[11px] text-ink-muted sm:block">
+            <kbd className="font-mono-num">←</kbd> <kbd className="font-mono-num">→</kbd> pindah langkah ·{' '}
+            <kbd className="font-mono-num">Esc</kbd> tutup
+          </p>
         </div>
       </div>
     </div>
