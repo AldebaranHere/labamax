@@ -23,6 +23,24 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/__tests__/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/main.tsx',
+        'src/vite-env.d.ts',
+        'src/lib/core/types.ts',
+        'src/**/__tests__/**',
+      ],
+      thresholds: {
+        lines: 92,
+        statements: 92,
+        branches: 80,
+        functions: 70,
+      },
+    },
   },
 });

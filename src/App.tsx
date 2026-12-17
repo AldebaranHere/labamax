@@ -8,6 +8,7 @@ import { evaluateAllChannels } from './lib/core/channel-fees';
 import { evaluateGuardrail } from './lib/core/guardrail';
 import { applyKloterToSku, joinKloter } from './lib/core/kloter-engine';
 import { decodeKloterSharePayload } from './lib/core/kloter-share';
+import { buildHashForRoute, parseLocation } from './lib/core/router';
 import type {
   ChannelId,
   KloterBatch,
@@ -29,14 +30,16 @@ import { LandingPage } from './pages/LandingPage';
 import { MarginStudioPage } from './pages/MarginStudioPage';
 import { KloterPage } from './pages/KloterPage';
 import { BuyerSimPage } from './pages/BuyerSimPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 // Pages are imported eagerly (not React.lazy) so a page change can run inside a
 // View Transition without suspending to a fallback mid-animation.
 
-function parseStudioStep(): StudioStep {
-  if (typeof window === 'undefined') return 1;
-  const match = window.location.hash.match(/^#\/?studio\/([1-5])/);
-  return match ? (Number(match[1]) as StudioStep) : 1;
+function getLocationSnapshot() {
+  if (typeof window === 'undefined') {
+    return parseLocation('', '/');
+  }
+  return parseLocation(window.location.hash, window.location.pathname);
 }
 
 const GuidedTourOverlay = lazy(() =>
@@ -45,36 +48,25 @@ const GuidedTourOverlay = lazy(() =>
   }))
 );
 
-function parseRouteFromLocation(): AppRoute {
-  if (typeof window === 'undefined') return 'ringkasan';
-  // Strip a share query (`#/kloter?share=…`) before matching the route.
-  const hash = window.location.hash.replace(/^#\/?/, '').trim().split('?')[0];
-  if (hash === 'studio' || hash.startsWith('studio/')) return 'studio';
-  if (hash === 'kloter') return 'kloter';
-  if (hash === 'simulasi') return 'simulasi';
-  if (hash === 'ringkasan') return 'ringkasan';
-
-  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
-  if (path === 'studio') return 'studio';
-  if (path === 'kloter') return 'kloter';
-  if (path === 'simulasi') return 'simulasi';
-  return 'ringkasan';
-}
-
-function parseSharedKloterFromHash(): KloterBatch | null {
-  if (typeof window === 'undefined') return null;
+function parseSharedKloterFromHash(): { hasParam: boolean; batch: KloterBatch | null } {
+  if (typeof window === 'undefined') return { hasParam: false, batch: null };
   const rawHash = window.location.hash;
   const queryIdx = rawHash.indexOf('?');
-  if (queryIdx === -1) return null;
+  if (queryIdx === -1) return { hasParam: false, batch: null };
   const params = new URLSearchParams(rawHash.slice(queryIdx + 1));
   const encoded = params.get('share');
-  if (!encoded) return null;
-  return decodeKloterSharePayload(encoded);
+  if (encoded === null) return { hasParam: false, batch: null };
+  return {
+    hasParam: true,
+    batch: encoded ? decodeKloterSharePayload(encoded) : null,
+  };
 }
 
 export default function App() {
-  const [route, setRoute] = useState<AppRoute>(() => parseRouteFromLocation());
-  const [studioStep, setStudioStep] = useState<StudioStep>(() => parseStudioStep());
+  const initialLocation = useMemo(() => getLocationSnapshot(), []);
+  const [route, setRoute] = useState<AppRoute>(initialLocation.route);
+  const [studioStep, setStudioStep] = useState<StudioStep>(initialLocation.studioStep);
+  const [unknownPath, setUnknownPath] = useState<string | null>(initialLocation.unknownPath);
   const [state, setState] = useState<LabamaxState>(() => loadState());
   const [highlightedKloterId, setHighlightedKloterId] = useState<string | null>(
     null
@@ -92,8 +84,13 @@ export default function App() {
     // A shared kloter link (`#/kloter?share=…`) is imported into local state,
     // then the hash is cleaned so a refresh does not import it again.
     const importSharedKloter = () => {
-      const sharedBatch = parseSharedKloterFromHash();
-      if (!sharedBatch) return;
+      const { hasParam, batch: sharedBatch } = parseSharedKloterFromHash();
+      if (!hasParam) return;
+      if (!sharedBatch) {
+        setToastMessage('Tautan patungan tidak valid atau rusak.');
+        window.history.replaceState(null, '', `${window.location.pathname}#/kloter`);
+        return;
+      }
       setState((prev) => {
         const exists = prev.kloters.some((k) => k.id === sharedBatch.id);
         return {
@@ -111,11 +108,12 @@ export default function App() {
     };
 
     const syncRouteAndShare = () => {
-      const next = parseRouteFromLocation();
-      withPageTransition(next !== routeRef.current, () => {
-        routeRef.current = next;
-        setRoute(next);
-        setStudioStep(parseStudioStep());
+      const next = getLocationSnapshot();
+      withPageTransition(next.route !== routeRef.current, () => {
+        routeRef.current = next.route;
+        setRoute(next.route);
+        setStudioStep(next.studioStep);
+        setUnknownPath(next.unknownPath);
       });
       importSharedKloter();
     };
@@ -176,6 +174,7 @@ export default function App() {
   }, [isWorkspaceRoute, state.sku, activeSimChannelRule, state.referencePriceRp]);
 
   const navigate = (nextRoute: AppRoute, step?: StudioStep) => {
+    if (nextRoute === 'not-found') return;
     if (nextRoute === routeRef.current && nextRoute === 'studio' && step) {
       changeStudioStep(step);
       return;
@@ -183,14 +182,15 @@ export default function App() {
     withPageTransition(nextRoute !== route, () => {
       routeRef.current = nextRoute;
       setRoute(nextRoute);
+      setUnknownPath(null);
       if (nextRoute === 'studio') setStudioStep(step ?? 1);
       if (typeof window !== 'undefined') {
-        window.location.hash =
-          nextRoute === 'ringkasan'
-            ? '#/'
-            : nextRoute === 'studio' && step
-              ? `#/studio/${step}`
-              : `#/${nextRoute}`;
+        const nextHash = buildHashForRoute(nextRoute, step);
+        if (window.location.pathname !== '/' && window.location.pathname !== '/index.html') {
+          window.history.replaceState(null, '', `/${nextHash}`);
+        } else {
+          window.location.hash = nextHash;
+        }
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     });
@@ -410,7 +410,13 @@ export default function App() {
         </div>
 
         <div key={route} className={`page-view${supportsViewTransitions() ? '' : ' page-enter'}`}>
-        {route === 'ringkasan' ? (
+        {route === 'not-found' ? (
+          <NotFoundPage
+            unknownPath={unknownPath}
+            onGoHome={() => navigate('ringkasan')}
+            onOpenStudio={() => navigate('studio', 1)}
+          />
+        ) : route === 'ringkasan' ? (
           <LandingPage
             channelRules={state.channelRules}
             kloters={state.kloters}

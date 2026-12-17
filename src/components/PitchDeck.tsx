@@ -102,36 +102,15 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
       tabIndex={0}
       onKeyDown={onKeyDown}
     >
-      <div className="deck-stage" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => (swipeRef.current = null)}>
-        {slides.map((slide, i) => (
-          <div
-            key={slide.id}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`${i + 1} dari ${total}: ${slide.label}`}
-            aria-hidden={i !== index}
-            inert={i !== index}
-            data-state={i === index ? 'on' : i < index ? 'past' : 'next'}
-            data-kind={slide.kind}
-            data-tone={slideTone(slide)}
-            className="deck-slide"
-          >
-            <SlideBody slide={slide} actions={actions} onAction={runAction} />
-            {slide.kind !== 'image' && slide.kind !== 'cover' && (
-              <p className="ds-foot" aria-hidden="true">
-                {i + 1}
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="deck-bar">
-        <p className="deck-count" aria-hidden="true">
-          <span className="text-ink">{pad(index + 1)}</span> / {pad(total)}
-          <span className="deck-count-label"> · {current.label}</span>
+      {/* Left rail on desktop (Google Docs tabs), compact footer strip on mobile */}
+      <aside className="deck-rail" aria-label="Daftar bagian slide">
+        <div className="deck-count" aria-hidden="true">
+          <span className="deck-count-num">
+            <span className="text-ink">{pad(index + 1)}</span> / {pad(total)}
+          </span>
+          <span className="deck-count-label">{current.label}</span>
           {current.section && <span className="deck-count-section"> · {SECTION_LABELS[current.section]}</span>}
-        </p>
+        </div>
 
         <nav className="deck-sections" aria-label="Bagian presentasi">
           {groups.map((g) => {
@@ -145,7 +124,12 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
                 style={{ flexGrow: g.count }}
               >
                 {g.section ? (
-                  <button type="button" className="deck-section-label" onClick={() => go(g.start)} aria-current={active ? 'true' : undefined}>
+                  <button
+                    type="button"
+                    className="deck-section-label"
+                    onClick={() => go(g.start)}
+                    aria-current={active ? 'true' : undefined}
+                  >
                     {SECTION_LABELS[g.section]}
                   </button>
                 ) : (
@@ -171,36 +155,66 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
             );
           })}
         </nav>
+      </aside>
 
-        <div className="deck-buttons">
-          <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Slide sebelumnya" className="deck-nav">
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          </button>
+      <div
+        className="deck-stage"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (swipeRef.current = null)}
+      >
+        {slides.map((slide, i) => (
+          <div
+            key={slide.id}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} dari ${total}: ${slide.label}`}
+            aria-hidden={i !== index}
+            inert={i !== index}
+            data-state={i === index ? 'on' : i < index ? 'past' : 'next'}
+            data-kind={slide.kind}
+            data-tone={slideTone(slide)}
+            className="deck-slide"
+          >
+            <SlideBody slide={slide} actions={actions} onAction={runAction} />
+            {slide.kind !== 'image' && slide.kind !== 'cover' && (
+              <p className="ds-foot" aria-hidden="true">
+                {i + 1}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Right rail on desktop (vertical nav + fullscreen), inline controls on mobile */}
+      <div className="deck-buttons">
+        <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Slide sebelumnya" className="deck-nav">
+          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => go(index + 1)}
+          disabled={index === total - 1}
+          aria-label="Slide berikutnya"
+          className="deck-nav deck-nav-primary"
+        >
+          <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+        </button>
+        {canFullscreen && (
           <button
             type="button"
-            onClick={() => go(index + 1)}
-            disabled={index === total - 1}
-            aria-label="Slide berikutnya"
-            className="deck-nav deck-nav-primary"
+            onClick={toggleFullscreen}
+            aria-label={fullscreen ? 'Keluar layar penuh' : 'Presentasi layar penuh'}
+            title={fullscreen ? 'Keluar layar penuh' : 'Presentasi layar penuh'}
+            className="deck-nav"
           >
-            <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            {fullscreen ? (
+              <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            )}
           </button>
-          {canFullscreen && (
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              aria-label={fullscreen ? 'Keluar layar penuh' : 'Presentasi layar penuh'}
-              title={fullscreen ? 'Keluar layar penuh' : 'Presentasi layar penuh'}
-              className="deck-nav"
-            >
-              {fullscreen ? (
-                <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              )}
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
       <p className="sr-only" aria-live="polite">

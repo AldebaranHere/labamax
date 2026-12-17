@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, Compass, Presentation } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Calculator, Compass, Presentation } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { PitchDeck } from '../components/PitchDeck';
 import { TestimonialsSection } from '../components/TestimonialsSection';
@@ -114,15 +114,15 @@ export function LandingPage({
       kloter:
         kloter && kloterEv
           ? {
-              name: kloter.namaBarang,
-              kecamatan: kloter.kecamatan,
-              satuan: kloter.satuan,
-              eceran: kloter.hargaEceranUnit,
-              grosir: kloter.hargaGrosirUnit,
-              joined: kloter.currentJoinedQty,
-              moq: kloter.moqTarget,
-              marginAfterPct: kloterEv.marginPct,
-            }
+            name: kloter.namaBarang,
+            kecamatan: kloter.kecamatan,
+            satuan: kloter.satuan,
+            eceran: kloter.hargaEceranUnit,
+            grosir: kloter.hargaGrosirUnit,
+            joined: kloter.currentJoinedQty,
+            moq: kloter.moqTarget,
+            marginAfterPct: kloterEv.marginPct,
+          }
           : null,
     });
   }, [base, tokpedRule, channelRules, preset, story, sim, kloter]);
@@ -177,10 +177,10 @@ export function LandingPage({
           <p className="rise mx-auto mt-6 max-w-lg text-lg leading-relaxed text-ink-muted" style={delay(160)}>
             Lihat uang yang benar-benar masuk setelah komisi, biaya, dan promo.
           </p>
-          <div className="rise mt-9 flex flex-wrap items-center justify-center gap-2" style={delay(240)}>
-            <button type="button" onClick={onOpenStudio} className="btn btn-dark btn-lg magnetic">
+          <div className="rise mt-7 flex flex-wrap items-center justify-center gap-2.5" style={delay(240)}>
+            <button type="button" onClick={onOpenStudio} className="chip lift min-h-11 gap-1.5 px-4 text-sm text-ink">
+              <Calculator className="h-4 w-4 text-electric" strokeWidth={2} aria-hidden="true" />
               Hitung labaku
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -188,16 +188,14 @@ export function LandingPage({
                 const el = document.getElementById('nota');
                 if (el) smoothScrollToElement(el, 96);
               }}
-              className="btn btn-ghost btn-lg"
+              className="chip lift min-h-11 gap-1.5 px-4 text-sm text-ink"
             >
+              <ArrowDown className="h-4 w-4 text-electric" strokeWidth={2} aria-hidden="true" />
               Lihat contoh
-              <ArrowDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
-          </div>
-          <div className="rise mt-3 flex flex-wrap justify-center gap-2" style={delay(280)}>
             {onStartTour && (
-              <button type="button" onClick={onStartTour} className="chip lift gap-1.5 text-ink">
-                <Compass className="h-3.5 w-3.5 text-electric" strokeWidth={2} aria-hidden="true" />
+              <button type="button" onClick={onStartTour} className="chip lift min-h-11 gap-1.5 px-4 text-sm text-ink">
+                <Compass className="h-4 w-4 text-electric" strokeWidth={2} aria-hidden="true" />
                 Lihat cara pakainya
               </button>
             )}
@@ -205,11 +203,11 @@ export function LandingPage({
               type="button"
               onClick={() => {
                 const el = document.getElementById('meet');
-                if (el) smoothScrollToElement(el, 96);
+                if (el) smoothScrollToElement(el, 64);
               }}
-              className="chip lift gap-1.5 text-ink"
+              className="chip lift min-h-11 gap-1.5 px-4 text-sm text-ink"
             >
-              <Presentation className="h-3.5 w-3.5 text-electric" strokeWidth={2} aria-hidden="true" />
+              <Presentation className="h-4 w-4 text-electric" strokeWidth={2} aria-hidden="true" />
               Meet Labamax
             </button>
           </div>
@@ -250,9 +248,8 @@ export function LandingPage({
                     type="button"
                     aria-pressed={promoPct === pct}
                     onClick={() => setPromoPct(pct)}
-                    className={`font-mono-num min-h-10 min-w-14 rounded-full px-3 text-sm font-semibold transition-colors ${
-                      promoPct === pct ? 'bg-midnight text-white' : 'text-midnight hover:bg-white/70'
-                    }`}
+                    className={`font-mono-num min-h-10 min-w-14 rounded-full px-3 text-sm font-semibold transition-colors ${promoPct === pct ? 'bg-midnight text-white' : 'text-midnight hover:bg-white/70'
+                      }`}
                   >
                     {pct === 0 ? 'Tanpa diskon' : `−${pct}%`}
                   </button>
@@ -423,19 +420,26 @@ export function LandingPage({
       </section>
 
       {/* ---------------------------------------------- Meet LABAMAX (pitch deck) */}
-      <section id="meet" aria-labelledby="meet-title" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 sm:py-28">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <section
+        id="meet"
+        aria-labelledby="meet-title"
+        className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-7xl scroll-mt-16 flex-col justify-center px-5 pb-12 pt-5 sm:px-8 sm:pb-14 sm:pt-6"
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
           <div>
             <p className="mono text-ink-muted">meet labamax</p>
-            <h2 id="meet-title" className="display mt-4 text-4xl text-ink sm:text-[3.25rem]">
+            <h2
+              id="meet-title"
+              className="display mt-1 text-[clamp(1.625rem,3.4svh,2.5rem)] leading-[1.06] text-ink"
+            >
               Kenalan sama <span className="hl-mark hl-mark-late">LABAMAX</span>.
             </h2>
           </div>
-          <p className="max-w-sm text-base text-ink-muted sm:text-right">
+          <p className="max-w-sm text-xs leading-relaxed text-ink-muted sm:text-right sm:text-sm">
             Dari data UMKM dan potongan marketplace, ke tiga alat yang menjawabnya. Geser slide, atau buka layar penuh untuk presentasi.
           </p>
         </div>
-        <div className="mt-10">
+        <div className="mt-4 sm:mt-5">
           <PitchDeck
             slides={deck}
             actions={[
@@ -493,9 +497,8 @@ function CheckCard({
     <button
       type="button"
       onClick={onClick}
-      className={`spot lift group flex flex-col justify-between gap-8 rounded-[28px] border border-white/10 bg-white/[0.045] p-6 text-left transition-colors duration-300 hover:border-white/25 hover:bg-white/[0.07] sm:p-7 ${
-        aside ? 'md:flex-row md:items-end' : ''
-      } ${className}`}
+      className={`spot lift group flex flex-col justify-between gap-8 rounded-[28px] border border-white/10 bg-white/[0.045] p-6 text-left transition-colors duration-300 hover:border-white/25 hover:bg-white/[0.07] sm:p-7 ${aside ? 'md:flex-row md:items-end' : ''
+        } ${className}`}
     >
       <div className={aside ? 'md:w-[46%] md:shrink-0' : ''}>
         <div className="flex items-center justify-between gap-3">

@@ -94,4 +94,19 @@ describe('guardrail: fail-closed margin classification', () => {
       expect(Number.isInteger(ch.hargaAmanMinimum)).toBe(true);
     }
   });
+
+  it('handles empty evaluations array gracefully without throwing', () => {
+    const summary = evaluateGuardrail([], kopiSku);
+    expect(summary.overallStatus).toBe('AMAN');
+    expect(summary.channels).toHaveLength(0);
+    expect(summary.recommendedSafePrice).toBe(kopiSku.hargaJual);
+  });
+
+  it('breaks ties by marginPct when two channels have identical labaBersihPerUnit', () => {
+    const evals = evaluateAllChannels(kopiSku, channelRules);
+    const tiedA = { ...evals[0], labaBersihPerUnit: 5000, marginPct: 12 };
+    const tiedB = { ...evals[1], labaBersihPerUnit: 5000, marginPct: 8 };
+    const summary = evaluateGuardrail([tiedA, tiedB], kopiSku);
+    expect(summary.worstChannelId).toBe(tiedB.channelId);
+  });
 });
