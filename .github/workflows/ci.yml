@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run unit tests (Vitest)
+      - name: Run unit & DFSM functional tests (Vitest)
         run: npm run test
 
       - name: TypeScript strict check

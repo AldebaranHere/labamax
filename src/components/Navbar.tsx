@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Calculator, FlaskConical, Home, PackagePlus, RotateCcw, Tag } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { AppRoute } from '../lib/core/router';
 
-export type AppRoute = 'ringkasan' | 'studio' | 'simulasi' | 'kloter';
+export type { AppRoute };
+
+type NavRoute = Exclude<AppRoute, 'not-found'>;
 
 interface NavbarProps {
   activeRoute: AppRoute;
@@ -10,7 +13,7 @@ interface NavbarProps {
   onResetDemo: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: AppRoute; label: string; short: string; icon: LucideIcon }> = [
+const NAV_ITEMS: Array<{ id: NavRoute; label: string; short: string; icon: LucideIcon }> = [
   { id: 'ringkasan', label: 'Ringkasan', short: 'Ringkasan', icon: Home },
   { id: 'studio', label: 'Studio Harga', short: 'Studio', icon: Tag },
   { id: 'simulasi', label: 'Lab Simulasi', short: 'Simulasi', icon: FlaskConical },
@@ -48,6 +51,7 @@ export function Navbar({ activeRoute, onNavigate, onResetDemo }: NavbarProps) {
     const measure = () => {
       const active = segRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
       if (active) setPill({ left: active.offsetLeft, width: active.offsetWidth });
+      else setPill(null);
     };
     measure();
     document.fonts?.ready.then(measure);

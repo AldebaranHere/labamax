@@ -21,23 +21,35 @@ function roundNice(v: number, fineStep: number) {
  *  - last 25%: exponential up to HARGA_JUAL_MAX (Rp 9.999.999).
  */
 export function priceSlider(referencePriceRp: number) {
-  const fineStep = referencePriceRp <= 40000 ? 500 : 1000;
-  const min = Math.max(1000, Math.round((referencePriceRp * 0.5) / fineStep) * fineStep);
-  const knee = Math.min(HARGA_JUAL_MAX, Math.max(min + 50_000, Math.round((referencePriceRp * 3) / fineStep) * fineStep));
+  const safeRef = Number.isFinite(referencePriceRp) && referencePriceRp > 0 ? referencePriceRp : 10_000;
+  const fineStep = safeRef <= 40_000 ? 500 : 1000;
+  const rawMin = Math.max(1000, Math.round((safeRef * 0.5) / fineStep) * fineStep);
+  const min = Math.min(HARGA_JUAL_MAX - 1000, rawMin);
+  const knee = Math.min(
+    HARGA_JUAL_MAX,
+    Math.max(min + 50_000, Math.round((safeRef * 3) / fineStep) * fineStep)
+  );
   const kneePos = PRICE_POS_MAX * NEAR_SHARE;
 
   const toPrice = (pos: number) => {
-    if (pos >= PRICE_POS_MAX) return HARGA_JUAL_MAX;
-    if (pos <= kneePos) {
-      const v = min + ((knee - min) * pos) / kneePos;
-      return Math.round(v / fineStep) * fineStep;
+    const clampedPos = Number.isFinite(pos) ? Math.min(PRICE_POS_MAX, Math.max(0, pos)) : 0;
+    if (clampedPos >= PRICE_POS_MAX) return HARGA_JUAL_MAX;
+    if (clampedPos <= kneePos || knee >= HARGA_JUAL_MAX) {
+      const span = knee >= HARGA_JUAL_MAX ? PRICE_POS_MAX : kneePos;
+      const v = min + ((knee - min) * clampedPos) / span;
+      return Math.min(HARGA_JUAL_MAX, Math.round(v / fineStep) * fineStep);
     }
-    const t = (pos - kneePos) / (PRICE_POS_MAX - kneePos);
+    const t = (clampedPos - kneePos) / (PRICE_POS_MAX - kneePos);
     return Math.min(HARGA_JUAL_MAX, roundNice(knee * Math.pow(HARGA_JUAL_MAX / knee, t), fineStep));
   };
 
   const toPos = (price: number) => {
-    const p = Math.min(HARGA_JUAL_MAX, Math.max(min, price));
+    const safePrice = Number.isFinite(price) ? price : min;
+    const p = Math.min(HARGA_JUAL_MAX, Math.max(min, safePrice));
+    if (knee <= min) return 0;
+    if (knee >= HARGA_JUAL_MAX) {
+      return ((p - min) / (HARGA_JUAL_MAX - min)) * PRICE_POS_MAX;
+    }
     if (p <= knee) return ((p - min) / (knee - min)) * kneePos;
     return kneePos + (Math.log(p / knee) / Math.log(HARGA_JUAL_MAX / knee)) * (PRICE_POS_MAX - kneePos);
   };
