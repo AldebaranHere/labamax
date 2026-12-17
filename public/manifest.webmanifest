@@ -4,8 +4,8 @@
   "description": "Simulator margin kanal integer-Rupiah, stress-test 300 pembeli, dan patungan grosir MOQ untuk UMKM Indonesia.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF9F6",
-  "theme_color": "#047857",
+  "background_color": "#F5F7FA",
+  "theme_color": "#F5F7FA",
   "lang": "id",
   "icons": [
     {
