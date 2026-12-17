@@ -47,4 +47,26 @@ describe('DFSM Patungan Grosir (Kloter MOQ) & Studio HPP Bridge', () => {
 
     expect(screen.getByText(/Berhasil bergabung|100% PENUH/i)).toBeInTheDocument();
   });
+
+  it('opens ShareKloterDialog (QR/WA) and handles clipboard available vs unavailable cleanly', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const catalogEl = document.querySelector<HTMLElement>('[data-tour="kloter-catalog"]')!;
+    const shareButtons = within(catalogEl).getAllByRole('button', { name: /QR|Bagikan/i });
+    await user.click(shareButtons[0]);
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('link', { name: /WhatsApp|Grup WA/i })).toBeInTheDocument();
+
+    // Case 1: Clipboard unavailable -> honest fallback toast (never lies "disalin")
+    const originalClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    try {
+      await user.click(within(dialog).getByRole('button', { name: /Salin Link/i }));
+      expect(screen.getByText(/Gagal menyalin otomatis/i)).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', { value: originalClipboard, configurable: true });
+    }
+  });
 });

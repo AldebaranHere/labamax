@@ -35,15 +35,37 @@ describe('DFSM Studio Harga 5-Step Wizard & Bulk CSV Mode', () => {
     expect(window.location.hash).toBe('#/studio/1');
   });
 
-  it('toggles into Bulk CSV Audit mode and returns cleanly to Studio flow', async () => {
+  it('toggles into Bulk CSV Audit mode, pastes Excel TSV, filters, and returns cleanly', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await user.click(screen.getByRole('button', { name: /Audit banyak produk/i }));
     expect(screen.getByRole('heading', { name: /Audit banyak produk/i })).toBeInTheDocument();
 
+    // Open Excel/Sheets paste box and paste a tab-separated row
+    await user.click(screen.getByRole('button', { name: /Tempel dari Excel/i }));
+    const textarea = screen.getByRole('textbox');
+    await user.click(textarea);
+    await user.paste(
+      'sku\tnama_produk\tkategori\thpp_modal\tharga_jual\tdiskon_pct\nTSV-1\tSambal Roa Manado Uji\tF&B\t22000\t25000\t15'
+    );
+    await user.click(screen.getByRole('button', { name: /Audit Data/i }));
+
+    expect(screen.getByText(/Sambal Roa Manado Uji/i)).toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: /Kembali ke Studio Harga/i }));
     expect(document.querySelector('[data-tour="studio-controls"]')).not.toBeNull();
+  });
+
+  it('sanitizes non-numeric characters in MoneyInput on Step 3', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/#/studio/3');
+    render(<App />);
+
+    const priceInput = screen.getByLabelText(/Harga jual per unit/i) as HTMLInputElement;
+    await user.clear(priceInput);
+    await user.type(priceInput, '120000abc');
+    expect(priceInput.value).toBe('120.000');
   });
 
   it('applies Guardrail safe price on Step 3 and turns margin safe', async () => {

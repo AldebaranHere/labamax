@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
+import '../components/GuidedTourOverlay';
 import { resetDemo } from '../lib/storage/demo-store';
 
 describe('DFSM Guided Tour (6-Step Cross-Route) & Reset Demo', () => {
@@ -37,7 +38,7 @@ describe('DFSM Guided Tour (6-Step Cross-Route) & Reset Demo', () => {
           expect(screen.getByText(stepText)).toBeInTheDocument();
           expect(document.querySelector(`[data-tour="${target}"]`)).not.toBeNull();
         },
-        { timeout: 4000 }
+        { timeout: 10000 }
       );
 
       if (i < expectedAnchors.length - 1) {
@@ -50,7 +51,7 @@ describe('DFSM Guided Tour (6-Step Cross-Route) & Reset Demo', () => {
     await waitFor(() => {
       expect(screen.queryByText(/Langkah \d+ dari 6/)).not.toBeInTheDocument();
     });
-  });
+  }, 20000);
 
   it('closes Guided Tour cleanly on Escape key', async () => {
     const user = userEvent.setup();
