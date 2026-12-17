@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Compass, Presentation } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { PitchDeck } from '../components/PitchDeck';
@@ -36,6 +36,27 @@ export function LandingPage({
 }: LandingPageProps) {
   const [promoPct, setPromoPct] = useState<number>(10);
   const [sapa, setSapa] = useState<boolean>(false);
+
+  // Headline highlights further down the page sweep in when they scroll into view
+  useEffect(() => {
+    const marks = Array.from(document.querySelectorAll<HTMLElement>('.hl-mark-late'));
+    if (!('IntersectionObserver' in window)) {
+      marks.forEach((m) => m.classList.add('is-seen'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-seen');
+            io.unobserve(e.target);
+          }
+        }),
+      { threshold: 0.6 }
+    );
+    marks.forEach((m) => io.observe(m));
+    return () => io.disconnect();
+  }, []);
 
   const preset = SKU_PRESETS[0];
   const base = preset.sku;
@@ -151,7 +172,7 @@ export function LandingPage({
             untuk penjual UMKM
           </p>
           <h1 className="display rise mt-5 text-[2.75rem] text-ink sm:text-6xl lg:text-[5.5rem]" style={delay(80)}>
-            Laris <span className="text-electric">belum tentu</span> untung.
+            Laris <span className="hl-mark">belum tentu</span> untung.
           </h1>
           <p className="rise mx-auto mt-6 max-w-lg text-lg leading-relaxed text-ink-muted" style={delay(160)}>
             Lihat uang yang benar-benar masuk setelah komisi, biaya, dan promo.
@@ -177,7 +198,7 @@ export function LandingPage({
             {onStartTour && (
               <button type="button" onClick={onStartTour} className="chip lift gap-1.5 text-ink">
                 <Compass className="h-3.5 w-3.5 text-electric" strokeWidth={2} aria-hidden="true" />
-                Tur interaktif · 60 detik
+                Lihat cara pakainya
               </button>
             )}
             <button
@@ -407,7 +428,7 @@ export function LandingPage({
           <div>
             <p className="mono text-ink-muted">meet labamax</p>
             <h2 id="meet-title" className="display mt-4 text-4xl text-ink sm:text-[3.25rem]">
-              Kenalan sama LABAMAX.
+              Kenalan sama <span className="hl-mark hl-mark-late">LABAMAX</span>.
             </h2>
           </div>
           <p className="max-w-sm text-base text-ink-muted sm:text-right">
@@ -419,7 +440,7 @@ export function LandingPage({
             slides={deck}
             actions={[
               { label: 'Hitung labaku', onClick: onOpenStudio, primary: true },
-              ...(onStartTour ? [{ label: 'Tur interaktif', onClick: onStartTour }] : []),
+              ...(onStartTour ? [{ label: 'Lihat cara pakainya', onClick: onStartTour }] : []),
             ]}
           />
         </div>
