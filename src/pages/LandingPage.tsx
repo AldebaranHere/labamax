@@ -4,7 +4,7 @@ import { AnimatedNumber } from '../components/AnimatedNumber';
 import { PitchDeck } from '../components/PitchDeck';
 import { ScrollRevealText } from '../components/ScrollRevealText';
 import { simulateBuyers } from '../lib/core/buyer-simulator';
-import { evaluateChannel, formatRupiah } from '../lib/core/channel-fees';
+import { evaluateAllChannels, evaluateChannel, formatRupiah } from '../lib/core/channel-fees';
 import { applyKloterToSku } from '../lib/core/kloter-engine';
 import { buildPitchDeck } from '../data/pitch-deck';
 import type { ChannelRule, KloterBatch, PriceSweepPoint } from '../lib/core/types';
@@ -56,21 +56,53 @@ export function LandingPage({
   // "Meet LABAMAX" deck: same engines, same demo product, so numbers agree with the app
   const deck = useMemo(() => {
     const kloterEv = kloter ? evaluateChannel(applyKloterToSku(base, kloter), tokpedRule) : null;
+    const shockPct = 10;
+    const shock = evaluateChannel({ ...base, kenaikanBahanPct: shockPct }, tokpedRule);
     return buildPitchDeck({
       productName: preset.label,
       channelName: story.channelName,
       hargaJual: base.hargaJual,
+      diskonPromoRp: story.hargaKotorOrder - story.hargaSetelahPromo,
+      hargaSetelahPromo: story.hargaSetelahPromo,
+      modalRp: story.effectiveHpp,
+      potongan: story.breakdown.filter((b) => !b.isSavings && b.amountRp > 0),
+      totalPotongan: story.totalPotongan,
       labaBersihPerUnit: story.labaBersihPerUnit,
       marginPct: story.marginPct,
+      maxAdSpendRp: story.maxAdSpendRp,
       hargaAman: story.hargaAmanMinimum,
       targetMarginPct: base.targetMarginPct,
-      hargaOptimal: sim.optimalPricePoint.hargaJual,
+      channels: evaluateAllChannels(base, channelRules).map((c) => ({
+        name: c.shortName,
+        labaPerUnit: c.labaBersihPerUnit,
+        marginPct: c.marginPct,
+      })),
+      sim: {
+        buyers: sim.totalBuyers,
+        sweep: sim.priceSweep.map((p) => ({ harga: p.hargaJual, profit: p.totalNetProfitRp })),
+        current: { harga: sim.hargaJual, profit: sim.totalNetProfitRp },
+        optimal: {
+          harga: sim.optimalPricePoint.hargaJual,
+          profit: sim.optimalPricePoint.totalNetProfitRp,
+          converted: sim.optimalPricePoint.convertedBuyers,
+        },
+      },
+      shock: { pct: shockPct, labaPerUnit: shock.labaBersihPerUnit, marginPct: shock.marginPct },
       kloter:
         kloter && kloterEv
-          ? { name: kloter.namaBarang, kecamatan: kloter.kecamatan, marginAfterPct: kloterEv.marginPct }
+          ? {
+              name: kloter.namaBarang,
+              kecamatan: kloter.kecamatan,
+              satuan: kloter.satuan,
+              eceran: kloter.hargaEceranUnit,
+              grosir: kloter.hargaGrosirUnit,
+              joined: kloter.currentJoinedQty,
+              moq: kloter.moqTarget,
+              marginAfterPct: kloterEv.marginPct,
+            }
           : null,
     });
-  }, [base, tokpedRule, preset, story, sim, kloter]);
+  }, [base, tokpedRule, channelRules, preset, story, sim, kloter]);
 
   const ratePct = (ruleId: string, feeId: string) => {
     const v = channelRules.find((r) => r.id === ruleId)?.fees.find((f) => f.id === feeId)?.ratePct;
@@ -377,7 +409,7 @@ export function LandingPage({
             </h2>
           </div>
           <p className="max-w-sm text-base text-ink-muted sm:text-right">
-            Masalahnya, solusinya, buktinya. Geser slide, atau buka layar penuh untuk presentasi.
+            Dari data UMKM dan potongan marketplace, ke tiga alat yang menjawabnya. Geser slide, atau buka layar penuh untuk presentasi.
           </p>
         </div>
         <div className="mt-10">

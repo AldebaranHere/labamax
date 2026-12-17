@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, Maximize2, Minimize2 } from 'lucide-react';
-import type { PitchSlide } from '../data/pitch-deck';
+import { slideTone, type FeatureVisual, type PitchSlide, type PitchStat } from '../data/pitch-deck';
 
 export interface PitchDeckAction {
   label: string;
@@ -102,7 +102,7 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
             inert={i !== index}
             data-state={i === index ? 'on' : i < index ? 'past' : 'next'}
             data-kind={slide.kind}
-            data-tone={slide.kind === 'cover' || slide.kind === 'closing' ? 'dark' : slide.kind === 'pillars' ? 'frost' : 'light'}
+            data-tone={slideTone(slide)}
             className="deck-slide"
           >
             <SlideBody slide={slide} actions={actions} onAction={runAction} />
@@ -208,18 +208,165 @@ function SlideBody({
         <div className="ds-fill">
           <p className="ds-kicker">{slide.kicker}</p>
           <h3 className="ds-title">{slide.title}</h3>
-          <div className="ds-cols ds-push" style={{ '--cols': slide.points.length } as CSSProperties}>
+          {slide.lead && <p className="ds-lead">{slide.lead}</p>}
+          <div className={`ds-cols ds-push${slide.big ? ' ds-big' : ''}`} style={{ '--cols': slide.points.length } as CSSProperties}>
             {slide.points.map((p) => (
-              <div key={p.label} className="ds-point">
-                <p className="ds-stat">{p.stat}</p>
-                <div>
-                  <p className="ds-label">{p.label}</p>
-                  <p className="ds-body ds-muted">{p.body}</p>
-                </div>
-              </div>
+              <StatBlock key={p.label} stat={p} />
             ))}
           </div>
           {slide.note && <p className="ds-note">{slide.note}</p>}
+        </div>
+      );
+
+    case 'quote':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <h3 className="ds-title">{slide.title}</h3>
+          <div className="ds-split ds-push">
+            <figure className="ds-quote">
+              <span className="ds-quote-mark" aria-hidden="true">“</span>
+              <blockquote>{slide.quote}</blockquote>
+              <figcaption className="ds-small ds-muted">{slide.cite}</figcaption>
+            </figure>
+            <div className="ds-stack">
+              {slide.stats.map((p) => (
+                <StatBlock key={p.label} stat={p} />
+              ))}
+            </div>
+          </div>
+          {slide.note && <p className="ds-note">{slide.note}</p>}
+        </div>
+      );
+
+    case 'timeline':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <h3 className="ds-title">{slide.title}</h3>
+          {slide.lead && <p className="ds-lead">{slide.lead}</p>}
+          <ol className="ds-timeline ds-push" style={{ '--cols': slide.events.length } as CSSProperties}>
+            {slide.events.map((e) => (
+              <li key={e.date + e.title} data-highlight={e.highlight || undefined}>
+                <span className="ds-tl-dot" aria-hidden="true" />
+                <p className="ds-tl-date">{e.date}</p>
+                <p className="ds-tl-title">{e.title}</p>
+                <p className="ds-small ds-muted">{e.body}</p>
+              </li>
+            ))}
+          </ol>
+          {slide.note && <p className="ds-note">{slide.note}</p>}
+        </div>
+      );
+
+    case 'waterfall':
+      return <WaterfallSlide slide={slide} />;
+
+    case 'bars':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <h3 className="ds-title">{slide.title}</h3>
+          <div className="ds-split ds-push">
+            <figure>
+              <figcaption className="ds-small ds-muted">{slide.caption}</figcaption>
+              <ul className="ds-hbars">
+                {slide.rows.map((r) => (
+                  <li key={r.label} data-highlight={r.highlight || undefined}>
+                    <div className="ds-hbar-head">
+                      <span className="ds-hbar-label">{r.label}</span>
+                      <span className="ds-hbar-value">{r.pct}%</span>
+                    </div>
+                    <span className="ds-hbar-track" aria-hidden="true">
+                      <span className="ds-hbar-fill" style={{ width: `${r.pct}%` }} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </figure>
+            <div className="ds-stack">
+              {slide.aside.map((p) => (
+                <StatBlock key={p.label} stat={p} />
+              ))}
+            </div>
+          </div>
+          {slide.note && <p className="ds-note">{slide.note}</p>}
+        </div>
+      );
+
+    case 'bridge':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <h3 className="ds-title">{slide.title}</h3>
+          <div className="ds-bridge ds-push">
+            <div className="ds-bridge-head" aria-hidden="true">
+              <span>masalah</span>
+              <span>pertanyaan penjual</span>
+              <span>jawaban labamax</span>
+            </div>
+            <ol>
+              {slide.rows.map((r) => (
+                <li key={r.n}>
+                  <p className="ds-bridge-problem">
+                    <span className="sr-only">Masalah: </span>
+                    {r.problem}
+                  </p>
+                  <p className="ds-bridge-q">
+                    <span className="sr-only">Pertanyaan: </span>
+                    {r.question}
+                  </p>
+                  <p className="ds-bridge-feature">
+                    <span className="ds-bridge-n">{r.n}</span>
+                    <span className="sr-only">Jawaban: </span>
+                    {r.feature}
+                    <ArrowRight aria-hidden="true" strokeWidth={2} />
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      );
+
+    case 'feature':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <div className="ds-feature ds-center">
+            <div className="ds-feature-copy">
+              <h3 className="ds-title ds-title-sm">{slide.title}</h3>
+              <p className="ds-answers">{slide.answers}</p>
+              <ul className="ds-bullets">
+                {slide.bullets.map((b) => (
+                  <li key={b}>
+                    <span className="ds-check" aria-hidden="true">
+                      <Check strokeWidth={2.5} />
+                    </span>
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <FeatureChart visual={slide.visual} />
+          </div>
+          {slide.note && <p className="ds-note">{slide.note}</p>}
+        </div>
+      );
+
+    case 'sources':
+      return (
+        <div className="ds-fill">
+          <p className="ds-kicker">{slide.kicker}</p>
+          <h3 className="ds-title ds-title-sm">{slide.title}</h3>
+          <ol className="ds-sources ds-center">
+            {slide.items.map((it) => (
+              <li key={it.ref}>
+                <p className="ds-sources-ref">{it.ref}</p>
+                <p className="ds-muted">{it.detail}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       );
 
@@ -308,5 +455,204 @@ function SlideBody({
 
     case 'image':
       return <img src={slide.src} alt={slide.alt} className="h-full w-full object-contain" loading="lazy" draggable={false} />;
+  }
+}
+
+
+function StatBlock({ stat }: { stat: PitchStat }) {
+  return (
+    <div className="ds-point">
+      <p className="ds-stat">{stat.stat}</p>
+      <div>
+        <p className="ds-label">{stat.label}</p>
+        <p className="ds-body ds-muted">{stat.body}</p>
+      </div>
+    </div>
+  );
+}
+
+const rpPlain = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+
+function WaterfallSlide({ slide }: { slide: Extract<PitchSlide, { kind: 'waterfall' }> }) {
+  const groups: Array<{ id: 'promo' | 'potongan' | 'modal' | 'laba'; name: string }> = [
+    { id: 'promo', name: 'Diskon promo' },
+    { id: 'potongan', name: 'Potongan kanal' },
+    { id: 'modal', name: 'Modal' },
+    { id: 'laba', name: 'Laba bersih' },
+  ];
+  const sum = (g: string) => slide.segments.filter((s) => s.group === g).reduce((a, s) => a + s.amount, 0);
+  return (
+    <div className="ds-fill">
+      <p className="ds-kicker">{slide.kicker}</p>
+      <h3 className="ds-title">{slide.title}</h3>
+      <div className="ds-push">
+        <figure className="ds-wf">
+          <figcaption className="sr-only">
+            Rincian harga {rpPlain(slide.total)}: {slide.segments.map((s) => `${s.label} ${rpPlain(s.amount)}`).join(', ')}.
+          </figcaption>
+          <div className="ds-wf-bar" aria-hidden="true">
+            {slide.segments
+              .filter((s) => s.amount > 0)
+              .map((s) => (
+                <span
+                  key={s.label}
+                  className="ds-wf-seg"
+                  data-group={s.group}
+                  style={{ flexGrow: s.amount }}
+                  title={`${s.label}: ${rpPlain(s.amount)}`}
+                />
+              ))}
+          </div>
+          <ul className="ds-wf-legend" aria-hidden="true">
+            {groups.map((g) => (
+              <li key={g.id} data-group={g.id}>
+                <span className="ds-wf-swatch" />
+                <span className="ds-wf-name">{g.name}</span>
+                <span className="ds-wf-amt">{rpPlain(sum(g.id))}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="ds-wf-detail" aria-hidden="true">
+            {slide.segments
+              .filter((s) => s.group === 'potongan')
+              .map((s) => `${s.label} ${rpPlain(s.amount)}`)
+              .join(' · ')}
+          </p>
+        </figure>
+        <div className="ds-cols ds-wf-callouts" style={{ '--cols': slide.callouts.length } as CSSProperties}>
+          {slide.callouts.map((p) => (
+            <StatBlock key={p.label} stat={p} />
+          ))}
+        </div>
+      </div>
+      {slide.note && <p className="ds-note">{slide.note}</p>}
+    </div>
+  );
+}
+
+function FeatureChart({ visual }: { visual: FeatureVisual }) {
+  switch (visual.type) {
+    case 'bars': {
+      const max = Math.max(1, ...visual.rows.map((r) => r.value));
+      return (
+        <figure className="ds-viz">
+          <figcaption className="ds-viz-cap">{visual.caption}</figcaption>
+          <ul className="ds-vbars">
+            {visual.rows.map((r) => (
+              <li key={r.label} data-highlight={r.highlight || undefined} title={`${r.label}: ${r.display}`}>
+                <span className="ds-vbar-value">{r.display}</span>
+                <span className="ds-vbar-track" aria-hidden="true">
+                  <span className="ds-vbar-fill" style={{ height: `${(Math.max(0, r.value) / max) * 100}%` }} />
+                </span>
+                <span className="ds-vbar-label">{r.label}</span>
+                {r.sub && <span className="ds-vbar-sub">{r.sub}</span>}
+              </li>
+            ))}
+          </ul>
+        </figure>
+      );
+    }
+
+    case 'curve': {
+      const W = 400;
+      const H = 200;
+      const xs = visual.points.map((p) => p.x);
+      const ys = visual.points.map((p) => p.y);
+      const x0 = Math.min(...xs);
+      const x1 = Math.max(...xs);
+      const y0 = Math.min(0, ...ys);
+      const y1 = Math.max(...ys) * 1.4;
+      const sx = (x: number) => ((x - x0) / (x1 - x0 || 1)) * W;
+      const sy = (y: number) => H - ((y - y0) / (y1 - y0 || 1)) * H;
+      const path = (pts: Array<{ x: number; y: number }>) =>
+        pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
+      const line = path(visual.points);
+      // Fill only the profitable part; below zero is the loss zone.
+      const zero = sy(0).toFixed(1);
+      const area = `${path(visual.points.map((p) => ({ x: p.x, y: Math.max(0, p.y) })))} L${W},${zero} L0,${zero} Z`;
+      return (
+        <figure className="ds-viz">
+          <figcaption className="ds-viz-cap">{visual.caption}</figcaption>
+          <div className="ds-curve">
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="ds-curve-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--electric)" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="var(--electric)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y={sy(0)} width={W} height={Math.max(0, H - sy(0))} className="ds-curve-loss" />
+              <path d={area} fill="url(#ds-curve-fill)" />
+              <line x1="0" x2={W} y1={sy(0)} y2={sy(0)} className="ds-curve-zero" vectorEffect="non-scaling-stroke" />
+              <path d={line} className="ds-curve-line" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {visual.markers.map((m) => (
+              <span
+                key={m.label}
+                className="ds-curve-marker"
+                data-tone={m.tone}
+                style={{ left: `${(sx(m.x) / W) * 100}%`, top: `${(sy(m.y) / H) * 100}%` }}
+              >
+                <span className="ds-curve-tip">
+                  <b>{m.value}</b>
+                  <span>{m.label}</span>
+                </span>
+              </span>
+            ))}
+            <span className="ds-curve-zone" aria-hidden="true">
+              <span>zona rugi</span>
+            </span>
+          </div>
+          <div className="ds-curve-axis" aria-hidden="true">
+            <span>{visual.xLabels[0]}</span>
+            <span>harga jual</span>
+            <span>{visual.xLabels[1]}</span>
+          </div>
+          <p className="sr-only">
+            {visual.markers.map((m) => `${m.label}: total laba ${m.value}`).join('. ')}.
+          </p>
+        </figure>
+      );
+    }
+
+    case 'compare': {
+      const max = Math.max(1, ...visual.rows.map((r) => r.value));
+      const fill = Math.min(100, (visual.progress.value / Math.max(1, visual.progress.max)) * 100);
+      return (
+        <figure className="ds-viz">
+          <figcaption className="ds-viz-cap">{visual.caption}</figcaption>
+          <ul className="ds-hbars ds-hbars-tight">
+            {visual.rows.map((r) => (
+              <li key={r.label} data-highlight={r.highlight || undefined}>
+                <div className="ds-hbar-head">
+                  <span className="ds-hbar-label">{r.label}</span>
+                  <span className="ds-hbar-value">{r.display}</span>
+                </div>
+                <span className="ds-hbar-track" aria-hidden="true">
+                  <span className="ds-hbar-fill" style={{ width: `${(r.value / max) * 100}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="ds-viz-badge">{visual.badge}</p>
+          <div className="ds-progress">
+            <div className="ds-hbar-head">
+              <span className="ds-hbar-label">{visual.progress.label}</span>
+              <span className="ds-hbar-value">{visual.progress.display}</span>
+            </div>
+            <span
+              className="ds-progress-track"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={visual.progress.max}
+              aria-valuenow={visual.progress.value}
+              aria-label={visual.progress.label}
+            >
+              <span className="ds-progress-fill" style={{ width: `${fill}%` }} />
+            </span>
+          </div>
+        </figure>
+      );
+    }
   }
 }
