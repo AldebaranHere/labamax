@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
-/* Plus Jakarta Sans, self-hosted (public/fonts, OFL) */
-@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
+/* Poppins, self-hosted (public/fonts, OFL) */
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/poppins-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/poppins-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/poppins-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/poppins-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/poppins-latin-800-normal.woff2') format('woff2'); }
 
 /* =================================================================
    LABAMAX design tokens
@@ -70,8 +70,8 @@
   --grad-frost: linear-gradient(145deg, #FFFFFF 0%, #E9F4FC 60%, #D3E3F3 100%);
 
   /* Type */
-  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Poppins', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
   /* Shape */
@@ -99,8 +99,8 @@
 }
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Poppins', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
   /* Unify the radius scale: inputs 10–12px, cards 20–24px */
@@ -200,7 +200,7 @@ p {
 .metric {
   font-family: var(--font-heading);
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em; /* Poppins is wide: keep tracking mild */
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums lining-nums;
@@ -242,14 +242,14 @@ p {
   .display {
     font-family: var(--font-heading);
     font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1.02;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
   }
 
   .heading {
     font-family: var(--font-heading);
     font-weight: 800;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
 
   /* ---- Brand surfaces ---- */
@@ -1212,7 +1212,7 @@ header.sticky { view-transition-name: site-header; }
 .rule { border-top: 1px solid var(--border-subtle); }
 .sec-title { font-family: var(--font-heading); font-size: 1.125rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink-primary); }
 .label-xs { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-secondary); }
-.figure { font-family: var(--font-heading); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+.figure { font-family: var(--font-heading); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; }
 .dot-danger { background: var(--loss); }
 .dot-warn { background: var(--caution); }

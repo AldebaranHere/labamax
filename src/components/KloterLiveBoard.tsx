@@ -109,7 +109,9 @@ export function KloterLiveBoard({
             <Sparkles className="h-4 w-4 text-electric" strokeWidth={2} aria-hidden="true" />
             {picks.matched ? 'Cocok untuk usahamu' : 'Paling hemat minggu ini'}
           </p>
-          <span className="badge badge-neutral max-w-[60%] truncate">{productName}</span>
+          <span className="badge badge-neutral min-w-0 max-w-full" title={productName}>
+            <span className="truncate">{productName}</span>
+          </span>
         </div>
 
         {top && (
