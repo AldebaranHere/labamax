@@ -235,14 +235,7 @@ function SlideBody({
               ))}
             </ul>
           </div>
-          <ul className="ds-shots" aria-label="Halaman fitur LABAMAX">
-            {slide.shots.map((shot, i) => (
-              <li key={shot.src} className="ds-shot" style={{ '--i': i } as CSSProperties}>
-                <img src={shot.src} alt={`Tampilan ${shot.label}`} loading="lazy" draggable={false} />
-                <span className="ds-shot-label">{shot.label}</span>
-              </li>
-            ))}
-          </ul>
+          <AppShots shots={slide.shots} />
         </div>
       );
 
@@ -518,12 +511,10 @@ function SlideBody({
         <div className="ds-fill">
           <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
+          <p className="ds-lead">
+            <b className="ds-road-nowlabel">{slide.now.label}:</b> {slide.now.body}
+          </p>
           <div className="ds-road ds-push">
-            <div className="ds-road-now">
-              <span className="ds-road-dot" aria-hidden="true" />
-              <p className="ds-road-year">{slide.now.label}</p>
-              <p className="ds-small ds-muted">{slide.now.body}</p>
-            </div>
             <ol className="ds-road-phases">
               {slide.phases.map((ph) => (
                 <li key={ph.year}>
@@ -533,6 +524,15 @@ function SlideBody({
                   <ul className="ds-road-items">
                     {ph.items.map((it) => (
                       <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                  <p className="ds-road-partner-label">LABAMAX × calon mitra</p>
+                  <ul className="ds-road-partners">
+                    {ph.partners.map((pt) => (
+                      <li key={pt.name}>
+                        <b>{pt.name}</b>
+                        <span className="ds-road-role">{pt.role}</span>
+                      </li>
                     ))}
                   </ul>
                 </li>
@@ -561,23 +561,38 @@ function SlideBody({
         </div>
       );
 
-    case 'flow':
+    case 'flow': {
+      const maxMargin = Math.max(1, ...slide.steps.map((st) => st.margin ?? 0));
+      const hasBars = slide.steps.some((st) => st.margin !== undefined);
       return (
         <div className="ds-fill">
           <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           {slide.lead && <p className="ds-lead">{slide.lead}</p>}
-          <ol className="ds-flow ds-push" style={{ '--cols': slide.steps.length } as CSSProperties}>
-            {slide.steps.map((s) => (
-              <li key={s.label} className="ds-step" data-tone={s.tone}>
-                <p className="ds-small ds-muted">{s.label}</p>
-                <p className="ds-value">{s.value}</p>
-                <p className="ds-small ds-muted">{s.note}</p>
+          <ol
+            className={`ds-flow ${hasBars ? 'ds-flow-bars' : 'ds-push'}`}
+            style={{ '--cols': slide.steps.length } as CSSProperties}
+          >
+            {slide.steps.map((st) => (
+              <li key={st.label} className="ds-step" data-tone={st.tone}>
+                {st.margin !== undefined && (
+                  <div className="ds-step-bar" aria-hidden="true">
+                    <span className="ds-step-margin">{formatPctShort(st.margin)}</span>
+                    <span className="ds-step-fill" style={{ height: `${(Math.max(0, st.margin) / maxMargin) * 100}%` }} />
+                  </div>
+                )}
+                <p className="ds-small ds-muted">{st.label}</p>
+                <p className="ds-value">{st.value}</p>
+                <p className="ds-small ds-muted">
+                  {st.margin !== undefined && <span className="sr-only">Margin {formatPctShort(st.margin)}. </span>}
+                  {st.note}
+                </p>
               </li>
             ))}
           </ol>
         </div>
       );
+    }
 
     case 'list':
       return (
@@ -602,27 +617,30 @@ function SlideBody({
 
     case 'closing':
       return (
-        <div className="ds-fill">
-          <SlidePills slide={slide} />
-          <div className="ds-push">
-            <h3 className="ds-hero ds-hero-sm">{slide.title}</h3>
-            <p className="ds-body ds-measure mt-[calc(var(--u)*1.6)]">{slide.body}</p>
-            {actions.length > 0 && (
-              <div className="ds-actions">
-                {actions.map((a) => (
-                  <button
-                    key={a.label}
-                    type="button"
-                    onClick={() => onAction(a)}
-                    className={a.primary ? 'ds-btn ds-btn-primary' : 'ds-btn'}
-                  >
-                    {a.label}
-                    {a.primary && <ArrowRight aria-hidden="true" strokeWidth={2} />}
-                  </button>
-                ))}
-              </div>
-            )}
+        <div className={slide.shots ? 'ds-cover' : 'ds-fill'}>
+          <div className="ds-fill">
+            <SlidePills slide={slide} />
+            <div className="ds-push">
+              <h3 className="ds-hero ds-hero-sm">{slide.title}</h3>
+              <p className="ds-body ds-measure mt-[calc(var(--u)*1.6)]">{slide.body}</p>
+              {actions.length > 0 && (
+                <div className="ds-actions">
+                  {actions.map((a) => (
+                    <button
+                      key={a.label}
+                      type="button"
+                      onClick={() => onAction(a)}
+                      className={a.primary ? 'ds-btn ds-btn-primary' : 'ds-btn'}
+                    >
+                      {a.label}
+                      {a.primary && <ArrowRight aria-hidden="true" strokeWidth={2} />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
+          {slide.shots && <AppShots shots={slide.shots} />}
         </div>
       );
 
@@ -631,6 +649,21 @@ function SlideBody({
   }
 }
 
+
+function AppShots({ shots }: { shots: Array<{ src: string; label: string }> }) {
+  return (
+    <ul className="ds-shots" aria-label="Halaman fitur LABAMAX">
+      {shots.map((shot, i) => (
+        <li key={shot.src} className="ds-shot" style={{ '--i': i } as CSSProperties}>
+          <img src={shot.src} alt={`Tampilan ${shot.label}`} loading="lazy" draggable={false} />
+          <span className="ds-shot-label">{shot.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const formatPctShort = (n: number) => `${n.toFixed(1).replace('.', ',')}%`;
 
 function SlidePills({ slide }: { slide: PitchSlide }) {
   const main = slide.section ? SECTION_PILLS[slide.section] : slide.pill;

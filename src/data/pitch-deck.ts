@@ -189,7 +189,7 @@ export type PitchSlide =
       kind: 'flow';
       title: string;
       lead?: string;
-      steps: Array<{ label: string; value: string; note: string; tone?: 'warn' | 'good' | 'accent' }>;
+      steps: Array<{ label: string; value: string; note: string; tone?: 'warn' | 'good' | 'accent'; margin?: number }>;
     })
   | (SlideBase & {
       kind: 'list';
@@ -200,10 +200,10 @@ export type PitchSlide =
       kind: 'roadmap';
       title: string;
       now: { label: string; body: string };
-      phases: Array<{ year: string; name: string; items: string[] }>;
+      phases: Array<{ year: string; name: string; items: string[]; partners: Array<{ name: string; role: string }> }>;
       note?: string;
     })
-  | (SlideBase & { kind: 'closing'; title: string; body: string })
+  | (SlideBase & { kind: 'closing'; title: string; body: string; shots?: Array<{ src: string; label: string }> })
   | (SlideBase & { kind: 'sources'; title: string; items: Array<{ ref: string; detail: string }> })
   | (SlideBase & { kind: 'image'; src: string; alt: string });
 
@@ -222,6 +222,8 @@ export interface PitchFacts {
   maxAdSpendRp: number;
   hargaAman: number;
   targetMarginPct: number;
+  /** Margin at the price the buyer simulation finds most profitable. */
+  optimalMarginPct: number;
   /** Laba bersih per unit on each sales channel. */
   channels: Array<{ name: string; labaPerUnit: number; marginPct: number }>;
   sim: {
@@ -406,13 +408,13 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       title: k
         ? `Lewat tiga alat itu, margin ${f.productName} naik dari ${formatPct(f.marginPct)} ke ${formatPct(k.marginAfterPct)}.`
         : `Lewat tiga alat itu, ${f.productName} menemukan harga yang aman dan paling untung.`,
-      lead: 'Satu produk contoh melewati ketiga alat. Semua angka dihitung ulang setiap halaman dibuka.',
+      lead: 'Satu produk contoh melewati ketiga alat. Batang menunjukkan margin bersih di tiap langkah, dihitung ulang setiap halaman dibuka.',
       steps: [
-        { label: 'Harga sekarang', value: rp(f.hargaJual), note: `laba ${rp(f.labaBersihPerUnit)}/unit · ${formatPct(f.marginPct)}`, tone: 'warn' },
-        { label: 'Harga aman', value: rp(f.hargaAman), note: `agar margin ${f.targetMarginPct}%` },
-        { label: 'Harga paling untung', value: rp(f.sim.optimal.harga), note: `dari simulasi ${f.sim.buyers} pembeli`, tone: 'accent' },
+        { label: 'Harga sekarang', value: rp(f.hargaJual), note: `laba ${rp(f.labaBersihPerUnit)}/unit`, tone: 'warn', margin: f.marginPct },
+        { label: 'Harga aman', value: rp(f.hargaAman), note: 'batas bawah yang aman', margin: f.targetMarginPct },
+        { label: 'Harga paling untung', value: rp(f.sim.optimal.harga), note: `total laba terbesar dari ${f.sim.buyers} pembeli`, tone: 'accent', margin: f.optimalMarginPct },
         ...(k
-          ? [{ label: 'Lewat patungan', value: formatPct(k.marginAfterPct), note: `margin, naik dari ${formatPct(f.marginPct)}`, tone: 'good' as const }]
+          ? [{ label: 'Lewat patungan', value: rp(f.hargaJual), note: 'harga sama, modal bahan lebih murah', tone: 'good' as const, margin: k.marginAfterPct }]
           : []),
       ],
     },
@@ -522,26 +524,6 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       ],
       principles: ['Tanpa login', 'Tanpa database', 'Rupiah bulat & deterministik', 'Tanpa AI yang mengarang angka'],
     },
-    {
-      kind: 'pipeline',
-      id: 'kualitas',
-      label: 'Kualitas',
-      section: 'technical',
-      kicker: 'Kualitas & rilis',
-      title: 'Setiap perubahan wajib lolos 85 tes otomatis sebelum sampai ke penjual.',
-      steps: [
-        { name: 'Branch fitur', body: 'Dikerjakan terpisah per anggota tim.' },
-        { name: 'staging', body: 'Pull request menjalankan quality gate.', checks: ['85 unit test', 'TypeScript strict', 'Build produksi'] },
-        { name: 'main', body: 'Hanya menerima merge dari staging.' },
-        { name: 'Cloudflare Workers', body: 'Tes diulang, lalu deploy otomatis ke edge.' },
-      ],
-      stats: [
-        { stat: '85', label: 'unit test', body: '8 file tes, satu per modul mesin hitung.' },
-        { stat: '1.000', label: 'percobaan Monte Carlo', body: 'Seed tetap: hasil sama setiap kali dijalankan.' },
-        { stat: '0', label: 'server data', body: 'Disajikan sebagai aset statis.' },
-      ],
-    },
-
     /* -------------------------------------------------- Development plan */
     {
       kind: 'roadmap',
@@ -549,46 +531,49 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       label: 'Development plan',
       section: 'plan',
       tone: 'frost',
-      title: 'Tiga tahun ke depan: dari alat hitung jadi teman usaha UMKM.',
-      now: { label: 'Sekarang', body: 'MVP web: Studio Harga, Lab Simulasi, Patungan Grosir, 4 kanal.' },
+      title: 'Dalam tiga tahun, LABAMAX hadir di aplikasi yang sudah dipakai UMKM setiap hari.',
+      now: { label: 'Sekarang', body: 'MVP web dengan tiga alat dan 4 kanal jualan.' },
       phases: [
         {
           year: '2027',
           name: 'Validasi & pilot',
-          items: [
-            'Uji langsung dengan UMKM dan komunitas di Semarang',
-            'Tambah kanal: ShopeeFood, GrabFood, Lazada',
-            'Pembaruan tarif kanal rutin setiap ada perubahan',
-          ],
+          items: ['Pilot bersama UMKM di Semarang', 'Modul hitung laba di platform pelatihan'],
+          partners: [{ name: 'linkumkm by BRI', role: '17,66 jt pengguna' }],
         },
         {
           year: '2028',
-          name: 'Perluas jangkauan',
-          items: [
-            'Impor data pesanan dari file Seller Center (CSV)',
-            'Kloter patungan lintas kota dengan supplier terverifikasi',
-            'Pengingat saat tarif kanal berubah dan margin menipis',
+          name: 'LABAMAX inside',
+          items: ['Cek margin dari data aplikasi kasir', 'Kloter tersambung ke supplier B2B'],
+          partners: [
+            { name: 'Majoo', role: 'kasir' },
+            { name: 'Moka', role: 'kasir F&B' },
+            { name: 'Ralali', role: '22.000+ supplier' },
           ],
         },
         {
           year: '2029',
           name: 'Ekosistem UMKM',
-          items: [
-            'Laporan laba siap pakai untuk pengajuan KUR',
-            'Patokan harga dari data anonim, hanya jika pengguna setuju',
-            'Pembayaran DP kloter terintegrasi',
+          items: ['DP kloter dibayar lewat QRIS', 'Laporan laba untuk pengajuan KUR'],
+          partners: [
+            { name: 'Xendit', role: 'pembayaran' },
+            { name: 'Midtrans', role: 'pembayaran' },
+            { name: 'BRI', role: 'KUR' },
           ],
         },
       ],
-      note: 'Rencana pengembangan tim; urutan dan target dapat menyesuaikan hasil pilot.',
+      note: 'Calon mitra yang kami sasar, belum ada kerja sama. Rencana dapat menyesuaikan hasil pilot. Data mitra: Katadata (Nov 2026), YesPress (Jul 2026).',
     },
     {
       kind: 'closing',
       id: 'penutup',
       label: 'Coba',
-      pill: 'Closing',
       title: 'Cek dulu, baru pasang harga.',
       body: 'Coba dengan produkmu sendiri. Gratis, tanpa daftar.',
+      shots: [
+        { src: '/pitch/app-kloter.webp', label: 'Patungan Grosir' },
+        { src: '/pitch/app-simulasi.webp', label: 'Lab Simulasi' },
+        { src: '/pitch/app-studio.webp', label: 'Studio Harga' },
+      ],
     },
     {
       kind: 'sources',
@@ -608,6 +593,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
         { ref: 'Katadata, 9 Jun 2026', detail: 'Permendag 19/2026: transparansi biaya, hak keberatan penjual' },
         { ref: 'Mandiri Business Survey 2025, via Kontan (21 Des 2025)', detail: 'Tantangan UKM: persaingan 52%, daya beli 38%, bahan baku 32%' },
         { ref: 'Perbanas, via Katadata (18 Jun 2026)', detail: 'Bahan baku 70% biaya UMKM formal' },
+        { ref: 'Katadata, 5 Nov 2026; YesPress, Jul 2026', detail: 'linkumkm by BRI 17,66 jt pengguna; Ralali 22.000+ supplier' },
         { ref: 'Mesin LABAMAX', detail: 'Tarif kanal publik 2026; simulasi 300 pembeli dan 1.000 percobaan' },
       ],
     },

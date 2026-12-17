@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Compass, Presentation } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { PitchDeck } from '../components/PitchDeck';
+import { TestimonialsSection } from '../components/TestimonialsSection';
 import { ScrollRevealText } from '../components/ScrollRevealText';
 import { simulateBuyers } from '../lib/core/buyer-simulator';
 import { evaluateAllChannels, evaluateChannel, formatRupiah } from '../lib/core/channel-fees';
@@ -72,6 +73,7 @@ export function LandingPage({
       maxAdSpendRp: story.maxAdSpendRp,
       hargaAman: story.hargaAmanMinimum,
       targetMarginPct: base.targetMarginPct,
+      optimalMarginPct: evaluateChannel({ ...base, hargaJual: sim.optimalPricePoint.hargaJual }, tokpedRule).marginPct,
       channels: evaluateAllChannels(base, channelRules).map((c) => ({
         name: c.shortName,
         labaPerUnit: c.labaBersihPerUnit,
@@ -187,7 +189,7 @@ export function LandingPage({
               className="chip lift gap-1.5 text-ink"
             >
               <Presentation className="h-3.5 w-3.5 text-electric" strokeWidth={2} aria-hidden="true" />
-              Pitch deck
+              Meet Labamax
             </button>
           </div>
         </div>
@@ -422,6 +424,9 @@ export function LandingPage({
           />
         </div>
       </section>
+
+      {/* ------------------------------------------- People using LABAMAX */}
+      <TestimonialsSection />
 
       {/* --------------------------------------------------------- Sources */}
       <footer>
