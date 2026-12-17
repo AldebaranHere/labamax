@@ -76,6 +76,7 @@ export function LandingPage({
   const kloter = kloters.find((k) => k.linkedPresetId === preset.id) ?? kloters[0];
 
   // "Meet LABAMAX" deck: same engines, same demo product, so numbers agree with the app
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const deck = useMemo(() => {
     const kloterEv = kloter ? evaluateChannel(applyKloterToSku(base, kloter), tokpedRule) : null;
     const shockPct = 10;
@@ -425,23 +426,22 @@ export function LandingPage({
         aria-labelledby="meet-title"
         className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-7xl scroll-mt-16 flex-col justify-center px-5 pb-12 pt-5 sm:px-8 sm:pb-14 sm:pt-6"
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-          <div>
-            <p className="mono text-ink-muted">meet labamax</p>
-            <h2
-              id="meet-title"
-              className="display mt-1 text-[clamp(1.625rem,3.4svh,2.5rem)] leading-[1.06] text-ink"
-            >
-              Kenalan sama <span className="hl-mark hl-mark-late">LABAMAX</span>.
-            </h2>
-          </div>
-          <p className="max-w-sm text-xs leading-relaxed text-ink-muted sm:text-right sm:text-sm">
-            Dari data UMKM dan potongan marketplace, ke tiga alat yang menjawabnya. Geser slide, atau buka layar penuh untuk presentasi.
-          </p>
+        <div className="overflow-hidden text-center">
+          <h2
+            id="meet-title"
+            className={`display text-[clamp(1.625rem,3.4svh,2.5rem)] leading-[1.06] text-ink transition-all duration-300 ease-out ${
+              activeSlideIndex === 0
+                ? 'pointer-events-none translate-y-4 opacity-0'
+                : 'translate-y-0 opacity-100'
+            }`}
+          >
+            Kenalan sama <span className="hl-mark hl-mark-late">LABAMAX</span>.
+          </h2>
         </div>
         <div className="mt-4 sm:mt-5">
           <PitchDeck
             slides={deck}
+            onSlideChange={setActiveSlideIndex}
             actions={[
               { label: 'Hitung labaku', onClick: onOpenStudio, primary: true },
               ...(onStartTour ? [{ label: 'Lihat cara pakainya', onClick: onStartTour }] : []),

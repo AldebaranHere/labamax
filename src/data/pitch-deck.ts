@@ -566,7 +566,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
     {
       kind: 'closing',
       id: 'penutup',
-      label: 'Coba',
+      label: 'Try it out',
       title: 'Cek dulu, baru pasang harga.',
       body: 'Coba dengan produkmu sendiri. Gratis, tanpa daftar.',
       shots: [

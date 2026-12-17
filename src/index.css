@@ -1241,8 +1241,9 @@ header.sticky { view-transition-name: site-header; }
 @media (min-width: 768px) {
   .deck:not(:fullscreen) {
     display: grid;
-    grid-template-columns: 10.5rem minmax(0, 1fr) 3rem;
+    grid-template-columns: minmax(6rem, 10.5rem) minmax(0, 1fr) minmax(6rem, 10.5rem);
     align-items: center;
+    justify-content: center;
     gap: 1.25rem;
     width: min(100%, calc(16rem + (100svh - 10.5rem) * 16 / 9));
     margin-inline: auto;
@@ -1253,7 +1254,9 @@ header.sticky { view-transition-name: site-header; }
     gap: 0.75rem;
     min-width: 0;
     align-self: stretch;
+    align-items: flex-end;
     justify-content: center;
+    text-align: right;
   }
   .deck:not(:fullscreen) .deck-count {
     display: flex;
@@ -1852,12 +1855,12 @@ header.sticky { view-transition-name: site-header; }
 .deck-sections { display: flex; flex: 1; gap: 10px; min-width: 0; }
 .deck-section { display: flex; flex-direction: column; flex-basis: 0; min-width: 0; }
 .deck-section:not([data-labelled]) { flex-grow: 0 !important; flex-basis: 22px; }
-.deck-section-label { height: 18px; padding: 0; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--ink-secondary); transition: color 0.2s ease; }
+.deck-section-label { height: 18px; padding: 0; overflow: hidden; text-align: right; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--ink-secondary); transition: color 0.2s ease; }
 button.deck-section-label:hover { color: var(--ink-primary); }
 .deck-section[data-active] .deck-section-label { color: var(--electric); font-weight: 600; }
 .deck-section .deck-progress { display: flex; gap: 3px; }
 .deck-buttons { display: flex; flex-shrink: 0; align-items: center; gap: 0.375rem; }
-.deck-count { align-self: center; }
+.deck-count { align-self: flex-end; text-align: right; }
 .deck:fullscreen .deck-section-label { color: rgb(255 255 255 / 0.55); }
 .deck:fullscreen .deck-section[data-active] .deck-section-label { color: var(--ice); }
 @media (max-width: 639px) {

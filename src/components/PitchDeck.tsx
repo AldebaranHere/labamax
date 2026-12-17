@@ -12,6 +12,7 @@ interface PitchDeckProps {
   slides: PitchSlide[];
   /** Buttons on the closing slide (e.g. open Studio, start the tour). */
   actions?: PitchDeckAction[];
+  onSlideChange?: (index: number) => void;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -21,8 +22,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * Arrow keys, swipe, or the bar below to move; full screen for presenting.
  * Slide text is sized in container units, so it scales with the stage.
  */
-export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
+export function PitchDeck({ slides, actions = [], onSlideChange }: PitchDeckProps) {
   const [index, setIndex] = useState(0);
+  useEffect(() => {
+    onSlideChange?.(index);
+  }, [index, onSlideChange]);
   const [fullscreen, setFullscreen] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -103,8 +107,8 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
       onKeyDown={onKeyDown}
     >
       {/* Left rail on desktop (Google Docs tabs), compact footer strip on mobile */}
-      <aside className="deck-rail" aria-label="Daftar bagian slide">
-        <div className="deck-count" aria-hidden="true">
+      <aside className="deck-rail group md:col-start-1 md:row-start-1" aria-label="Daftar bagian slide">
+        <div className="deck-count flex flex-col items-end text-right" aria-hidden="true">
           <span className="deck-count-num">
             <span className="text-ink">{pad(index + 1)}</span> / {pad(total)}
           </span>
@@ -114,6 +118,7 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
 
         <nav className="deck-sections" aria-label="Bagian presentasi">
           {groups.map((g) => {
+            if (!g.section && g.start === 0) return null;
             const active = index >= g.start && index < g.start + g.count;
             return (
               <div
@@ -126,7 +131,7 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
                 {g.section ? (
                   <button
                     type="button"
-                    className="deck-section-label"
+                    className="deck-section-label w-full text-right"
                     onClick={() => go(g.start)}
                     aria-current={active ? 'true' : undefined}
                   >
@@ -135,22 +140,6 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
                 ) : (
                   <span className="deck-section-label" aria-hidden="true" />
                 )}
-                <div className="deck-progress">
-                  {slides.slice(g.start, g.start + g.count).map((slide, j) => {
-                    const i = g.start + j;
-                    return (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        onClick={() => go(i)}
-                        aria-label={`Slide ${i + 1}: ${slide.label}`}
-                        aria-current={i === index ? 'step' : undefined}
-                        className="deck-tick"
-                        data-on={i <= index || undefined}
-                      />
-                    );
-                  })}
-                </div>
               </div>
             );
           })}
@@ -186,9 +175,35 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
         ))}
       </div>
 
+      {/* Group 2: Progress bars underneath the carousel, grouped by title */}
+      <div className="mt-3 flex w-full items-center gap-3 md:col-start-2" aria-label="Progres slide">
+        {groups.map((g) => (
+          <div
+            key={g.start}
+            className="deck-progress flex min-w-0 items-center gap-1"
+            style={{ flexGrow: g.count, flexBasis: 0 }}
+          >
+            {slides.slice(g.start, g.start + g.count).map((slide, j) => {
+              const i = g.start + j;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-label={`Slide ${i + 1}: ${slide.label}`}
+                  aria-current={i === index ? 'step' : undefined}
+                  className="deck-tick flex-1"
+                  data-on={i <= index || undefined}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
       {/* Right rail on desktop (vertical nav + fullscreen), inline controls on mobile */}
-      <div className="deck-buttons">
-        <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Slide sebelumnya" className="deck-nav">
+      <div className="deck-buttons items-start justify-self-start md:col-start-3 md:row-start-1">
+        <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Slide sebelumnya" className="deck-nav deck-nav-primary">
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         </button>
         <button
@@ -206,7 +221,7 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
             onClick={toggleFullscreen}
             aria-label={fullscreen ? 'Keluar layar penuh' : 'Presentasi layar penuh'}
             title={fullscreen ? 'Keluar layar penuh' : 'Presentasi layar penuh'}
-            className="deck-nav"
+            className="deck-nav deck-nav-primary"
           >
             {fullscreen ? (
               <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -240,6 +255,9 @@ function SlideBody({
           <div className="ds-fill">
             <SlidePills slide={slide} />
             <div className="ds-push">
+              <p className="mb-1.5 text-sm font-bold tracking-wide text-white/85 sm:text-base">
+                Yuk kenalan sama
+              </p>
               <h3 className="ds-hero">{slide.title}</h3>
               <p className="ds-tagline">{slide.tagline}</p>
             </div>
