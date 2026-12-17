@@ -1,17 +1,18 @@
 import type { ChannelId } from '../core/types';
 
 /**
- * Presentation-only identity per channel: a coloured avatar with an
+ * Presentation-only identity per channel: a blue-scale avatar with an
  * initial (not a logo) so people recognise each marketplace at a glance.
  */
 export const CHANNEL_META: Record<
   ChannelId,
   { initial: string; color: string; tint: string; nickname: string }
 > = {
-  tokopedia: { initial: 'T', color: '#16A34A', tint: '#F0FDF4', nickname: 'Marketplace' },
-  shopee: { initial: 'S', color: '#F97316', tint: '#FFF7ED', nickname: 'Marketplace' },
-  gofood: { initial: 'G', color: '#E11D48', tint: '#FFF1F2', nickname: 'Pesan-antar' },
-  direct: { initial: 'Q', color: '#4F46E5', tint: '#EEF2FF', nickname: 'Jual langsung' },
+  // Monochrome brand blues: green/red are reserved for profit/loss.
+  tokopedia: { initial: 'T', color: '#172C58', tint: '#E9F4FC', nickname: 'Marketplace' },
+  shopee: { initial: 'S', color: '#087DC1', tint: '#E9F4FC', nickname: 'Marketplace' },
+  gofood: { initial: 'G', color: '#4A93C9', tint: '#E9F4FC', nickname: 'Pesan-antar' },
+  direct: { initial: 'Q', color: '#080F1E', tint: '#E9F4FC', nickname: 'Jual langsung' },
 };
 
 export function channelMeta(id: ChannelId) {

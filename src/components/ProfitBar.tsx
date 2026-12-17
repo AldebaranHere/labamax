@@ -15,7 +15,7 @@ const SEGMENTS = [
   { key: 'hpp', label: 'HPP', color: 'var(--bar-hpp)' },
   { key: 'promo', label: 'Promo', color: 'var(--bar-promo)' },
   { key: 'fees', label: 'Potongan kanal', color: 'var(--bar-fee)' },
-  { key: 'laba', label: 'Laba bersih', color: 'var(--accent)' },
+  { key: 'laba', label: 'Laba bersih', color: 'var(--bar-laba)' },
 ] as const;
 
 /**
@@ -59,7 +59,7 @@ export function ProfitBar({
         aria-label={label}
         className={`relative flex w-full gap-0.5 overflow-hidden rounded-full ${
           size === 'sm' ? 'h-2' : 'h-3'
-        } ${isLoss ? 'ring-2 ring-[#E11D48]/30 ring-offset-1' : ''}`}
+        } ${isLoss ? 'ring-2 ring-loss/30 ring-offset-1' : ''}`}
       >
         {SEGMENTS.map((seg) => (
           <span

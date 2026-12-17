@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useMemo, useState, type CSSProperties } from 'react';
+import { MapPin, Plus } from 'lucide-react';
 import { JoinKloterDialog } from '../components/JoinKloterDialog';
-import { Masthead } from '../components/Masthead';
 import { KloterCard } from '../components/KloterCard';
+import { KloterLiveBoard } from '../components/KloterLiveBoard';
 import { KloterRecapDialog } from '../components/KloterRecapDialog';
 import { OpenKloterDialog } from '../components/OpenKloterDialog';
 import { ShareKloterDialog } from '../components/ShareKloterDialog';
@@ -10,6 +10,8 @@ import type { ChannelRule, KloterBatch } from '../lib/core/types';
 
 interface KloterPageProps {
   kloters: KloterBatch[];
+  activePresetId: string;
+  productName: string;
   channelRules: ChannelRule[];
   highlightedKloterId?: string | null;
   activeAppliedKloterId?: string | null;
@@ -25,6 +27,8 @@ interface KloterPageProps {
 
 export function KloterPage({
   kloters,
+  activePresetId,
+  productName,
   channelRules,
   highlightedKloterId,
   activeAppliedKloterId,
@@ -52,6 +56,21 @@ export function KloterPage({
     return kloters.filter((k) => k.kecamatan === selectedDistrict);
   }, [kloters, selectedDistrict]);
 
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const focusKloter = (id: string) => {
+    setSelectedDistrict('Semua');
+    setFocusId(id);
+    window.setTimeout(() => {
+      document.getElementById(`kloter-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 30);
+    window.setTimeout(() => setFocusId((cur) => (cur === id ? null : cur)), 2600);
+  };
+  const avgHemat = kloters.length
+    ? Math.round(
+        (kloters.reduce((s, k) => s + (1 - k.hargaGrosirUnit / k.hargaEceranUnit), 0) / kloters.length) * 100
+      )
+    : 0;
+
   const recapBatch = useMemo(
     () => kloters.find((k) => k.id === recapBatchId) ?? null,
     [kloters, recapBatchId]
@@ -75,68 +94,66 @@ export function KloterPage({
   };
 
   return (
-    <main className="page space-y-8">
-      <Masthead
-        title="Patungan Grosir"
-        dek="Gabung patungan bahan baku dan kemasan dengan UMKM sekecamatan, tembus MOQ pabrik (hemat 30–42%), lalu bawa HPP grosirnya ke Studio Harga."
-        actions={
-          <button type="button" onClick={() => setOpenDialog(true)} className="btn btn-outline btn-sm">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Buka kloter baru
-          </button>
-        }
-      />
-
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <dl className="flex gap-8">
-          <div>
-            <dt className="label-xs">Kloter terbuka</dt>
-            <dd className="figure mt-1 text-3xl text-ink">
-              {kloters.filter((k) => k.status !== 'KUOTA_PENUH').length}
-            </dd>
-          </div>
-          <div>
-            <dt className="label-xs">UMKM ikut</dt>
-            <dd className="figure mt-1 text-3xl text-ink">
-              {kloters.reduce((n, k) => n + k.participants.length, 0)}
-            </dd>
-          </div>
-          <div>
-            <dt className="label-xs">Kuota penuh</dt>
-            <dd className="figure mt-1 text-3xl text-accent">
-              {kloters.filter((k) => k.status === 'KUOTA_PENUH').length}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <div className="seg w-max" role="group" aria-label="Filter kecamatan Semarang">
-            {districts.map((dist) => (
-              <button
-                key={dist}
-                type="button"
-                aria-pressed={selectedDistrict === dist}
-                onClick={() => setSelectedDistrict(dist)}
-                className="seg-item inline-flex items-center gap-1 whitespace-nowrap"
-              >
-                {dist === 'Semua' ? 'Semua kecamatan' : dist}
-              </button>
-            ))}
-          </div>
+    <main className="mx-auto max-w-6xl px-5 pb-28 pt-10 sm:px-8 sm:pt-14 md:pb-20">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-xl">
+          <p className="mono rise text-ink-muted">patungan grosir <span className="text-line-strong">/</span> semarang</p>
+          <h1 className="display rise mt-4 text-4xl text-ink sm:text-5xl" style={{ '--d': '80ms' } as CSSProperties}>
+            Beli bareng, modal turun.
+          </h1>
+          <p className="rise mt-3 text-base text-ink-muted" style={{ '--d': '160ms' } as CSSProperties}>
+            Rata-rata hemat <span className="font-bold text-ink">{avgHemat}%</span> · DP {kloters[0]?.dpPercent ?? 30}%
+          </p>
         </div>
+        <button type="button" onClick={() => setOpenDialog(true)} className="btn btn-secondary rise shrink-0" style={{ '--d': '200ms' } as CSSProperties}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          Buka kloter baru
+        </button>
       </div>
 
-      <section
-        aria-label="Daftar kloter patungan aktif"
-        data-tour="kloter-catalog"
-        className="grid grid-cols-1 gap-6 lg:grid-cols-2"
+      <div className="rise mt-8" style={{ '--d': '240ms' } as CSSProperties}>
+        <KloterLiveBoard
+          kloters={kloters}
+          channelRules={channelRules}
+          activePresetId={activePresetId}
+          productName={productName}
+          onFocus={focusKloter}
+          onApplyToStudio={onApplyKloterToStudio}
+        />
+      </div>
+
+      <div
+        role="group"
+        aria-label="Filter kecamatan"
+        className="-mx-5 mt-10 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
       >
+        {districts.map((dist) => (
+          <button
+            key={dist}
+            type="button"
+            aria-pressed={selectedDistrict === dist}
+            onClick={() => setSelectedDistrict(dist)}
+            className="chip shrink-0"
+          >
+            {dist === 'Semua' ? (
+              <>
+                <MapPin className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                Semua kecamatan
+              </>
+            ) : (
+              dist
+            )}
+          </button>
+        ))}
+      </div>
+
+      <section aria-label="Daftar kloter patungan aktif" data-tour="kloter-catalog" className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {visibleKloters.map((batch) => (
           <KloterCard
             key={batch.id}
             batch={batch}
             channelRules={channelRules}
-            isHighlighted={highlightedKloterId === batch.id}
+            isHighlighted={highlightedKloterId === batch.id || focusId === batch.id}
             isAppliedToStudio={activeAppliedKloterId === batch.id}
             onRequestJoin={(b, qty) => setJoinRequest({ batch: b, qty })}
             onOpenRecap={(b) => setRecapBatchId(b.id)}
@@ -146,11 +163,10 @@ export function KloterPage({
         ))}
       </section>
 
-      <footer className="border-t border-(--hair) pt-4 text-xs leading-relaxed text-ink-muted">
-        <strong className="text-ink">Cara kerja.</strong> Tiap UMKM mengunci porsi dengan DP komitmen 30%. Saat kuota
-        100%, LABAMAX menerbitkan rekap tagihan dan titik ambil (drop point) kecamatan. Dasar riset: pembelian
-        bersama (<em>Tella &amp; Virolainen, 2005</em>; <em>Nollet &amp; Beaulieu, 2005</em>).
-      </footer>
+      <p className="mt-14 max-w-3xl text-xs leading-relaxed text-ink-muted">
+        <span className="font-semibold text-ink">Cara kerja.</span> Kunci porsi dengan DP 30%. Saat kuota penuh, rekap
+        tagihan dan titik ambil terbit. Rujukan: Tella &amp; Virolainen (2005), Nollet &amp; Beaulieu (2005).
+      </p>
 
       <JoinKloterDialog
         batch={joinRequest?.batch ?? null}

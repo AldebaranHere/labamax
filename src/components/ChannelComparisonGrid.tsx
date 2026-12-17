@@ -1,8 +1,8 @@
-import { CheckCircle2, AlertTriangle, ChevronRight, ShieldAlert } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { ChannelAvatar } from './ChannelAvatar';
-import { RoasFloor } from './RoasFloor';
 import { formatRupiah } from '../lib/core/channel-fees';
 import type { ChannelEvaluation, ChannelId } from '../lib/core/types';
+import { formatPct, statusMeta } from '../lib/ui/status';
 import { ProfitBar, ProfitLegend } from './ProfitBar';
 
 interface ChannelComparisonGridProps {
@@ -12,110 +12,64 @@ interface ChannelComparisonGridProps {
   onApplyChannelSafePrice: (safePrice: number) => void;
 }
 
-function StatusBadge({ status }: { status: ChannelEvaluation['status'] }) {
-  if (status === 'RUGI_KRITIS') {
-    return (
-      <span className="badge badge-danger shrink-0">
-        <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Rugi · Diblokir
-      </span>
-    );
-  }
-  if (status === 'MARGIN_TIPIS') {
-    return (
-      <span className="badge badge-warn shrink-0">
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Tipis
-      </span>
-    );
-  }
-  return (
-    <span className="badge badge-safe shrink-0">
-      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      Aman
-    </span>
-  );
-}
-
+/** Ranked list of channels: one number per row, details on demand. */
 export function ChannelComparisonGrid({
   evaluations,
   selectedChannelId,
   onSelectChannel,
   onApplyChannelSafePrice,
 }: ChannelComparisonGridProps) {
+  const ranked = [...evaluations].sort((a, b) => b.labaBersihPerUnit - a.labaBersihPerUnit);
+
   return (
-    <section aria-label="Perbandingan margin bersih per kanal">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+    <section aria-label="Perbandingan laba bersih per kanal">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="sec-title">Laba bersih per kanal</h2>
-          <p className="mt-0.5 text-[13px] text-ink-muted">
-            Ketuk kanal untuk melihat kurva harga terbaiknya.
-          </p>
+          <h2 className="heading text-xl text-ink">Perbandingan kanal</h2>
+          <p className="mt-1 text-sm text-ink-muted">Urut dari laba tertinggi.</p>
         </div>
         <ProfitLegend />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {evaluations.map((ev) => {
+      <ul className="mt-5 divide-y divide-line border-y border-line">
+        {ranked.map((ev) => {
           const isSelected = ev.channelId === selectedChannelId;
-          const isLoss = ev.labaBersih <= 0;
-          const marginTone = isLoss
-            ? 'text-danger-fg'
-            : ev.status === 'MARGIN_TIPIS'
-              ? 'text-warn-fg'
-              : 'text-safe-fg';
+          const meta = statusMeta(ev.status);
+          const isLoss = ev.labaBersihPerUnit <= 0;
 
           return (
-            <article
+            <li
               key={ev.channelId}
-              data-status={ev.status}
-              className={`panel relative flex flex-col overflow-hidden p-5 transition-shadow duration-150 ${
-                isSelected ? 'shadow-[0_0_0_2px_var(--ink-primary)]' : 'hover:shadow-[0_0_0_1px_var(--hair-strong)]'
-              }`}
+              className={`group -mx-3 rounded-2xl px-3 py-5 transition-colors duration-200 sm:-mx-4 sm:px-4 ${isSelected ? 'bg-frost/70' : 'hover:bg-white/70'}`}
             >
-              {isLoss && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#DC2626]" />}
               <button
                 type="button"
                 onClick={() => onSelectChannel(ev.channelId)}
                 aria-pressed={isSelected}
-                className="-m-2 rounded-[10px] p-2 text-left"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <ChannelAvatar id={ev.channelId} size={36} />
-                    <div className="min-w-0">
-                      <h3 className="truncate text-sm font-semibold text-ink" title={ev.channelName}>
-                        {ev.channelName}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        Per pesanan ({ev.bundleQty}× pcs)
-                      </p>
-                    </div>
-                  </div>
-                  <StatusBadge status={ev.status} />
-                </div>
-
-                <div className="mt-4 flex items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="block text-xs text-ink-muted">
-                      Laba bersih{ev.bundleQty > 1 ? ' / unit' : ''}
-                    </span>
-                    <span
-                      className={`figure mt-1 block text-[length:clamp(1.375rem,2.4vw,2rem)] leading-tight wrap-anywhere ${
-                        isLoss ? 'text-danger-fg' : 'text-ink'
-                      }`}
-                    >
-                      {formatRupiah(ev.labaBersihPerUnit)}
-                    </span>
-                  </div>
-                  <span
-                    className={`font-mono-num shrink-0 text-lg font-semibold leading-none ${marginTone}`}
-                  >
-                    {ev.marginPct.toFixed(1)}%
+                className="w-full rounded-xl text-left"
+              >                <div className="flex items-center gap-4">
+                  <span className="transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-110">
+                    <ChannelAvatar id={ev.channelId} size={40} />
                   </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2">
+                      <span className="truncate text-[15px] font-semibold text-ink">{ev.channelName}</span>
+                      {isSelected && <span className="badge badge-neutral hidden sm:inline-flex">Utama</span>}
+                    </p>
+                    <p className="mt-0.5 text-sm text-ink-muted">
+                      Harga aman min <span className="font-mono-num text-ink">{formatRupiah(ev.hargaAmanMinimum)}</span>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className={`metric text-xl sm:text-2xl ${isLoss ? 'text-danger-fg' : 'text-ink'}`}>
+                      {formatRupiah(ev.labaBersihPerUnit)}
+                    </p>
+                    <p className={`font-mono-num mt-1 text-sm font-medium ${meta.text}`}>
+                      {formatPct(ev.marginPct)} · {meta.label}
+                    </p>
+                  </div>
                 </div>
-
-                <div className="mt-4">
+                <div className="mt-4 sm:pl-14">
                   <ProfitBar
                     grossRp={ev.hargaKotorOrder}
                     hppRp={ev.effectiveHpp}
@@ -127,71 +81,53 @@ export function ChannelComparisonGrid({
                 </div>
               </button>
 
-              <details className="disclosure mt-4">
-                <summary className="flex min-h-11 items-center justify-between rounded-xl px-1 text-[13px] font-medium text-ink-muted hover:text-ink">
-                  <span>
-                    Rincian potongan{' '}
-                    <span className="font-mono-num text-ink">
-                      −{formatRupiah(ev.totalPotongan)}
-                    </span>
-                  </span>
-                  <ChevronRight className="chev h-4 w-4" aria-hidden="true" />
+              <details className="disclosure mt-2 sm:pl-14">
+                <summary className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink">
+                  Rincian potongan
+                  <ChevronRight className="chev h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </summary>
-                <dl className="ios-group mt-2">
-                  <div className="ios-row">
-                    <dt className="text-ink-muted">Harga setelah promo</dt>
-                    <dd className="font-mono-num text-ink">{formatRupiah(ev.hargaSetelahPromo)}</dd>
+                <dl className="mt-1 max-w-lg">
+                  <div className="kv">
+                    <dt>Harga setelah promo</dt>
+                    <dd>{formatRupiah(ev.hargaSetelahPromo)}</dd>
                   </div>
-                  <div className="ios-row">
-                    <dt className="text-ink-muted">HPP efektif ({ev.bundleQty}×)</dt>
-                    <dd className="font-mono-num text-ink">−{formatRupiah(ev.effectiveHpp)}</dd>
+                  <div className="kv">
+                    <dt>Modal ({ev.bundleQty}×)</dt>
+                    <dd>−{formatRupiah(ev.effectiveHpp)}</dd>
                   </div>
                   {ev.breakdown.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`ios-row ${item.isSavings ? 'bg-accent-tint text-accent' : ''}`}
-                    >
-                      <dt className={item.isSavings ? 'font-medium' : 'text-ink-muted'}>{item.label}</dt>
-                      <dd className="font-mono-num shrink-0">
+                    <div key={item.id} className="kv">
+                      <dt>{item.label}</dt>
+                      <dd className={item.isSavings ? '!text-safe-fg' : ''}>
                         {item.amountRp < 0
                           ? `+${formatRupiah(Math.abs(item.amountRp))}`
                           : `−${formatRupiah(item.amountRp)}`}
                       </dd>
                     </div>
                   ))}
-                  <div className="ios-row font-semibold text-ink">
-                    <dt>Total potongan kanal</dt>
-                    <dd className="font-mono-num">−{formatRupiah(ev.totalPotongan)}</dd>
+                  <div className="kv">
+                    <dt>Batas biaya iklan</dt>
+                    <dd>
+                      {ev.roasFloor === null
+                        ? 'Tidak layak iklan'
+                        : `${formatRupiah(ev.maxAdSpendRp)} · ROAS ${ev.roasFloor}×`}
+                    </dd>
                   </div>
                 </dl>
-              </details>
-
-              <RoasFloor roas={ev.roasFloor} maxAdSpendRp={ev.maxAdSpendRp} warning={ev.roasWarning} />
-
-              <div className="mt-auto pt-2">
-              <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[13px]">
-                <span className="min-w-0 text-ink-muted">
-                  Harga aman min{' '}
-                  <strong className="font-mono-num font-semibold text-ink">
-                    {formatRupiah(ev.hargaAmanMinimum)}
-                  </strong>
-                </span>
-
                 {ev.status !== 'AMAN' && (
                   <button
                     type="button"
                     onClick={() => onApplyChannelSafePrice(ev.hargaAmanMinimum)}
-                    className="btn btn-outline btn-sm"
+                    className="btn btn-secondary btn-sm mt-3"
                   >
-                    Pakai harga ini
+                    Pakai <span className="font-mono-num">{formatRupiah(ev.hargaAmanMinimum)}</span>
                   </button>
                 )}
-              </div>
-              </div>
-            </article>
+              </details>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

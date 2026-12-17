@@ -1,7 +1,6 @@
 import { useMemo, type CSSProperties } from 'react';
 import { ArrowRight, Download, Printer } from 'lucide-react';
-import { Masthead } from '../components/Masthead';
-import { ProjectionCard } from '../components/ProjectionCard';
+import { formatCompactRp } from '../lib/ui/status';
 import { BuyerSwarmCanvas } from '../components/BuyerSwarmCanvas';
 import { MaterialShockPanel } from '../components/MaterialShockPanel';
 import { compareEceranVsKloter } from '../lib/core/buyer-simulator';
@@ -17,6 +16,8 @@ import type {
   SkuPreset,
 } from '../lib/core/types';
 import { SKU_PRESETS } from '../lib/storage/demo-store';
+import { PRICE_POS_MAX, priceSlider } from '../lib/ui/price-range';
+import { CohortPictogram } from '../components/CohortPictogram';
 
 interface BuyerSimPageProps {
   activePresetId: string;
@@ -29,13 +30,14 @@ interface BuyerSimPageProps {
   evaluations: ChannelEvaluation[];
   selectedChannelId: ChannelId;
   simulation: BuyerSimulationResult;
-  simComputeMs?: number;
   onSelectPreset: (preset: SkuPreset) => void;
   onUpdateSku: (patch: Partial<SkuInput>) => void;
   onSelectChannel: (channelId: ChannelId) => void;
   onOpenKloterPage: (kloterId?: string) => void;
   onExportCsv: () => void;
   onPrintReport: () => void;
+  /** How long the 300-buyer + Monte Carlo run took (ms), shown as a speed proof. */
+  simComputeMs?: number;
 }
 
 function sliderProgressStyle(
@@ -48,15 +50,6 @@ function sliderProgressStyle(
   return { '--slider-progress': `${pct.toFixed(1)}%` } as CSSProperties;
 }
 
-const COHORT_NOTES: Record<string, string> = {
-  mahasiswa: '35% populasi · Daya beli 0,85×–1,02× harga acuan, peka promo.',
-  pemburu_promo:
-    '30% populasi · Konversi melonjak saat diskon promo ≥ 10%.',
-  pelanggan_loyal:
-    '20% populasi · Toleransi hingga 1,22× harga acuan, percaya kanal langsung.',
-  pembeli_hadiah:
-    '15% populasi · Toleransi hingga 1,35× harga acuan, sensitivitas promo rendah.',
-};
 
 export function BuyerSimPage({
   activePresetId,
@@ -69,24 +62,16 @@ export function BuyerSimPage({
   evaluations,
   selectedChannelId,
   simulation,
-  simComputeMs,
   onSelectPreset,
   onUpdateSku,
   onSelectChannel,
   onOpenKloterPage,
   onExportCsv,
   onPrintReport,
+  simComputeMs,
 }: BuyerSimPageProps) {
-  const priceStep = referencePriceRp <= 40000 ? 500 : 1000;
-  const minPrice = Math.max(
-    5000,
-    Math.round((referencePriceRp * 0.5) / priceStep) * priceStep
-  );
-  const maxPrice = Math.max(
-    minPrice + 50000,
-    Math.round((Math.max(referencePriceRp, sku.hargaJual) * 1.8) / priceStep) *
-      priceStep
-  );
+  const slider = priceSlider(referencePriceRp);
+  const pricePos = slider.toPos(sku.hargaJual);
 
   const previewKloter = useMemo(() => {
     if (sku.activeKloterApplied) {
@@ -122,166 +107,156 @@ export function BuyerSimPage({
     );
   }, [sku, baselineSku, previewKloter, activeChannelRule]);
 
-  const e = eceranVsKloter;
-  const marginScale = Math.max(30, Math.ceil(Math.max(e.marginPctKloter, e.marginPctEceran, 0) / 10) * 10 + 10);
-  const marginW = (v: number) => `${Math.max(0, Math.min(100, (v / marginScale) * 100)).toFixed(1)}%`;
+  const { riskBand, optimalPricePoint } = simulation;
+
+  const lift = eceranVsKloter.tambahanLabaBulanan;
   const bepNote =
-    e.bepUnitEceran === null && e.bepUnitKloter !== null
-      ? `Berbalik dari rugi ke balik modal di ${e.bepUnitKloter} unit/bulan.`
-      : e.bepUnitEceran !== null && e.bepUnitKloter !== null
-        ? `Balik modal ${e.bepUnitEceran - e.bepUnitKloter} unit lebih cepat tiap bulan.`
-        : 'HPP grosir memangkas modal per unit secara permanen.';
+    eceranVsKloter.bepUnitEceran === null && eceranVsKloter.bepUnitKloter !== null
+      ? `Dari rugi jadi balik modal di ${eceranVsKloter.bepUnitKloter} unit per bulan.`
+      : eceranVsKloter.bepUnitEceran !== null && eceranVsKloter.bepUnitKloter !== null
+        ? `Balik modal ${eceranVsKloter.bepUnitEceran - eceranVsKloter.bepUnitKloter} unit lebih cepat tiap bulan.`
+        : 'Harga grosir memangkas modal per unit secara permanen.';
+
+  const risk = [
+    { key: 'p10', label: 'Hari sepi', sub: 'P10', value: riskBand.p10NetProfitRp, buyers: riskBand.p10ConvertedBuyers },
+    { key: 'p50', label: 'Hari normal', sub: 'P50', value: riskBand.p50NetProfitRp, buyers: riskBand.p50ConvertedBuyers },
+    { key: 'p90', label: 'Hari ramai', sub: 'P90', value: riskBand.p90NetProfitRp, buyers: riskBand.p90ConvertedBuyers },
+  ];
+
+  const canImprove =
+    optimalPricePoint.hargaJual !== sku.hargaJual &&
+    optimalPricePoint.totalNetProfitRp > simulation.totalNetProfitRp;
 
   return (
-    <main className="page space-y-12">
-      <Masthead
-        title="Lab Simulasi"
-        dek="Uji efek domino kenaikan bahan baku, bandingkan laba bulanan eceran vs. patungan grosir, lalu stress-test harga ke 300 pembeli."
-        actions={
-          <>
-            <button type="button" onClick={onExportCsv} className="btn btn-outline btn-sm">
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Export CSV
-            </button>
-            <button type="button" onClick={onPrintReport} className="btn btn-outline btn-sm">
-              <Printer className="h-4 w-4" aria-hidden="true" />
-              Cetak Laporan
-            </button>
-          </>
-        }
-      />
-
-      {/* Material Cost-Shock Ripple Simulator */}
-      <div data-tour="sim-shock">
-        <MaterialShockPanel channelRules={channelRules} kloters={kloters} onOpenKloterPage={onOpenKloterPage} />
-      </div>
-
-      {/* Before vs After: editorial split */}
-      <section aria-label="Perbandingan beli eceran vs patungan kloter" className="border-t border-ink pt-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="sec-title text-xl">Eceran vs. Kloter, 300 order/bulan</h2>
-            <p className="mt-1 text-[13px] text-ink-muted">
-              {e.channelName} · {previewKloter?.namaBarang}{' '}
-              <span className="font-mono-num text-ink">
-                {formatRupiah(previewKloter?.hargaEceranUnit ?? 0)} → {formatRupiah(previewKloter?.hargaGrosirUnit ?? 0)}
-              </span>
-              {sku.activeKloterApplied ? ' · kloter aktif' : ` · simulasi kloter ${previewKloter?.kecamatan ?? ''}`}
-            </p>
-          </div>
-          {!sku.activeKloterApplied && previewKloter && (
-            <button type="button" onClick={() => onOpenKloterPage(previewKloter.id)} className="btn btn-outline-accent btn-sm self-start sm:self-auto">
-              Lihat kloter ini
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+    <main className="mx-auto max-w-6xl px-5 pb-28 pt-10 sm:px-8 sm:pt-14 md:pb-20">
+      {/* Header */}
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-xl">
+          <p className="mono rise text-ink-muted">
+            lab simulasi <span className="text-line-strong">/</span> {sku.name.toLowerCase()}
+          </p>
+          {canImprove ? (
+            <>
+              <p className="rise mt-4 text-sm font-medium text-ink-muted" style={{ '--d': '60ms' } as CSSProperties}>
+                Harga sekarang → paling untung
+              </p>
+              <h1
+                className="display rise mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-4xl text-ink sm:text-5xl"
+                style={{ '--d': '80ms' } as CSSProperties}
+              >
+                <span className="text-ink-muted/70 line-through decoration-2">{formatRupiah(sku.hargaJual)}</span>
+                <ArrowRight className="h-7 w-7 self-center text-ink-muted sm:h-9 sm:w-9" strokeWidth={2.25} aria-label="ke" />
+                <span className="text-electric">{formatRupiah(optimalPricePoint.hargaJual)}</span>
+              </h1>
+              <p className="rise mt-4 flex flex-wrap items-center gap-2 text-base text-ink-muted" style={{ '--d': '160ms' } as CSSProperties}>
+                <span className="rounded-full bg-safe-bg px-2.5 py-1 font-semibold text-safe-fg">
+                  +{formatCompactRp(optimalPricePoint.totalNetProfitRp - simulation.totalNetProfitRp)} laba
+                </span>
+                dari 300 pembeli
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="rise mt-4 text-sm font-medium text-ink-muted" style={{ '--d': '60ms' } as CSSProperties}>
+                Harga sekarang
+              </p>
+              <h1 className="display rise mt-2 text-4xl text-ink sm:text-5xl" style={{ '--d': '80ms' } as CSSProperties}>
+                {formatRupiah(sku.hargaJual)}
+              </h1>
+              <p className="rise mt-4 flex flex-wrap items-center gap-2 text-base text-ink-muted" style={{ '--d': '160ms' } as CSSProperties}>
+                <span className="rounded-full bg-safe-bg px-2.5 py-1 font-semibold text-safe-fg">Sudah paling untung</span>
+                untuk 300 pembeli
+              </p>
+            </>
           )}
         </div>
-
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
-            {[
-              { k: 'Sebelum · beli eceran', laba: e.labaBulananEceran, m: e.marginPctEceran, bep: e.bepUnitEceran, accent: false },
-              { k: 'Sesudah · patungan kloter', laba: e.labaBulananKloter, m: e.marginPctKloter, bep: e.bepUnitKloter, accent: true },
-            ].map((row) => (
-              <div key={row.k}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className={`text-sm font-medium ${row.accent ? 'text-accent' : 'text-ink-muted'}`}>{row.k}</span>
-                  <span className={`figure text-2xl sm:text-3xl ${row.laba <= 0 ? 'text-danger-fg' : row.accent ? 'text-accent' : 'text-ink'}`}>
-                    {formatRupiah(row.laba)}
-                    <span className="ml-1 text-xs font-normal text-ink-muted">/bln</span>
-                  </span>
-                </div>
-                <div className="mt-2 h-2.5 w-full rounded-full bg-subtle" aria-hidden="true">
-                  <div
-                    className={`h-full rounded-full transition-[width] duration-500 ease-out ${row.accent ? 'bg-accent' : 'bg-[#94A3B8]'}`}
-                    style={{ width: marginW(row.m) }}
-                  />
-                </div>
-                <div className="mt-1.5 flex justify-between text-xs text-ink-muted">
-                  <span>
-                    Margin <span className="font-mono-num font-semibold text-ink">{row.m.toFixed(1)}%</span>
-                  </span>
-                  <span>
-                    BEP{' '}
-                    <span className="font-mono-num font-semibold text-ink">
-                      {row.bep !== null ? `${row.bep} unit` : 'tidak balik modal'}
-                    </span>
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-col justify-between rounded-[18px] bg-ink p-6 text-white lg:col-span-5">
-            <span className="font-mono-num text-[11px] uppercase tracking-[0.08em] text-[#94A3B8]">Tambahan laba / bulan</span>
-            <span className="figure mt-3 block text-[length:clamp(2.25rem,4.5vw,3.5rem)] text-[#6EE7B7]">
-              +{formatRupiah(e.tambahanLabaBulanan)}
-            </span>
-            <p className="mt-4 border-t border-white/15 pt-4 text-sm text-[#CBD5E1]">
-              Margin naik <span className="font-mono-num font-semibold text-white">+{e.marginGainPct.toFixed(1)} poin</span>. {bepNote}
-            </p>
+        <div className="rise flex flex-col gap-3 sm:items-end" style={{ '--d': '240ms' } as CSSProperties}>
+          <dl className="glass grid w-full grid-cols-3 gap-4 rounded-[24px] px-5 py-4 sm:w-auto sm:gap-6 sm:px-6 sm:py-5">
+            <div>
+              <dt className="mono text-ink-muted">beli</dt>
+              <dd className="metric mt-2 text-xl sm:text-2xl text-ink">
+                {simulation.beliCount}
+                <span className="text-sm text-ink-muted">/300</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="mono text-ink-muted">konversi</dt>
+              <dd className="metric mt-2 text-xl sm:text-2xl text-ink">{simulation.conversionPct.toFixed(0)}%</dd>
+            </div>
+            <div>
+              <dt className="mono text-ink-muted">laba</dt>
+              <dd className={`metric mt-2 text-xl sm:text-2xl ${simulation.totalNetProfitRp < 0 ? 'text-danger-fg' : 'text-ink'}`}>
+                {formatCompactRp(simulation.totalNetProfitRp)}
+              </dd>
+            </div>
+          </dl>
+          <div className="flex flex-wrap gap-1">
+          <button type="button" onClick={onExportCsv} className="btn btn-ghost btn-sm">
+            <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            Export CSV
+          </button>
+          <button type="button" onClick={onPrintReport} className="btn btn-ghost btn-sm">
+            <Printer className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />            Cetak laporan
+          </button>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* 300-buyer stress test */}
-      <section
-        aria-label="Stress-test 300 pembeli"
-        data-tour="sim-swarm"
-        className="space-y-6 border-t border-ink pt-8"
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2 className="sec-title text-xl">300 pembeli, satu harga</h2>
-            <p className="mt-1 text-[13px] text-ink-muted wrap-break-word">
-              {sku.name} · <span className="font-mono-num">{sku.bundleQty}× pcs{sku.sapaUmkmVerified ? ' · SAPA −50%' : ''}</span>
-            </p>
-          </div>
-          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <div className="seg w-max" role="group" aria-label="Pilih produk">
+      {/* Controls */}
+      <section aria-label="Produk dan harga yang diuji" className="glass mt-12 rounded-[28px] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Produk">
             {SKU_PRESETS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 aria-pressed={activePresetId === preset.id}
                 onClick={() => onSelectPreset(preset)}
-                className="seg-item whitespace-nowrap"
+                className="chip"
               >
                 {preset.label}
               </button>
             ))}
           </div>
-          </div>
+          <p className="font-mono-num text-sm text-ink-muted">
+            {sku.bundleQty > 1 ? `${sku.bundleQty} pcs/paket · ` : ''}
+            {sku.sapaUmkmVerified ? 'SAPA −50% · ' : ''}
+            {activeChannelRule.shortName}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-8 gap-y-4 border-y border-(--hair) py-4 md:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-6 md:grid-cols-2">
           <div>
             <div className="flex items-baseline justify-between">
               <label htmlFor="sim-slider-price" className="text-sm font-medium text-ink">
-                Harga jual / unit
+                Harga jual
               </label>
-              <span className="value-pill font-mono-num">{formatRupiah(sku.hargaJual)}</span>
+              <span className="metric text-2xl text-ink">{formatRupiah(sku.hargaJual)}</span>
             </div>
             <input
               id="sim-slider-price"
               name="simHargaJual"
               type="range"
-              min={minPrice}
-              max={maxPrice}
-              step={priceStep}
-              value={sku.hargaJual}
+              min={0}
+              max={PRICE_POS_MAX}
+              step={1}
+              value={Math.round(pricePos)}
               aria-valuetext={formatRupiah(sku.hargaJual)}
-              style={sliderProgressStyle(sku.hargaJual, minPrice, maxPrice)}
-              onChange={(ev) => onUpdateSku({ hargaJual: Number(ev.target.value) })}
+              style={sliderProgressStyle(pricePos, 0, PRICE_POS_MAX)}
+              onChange={(e) => onUpdateSku({ hargaJual: slider.toPrice(Number(e.target.value)) })}
               className="studio-slider"
             />
+            <div className="font-mono-num mt-1 flex justify-between text-xs text-ink-muted">
+              <span>{formatRupiah(slider.min)}</span>
+              <span>{formatRupiah(slider.max)}</span>
+            </div>
           </div>
           <div>
             <div className="flex items-baseline justify-between">
               <label htmlFor="sim-slider-promo" className="text-sm font-medium text-ink">
-                Diskon promo / voucher
+                Diskon promo
               </label>
-              <span className="font-mono-num rounded-md bg-subtle px-1.5 py-0.5 text-sm font-semibold text-ink">{sku.diskonPromoPct}%</span>
+              <span className="metric text-2xl text-ink">{sku.diskonPromoPct}%</span>
             </div>
             <input
               id="sim-slider-promo"
@@ -293,74 +268,166 @@ export function BuyerSimPage({
               value={sku.diskonPromoPct}
               aria-valuetext={`${sku.diskonPromoPct} persen`}
               style={sliderProgressStyle(sku.diskonPromoPct, 0, 50)}
-              onChange={(ev) => onUpdateSku({ diskonPromoPct: Number(ev.target.value) })}
+              onChange={(e) => onUpdateSku({ diskonPromoPct: Number(e.target.value) })}
               className="studio-slider"
             />
           </div>
         </div>
+      </section>
 
+      {/* Eceran vs Patungan */}
+      <section aria-label="Beli eceran dibanding patungan grosir" className="glass mt-16 rounded-[32px] p-6 sm:p-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-xl">
+            <h2 className="heading text-2xl text-ink">Eceran atau patungan?</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">              300 pesanan/bulan · {previewKloter?.namaBarang ?? 'kloter'}{' '}
+              <span className="font-mono-num">
+                ({formatRupiah(previewKloter?.hargaEceranUnit ?? 0)} → {formatRupiah(previewKloter?.hargaGrosirUnit ?? 0)})
+              </span>
+              .
+            </p>
+          </div>
+          {!sku.activeKloterApplied && previewKloter && (
+            <button type="button" onClick={() => onOpenKloterPage(previewKloter.id)} className="btn btn-secondary shrink-0">
+              Gabung kloter
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="surface-ocean grain flex flex-col justify-between overflow-hidden rounded-[28px] p-7 lg:col-span-7">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-white/70">Tambahan laba / bulan</p>
+              <span className="badge badge-on-dark">
+                {sku.activeKloterApplied ? 'Kloter aktif' : `Simulasi Kec. ${previewKloter?.kecamatan ?? ''}`}
+              </span>
+            </div>
+            <p className="metric mt-10 text-[2.5rem] text-white sm:text-6xl lg:text-7xl">
+              {lift >= 0 ? '+' : ''}
+              {formatRupiah(lift)}
+            </p>
+            <p className="mt-4 text-[15px] text-white/75">{bepNote}</p>
+          </div>
+
+          <dl className="grid grid-cols-2 gap-8 self-center lg:col-span-5">
+            <div>
+              <dt className="mono text-ink-muted">beli eceran</dt>
+              <dd
+                className={`metric mt-3 text-2xl ${eceranVsKloter.labaBulananEceran <= 0 ? 'text-danger-fg' : 'text-ink'}`}
+              >
+                {formatRupiah(eceranVsKloter.labaBulananEceran)}
+              </dd>
+              <dd className="font-mono-num mt-3 text-sm text-ink-muted">
+                Margin {eceranVsKloter.marginPctEceran.toFixed(1)}%
+              </dd>
+              <dd className="font-mono-num mt-1 text-sm text-ink-muted">
+                BEP {eceranVsKloter.bepUnitEceran !== null ? `${eceranVsKloter.bepUnitEceran} unit` : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="mono text-electric">patungan grosir</dt>
+              <dd className="metric mt-3 text-2xl text-ink">{formatRupiah(eceranVsKloter.labaBulananKloter)}</dd>
+              <dd className="font-mono-num mt-3 text-sm text-ink-muted">
+                Margin {eceranVsKloter.marginPctKloter.toFixed(1)}%{' '}
+                <span className="text-safe-fg">+{eceranVsKloter.marginGainPct.toFixed(1)}</span>
+              </dd>
+              <dd className="font-mono-num mt-1 text-sm text-ink-muted">
+                BEP {eceranVsKloter.bepUnitKloter !== null ? `${eceranVsKloter.bepUnitKloter} unit` : '—'}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      {/* 300-buyer canvas */}
+      <div className="mt-20" data-tour="sim-swarm">
         <BuyerSwarmCanvas
           simulation={simulation}
           evaluations={evaluations}
           selectedChannelId={selectedChannelId}
           onSelectChannel={onSelectChannel}
         />
+      </div>
 
-        <ProjectionCard
-          simulation={simulation}
-          currentPrice={sku.hargaJual}
-          computeTimeMs={simComputeMs}
-          onApplyPrice={(price) => onUpdateSku({ hargaJual: price })}
-        />
+      {/* Risk band + optimal price */}
+      <section aria-label="Rentang risiko dan harga optimal" className="mt-16 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="glass rounded-[32px] p-6 sm:p-8 lg:col-span-7">
+          <h2 className="heading text-2xl text-ink">Dari hari sepi sampai ramai</h2>
+          <p className="mt-2 text-[15px] text-ink-muted">
+            {riskBand.trials.toLocaleString('id-ID')} percobaan, trafik ±20%, harga{' '}
+            <span className="font-mono-num text-ink">{formatRupiah(sku.hargaJual)}</span>
+            {simComputeMs !== undefined && (
+              <>
+                {' '}· dihitung{' '}
+                <span className="font-mono-num text-ink">
+                  {simComputeMs < 1 ? '< 1 ms' : `${Math.ceil(simComputeMs)} ms`}
+                </span>
+              </>
+            )}
+            .
+          </p>
+          <dl className="mt-8 grid grid-cols-1 gap-6 border-t border-line pt-6 sm:grid-cols-3 sm:gap-4">
+            {risk.map((r) => {
+              const emph = r.key === 'p50';
+              return (
+                <div key={r.key}>
+                  <dt className="text-sm text-ink-muted">
+                    {r.label} <span className="font-mono-num text-xs">· {r.sub}</span>
+                  </dt>
+                  <dd
+                    className={`metric mt-3 ${emph ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'} ${
+                      r.value <= 0 ? 'text-danger-fg' : emph ? 'text-ink' : 'text-ink-muted'
+                    }`}
+                  >
+                    {formatRupiah(r.value)}
+                  </dd>
+                  <dd className="font-mono-num mt-2 text-xs text-ink-muted">~{r.buyers} pembeli</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+
+        <div className="surface-frost lift rounded-[32px] border border-line p-7 lg:col-span-5">
+          <p className="text-sm text-ink-muted">Harga paling untung</p>
+          <p className="metric mt-3 text-5xl text-ink">{formatRupiah(optimalPricePoint.hargaJual)}</p>
+          <dl className="mt-6">
+            <div className="kv">
+              <dt>Total laba bersih</dt>
+              <dd>{formatRupiah(optimalPricePoint.totalNetProfitRp)}</dd>
+            </div>
+            <div className="kv">
+              <dt>Pembeli</dt>
+              <dd>
+                {optimalPricePoint.convertedBuyers}/300 ({optimalPricePoint.conversionPct}%)
+              </dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            onClick={() => onUpdateSku({ hargaJual: optimalPricePoint.hargaJual })}
+            disabled={sku.hargaJual === optimalPricePoint.hargaJual}
+            className="btn btn-dark mt-6 w-full"
+          >
+            {sku.hargaJual === optimalPricePoint.hargaJual ? 'Harga ini sudah aktif' : 'Pakai harga ini'}
+          </button>
+        </div>
       </section>
 
-      {/* Cohorts: one ledger-like list */}
-      <section aria-label="Rincian 4 segmen pembeli" className="border-t border-ink pt-8">
-        <h2 className="sec-title text-xl">Empat segmen pembeli</h2>
-        <ul className="mt-4 divide-y divide-(--hair) border-y border-(--hair)">
-          {simulation.cohorts.map((cohort) => {
-            const beliPct = (cohort.beli / cohort.total) * 100;
-            const tungguPct = (cohort.tungguPromo / cohort.total) * 100;
-            const batalPct = (cohort.batalMahal / cohort.total) * 100;
-            return (
-              <li key={cohort.cohort} className="grid grid-cols-1 gap-3 py-4 md:grid-cols-12 md:items-center">
-                <div className="md:col-span-4">
-                  <h3 className="text-sm font-semibold text-ink">{cohort.label}</h3>
-                  <p className="mt-0.5 text-xs text-ink-muted">{COHORT_NOTES[cohort.cohort]}</p>
-                </div>
-                <div className="md:col-span-5">
-                  <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
-                    <div className="bg-accent" style={{ width: `${beliPct}%` }} />
-                    <div className="bg-[#D97706]" style={{ width: `${tungguPct}%` }} />
-                    <div className="bg-[#DC2626]" style={{ width: `${batalPct}%` }} />
-                  </div>
-                </div>
-                <dl className="font-mono-num grid grid-cols-3 gap-2 text-xs md:col-span-3 md:text-right">
-                  <div className="text-safe-fg">
-                    <dt className="font-sans text-[11px] text-ink-muted">Beli</dt>
-                    <dd className="font-semibold">{cohort.beli}/{cohort.total}</dd>
-                  </div>
-                  <div className="text-warn-fg">
-                    <dt className="font-sans text-[11px] text-ink-muted">Tunggu</dt>
-                    <dd className="font-semibold">{cohort.tungguPromo}</dd>
-                  </div>
-                  <div className="text-danger-fg">
-                    <dt className="font-sans text-[11px] text-ink-muted">Batal</dt>
-                    <dd className="font-semibold">{cohort.batalMahal}</dd>
-                  </div>
-                </dl>
-              </li>
-            );
-          })}
-        </ul>
+      {/* Cohorts */}
+      <section aria-label="Segmen pembeli" className="mt-20">
+        <CohortPictogram cohorts={simulation.cohorts} priceLabel={formatRupiah(sku.hargaJual)} />
       </section>
 
-      <footer className="border-t border-(--hair) pt-4 text-xs leading-relaxed text-ink-muted">
-        <strong className="text-ink">Metodologi.</strong> Mesin 300 pembeli dan 1.000 percobaan Monte Carlo
-        (P10 VaR / P50 / P90) adalah <em>deterministic sensitivity stress-test</em> dengan PRNG ter-seed
-        (<code>mulberry32</code>) untuk menguji elastisitas harga dan risiko promo, bukan prediksi volume
-        penjualan.
-      </footer>
+      {/* Material shock */}
+      <div className="mt-20" data-tour="sim-shock">
+        <MaterialShockPanel channelRules={channelRules} kloters={kloters} onOpenKloterPage={onOpenKloterPage} />
+      </div>
+
+      <p className="mt-16 max-w-3xl text-xs leading-relaxed text-ink-muted">        <span className="font-semibold text-ink">Catatan.</span> 300 pembeli dan {riskBand.trials} percobaan Monte
+        Carlo adalah simulasi ter-seed, bukan jaminan penjualan.
+      </p>
     </main>
   );
 }

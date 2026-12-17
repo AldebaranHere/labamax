@@ -12,6 +12,8 @@ export interface AnimatedNumberProps {
   duration?: number;
   format?: (n: number) => string;
   className?: string;
+  /** Count up from this value on first mount (entrance). */
+  startFrom?: number;
 }
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -28,10 +30,12 @@ export function AnimatedNumber({
   duration = 0.6,
   format = (n) => Math.round(n).toLocaleString('id-ID'),
   className,
+  startFrom,
 }: AnimatedNumberProps) {
-  const [display, setDisplay] = useState(value);
-  const fromRef = useRef(value);
-  const shownRef = useRef(value);
+  const initial = startFrom ?? value;
+  const [display, setDisplay] = useState(initial);
+  const fromRef = useRef(initial);
+  const shownRef = useRef(initial);
 
   useEffect(() => {
     if (reducedMotion() || fromRef.current === value) {

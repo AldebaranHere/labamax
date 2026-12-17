@@ -82,7 +82,7 @@ export function ChannelFeeDrawer({
       }}
     >
       <div className="flex h-full max-h-[inherit] flex-col">
-        <div aria-hidden="true" className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-[#D4D2CC] sm:hidden" />
+        <div aria-hidden="true" className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line-strong sm:hidden" />
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h1 id={titleId} className="heading text-lg text-ink">

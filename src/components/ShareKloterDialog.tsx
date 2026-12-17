@@ -92,9 +92,10 @@ export function ShareKloterDialog({
     toast: string
   ) => {
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        throw new Error('Clipboard API unavailable');
       }
+      await navigator.clipboard.writeText(text);
       if (kind === 'link') {
         setCopiedLink(true);
         window.setTimeout(() => setCopiedLink(false), 2000);

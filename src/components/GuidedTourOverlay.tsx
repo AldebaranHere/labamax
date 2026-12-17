@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Compass, X } from 'lucide-react';
 import type { AppRoute } from './Navbar';
 
@@ -6,6 +6,8 @@ export interface GuidedTourStep {
   id: string;
   route: AppRoute;
   target: string;
+  /** Studio wizard step (1–5) the target lives on, when route is 'studio'. */
+  studioStep?: number;
   pillar: string;
   title: string;
   masalah: string;
@@ -17,6 +19,7 @@ const TOUR_STEPS: readonly GuidedTourStep[] = [
     id: 'studio-controls',
     route: 'studio',
     target: 'studio-controls',
+    studioStep: 1,
     pillar: 'Pilar 1 · Studio Harga',
     title: 'Input HPP & Promo Stack (SAPA UMKM −50% & Bundling)',
     masalah:
@@ -28,6 +31,7 @@ const TOUR_STEPS: readonly GuidedTourStep[] = [
     id: 'studio-guardrail',
     route: 'studio',
     target: 'studio-guardrail',
+    studioStep: 3,
     pillar: 'Pilar 1 · Studio Harga',
     title: 'Guardrail Anti-Rugi & ROAS Floor',
     masalah:
@@ -88,9 +92,17 @@ interface SpotlightRect {
   height: number;
 }
 
+interface DesktopCoords {
+  width: number;
+  x: number;
+  y: number;
+}
+
 interface GuidedTourOverlayProps {
   activeRoute: AppRoute;
-  onNavigate: (route: AppRoute) => void;
+  /** Current Studio wizard step, so steps that live on a later step can jump there. */
+  activeStudioStep?: number;
+  onNavigate: (route: AppRoute, studioStep?: number) => void;
   onClose: () => void;
 }
 
@@ -122,11 +134,59 @@ function measureTarget(targetAttr: string): SpotlightRect | null {
   return { top, left, width, height };
 }
 
+function computeDesktopCoords(
+  rect: SpotlightRect | null,
+  vw: number,
+  vh: number,
+  popoverHeight: number
+): DesktopCoords {
+  const width = Math.min(POPOVER_W, vw - VIEWPORT_MARGIN * 2);
+  const h = popoverHeight;
+
+  if (!rect) {
+    return {
+      width,
+      x: Math.max(VIEWPORT_MARGIN, vw - width - 24),
+      y: Math.max(VIEWPORT_MARGIN, vh - h - 24),
+    };
+  }
+
+  const clampX = (x: number) =>
+    Math.max(VIEWPORT_MARGIN, Math.min(vw - width - VIEWPORT_MARGIN, x));
+  const clampY = (y: number) =>
+    Math.max(VIEWPORT_MARGIN, Math.min(vh - h - VIEWPORT_MARGIN, y));
+
+  const spaceBelow = vh - (rect.top + rect.height);
+  const spaceAbove = rect.top;
+  const spaceRight = vw - (rect.left + rect.width);
+  const spaceLeft = rect.left;
+
+  if (spaceBelow >= h + 20) {
+    return { width, x: clampX(rect.left), y: rect.top + rect.height + 14 };
+  }
+  if (spaceAbove >= h + 20) {
+    return { width, x: clampX(rect.left), y: rect.top - h - 14 };
+  }
+  if (spaceRight >= width + 24) {
+    return { width, x: rect.left + rect.width + 16, y: clampY(rect.top) };
+  }
+  if (spaceLeft >= width + 24) {
+    return { width, x: rect.left - width - 16, y: clampY(rect.top) };
+  }
+  return {
+    width,
+    x: Math.max(VIEWPORT_MARGIN, vw - width - 24),
+    y: Math.max(VIEWPORT_MARGIN, vh - h - 24),
+  };
+}
+
 export function GuidedTourOverlay({
   activeRoute,
+  activeStudioStep,
   onNavigate,
   onClose,
 }: GuidedTourOverlayProps) {
+  const maskId = useId();
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<SpotlightRect | null>(null);
   const [viewport, setViewport] = useState(() => ({
@@ -134,7 +194,12 @@ export function GuidedTourOverlay({
     h: typeof window !== 'undefined' ? window.innerHeight : 800,
   }));
   const [popoverHeight, setPopoverHeight] = useState(POPOVER_EST_H);
+
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
+  const maskRectRef = useRef<SVGRectElement | null>(null);
+  const popoverHeightRef = useRef(popoverHeight);
+  popoverHeightRef.current = popoverHeight;
   const hasScrolledStepRef = useRef<string | null>(null);
 
   const step = TOUR_STEPS[stepIndex];
@@ -142,13 +207,19 @@ export function GuidedTourOverlay({
   const isLast = stepIndex === TOUR_STEPS.length - 1;
 
   // Navigate automatically when the current step belongs to another route
+  const wrongStudioStep =
+    step.route === 'studio' &&
+    step.studioStep !== undefined &&
+    activeStudioStep !== step.studioStep;
+  const onTarget = activeRoute === step.route && !wrongStudioStep;
+
   useEffect(() => {
-    if (activeRoute !== step.route) {
+    if (!onTarget) {
       setRect(null);
       hasScrolledStepRef.current = null;
-      onNavigate(step.route);
+      onNavigate(step.route, step.studioStep);
     }
-  }, [activeRoute, step.route, onNavigate]);
+  }, [onTarget, step.route, step.studioStep, onNavigate]);
 
   // Close cleanly on Escape key
   useEffect(() => {
@@ -162,22 +233,55 @@ export function GuidedTourOverlay({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const syncRect = useCallback(() => {
-    setViewport({ w: window.innerWidth, h: window.innerHeight });
+  /**
+   * Direct DOM write for high-frequency scroll tracking: updates composite-only
+   * `transform` on the spotlight ring & popover plus SVG mask hole without
+   * triggering React re-renders or restarting CSS transitions every frame.
+   */
+  const applyGeometryDirect = useCallback((next: SpotlightRect) => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    if (spotlightRef.current) {
+      spotlightRef.current.style.transform = `translate3d(${next.left}px, ${next.top}px, 0)`;
+      spotlightRef.current.style.width = `${next.width}px`;
+      spotlightRef.current.style.height = `${next.height}px`;
+    }
+    if (maskRectRef.current) {
+      maskRectRef.current.setAttribute('x', String(next.left));
+      maskRectRef.current.setAttribute('y', String(next.top));
+      maskRectRef.current.setAttribute('width', String(next.width));
+      maskRectRef.current.setAttribute('height', String(next.height));
+    }
+    if (popoverRef.current && vw >= 640) {
+      const coords = computeDesktopCoords(next, vw, vh, popoverHeightRef.current);
+      popoverRef.current.style.width = `${coords.width}px`;
+      popoverRef.current.style.transform = `translate3d(${coords.x}px, ${coords.y}px, 0)`;
+    }
+  }, []);
+
+  const syncState = useCallback(() => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    setViewport((prev) => (prev.w === vw && prev.h === vh ? prev : { w: vw, h: vh }));
     const next = measureTarget(step.target);
     if (next) setRect(next);
     return next;
   }, [step.target]);
 
-  // Wait for lazy-loaded route + target element, scroll into view, and track position
+  // Wait for target element once per step, disconnect MutationObserver immediately,
+  // and coalesce scroll/resize reads into a single rAF without React re-renders on scroll.
   useEffect(() => {
-    if (activeRoute !== step.route) return;
+    if (!onTarget) return;
 
     let cancelled = false;
-    let rafId = 0;
+    let findRafId = 0;
+    let scrollRafId = 0;
+    let scrollStartRafId = 0;
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
     let attempts = 0;
     const maxAttempts = 120; // ~2s at 60fps
+    let observer: MutationObserver | null = null;
 
     const attachAndMeasure = () => {
       if (cancelled) return;
@@ -185,121 +289,107 @@ export function GuidedTourOverlay({
       if (!el) {
         if (attempts < maxAttempts) {
           attempts += 1;
-          rafId = window.requestAnimationFrame(attachAndMeasure);
+          findRafId = window.requestAnimationFrame(attachAndMeasure);
         }
         return;
       }
 
-      if (hasScrolledStepRef.current !== step.id) {
-        hasScrolledStepRef.current = step.id;
-        el.scrollIntoView({
-          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-          block: 'center',
-          inline: 'nearest',
-        });
-        settleTimer = setTimeout(() => {
-          if (!cancelled) syncRect();
-        }, prefersReducedMotion() ? 40 : 380);
+      // Target found: stop observing DOM mutations immediately
+      if (observer) {
+        observer.disconnect();
+        observer = null;
       }
 
-      syncRect();
+      const initial = syncState();
+
+      if (hasScrolledStepRef.current !== step.id) {
+        hasScrolledStepRef.current = step.id;
+        const r = el.getBoundingClientRect();
+        const alreadyVisible = r.top >= 76 && r.bottom <= window.innerHeight - 76;
+        if (!alreadyVisible) {
+          // Defer 1 frame so any route/step scroll settles before starting tour scroll
+          scrollStartRafId = window.requestAnimationFrame(() => {
+            if (cancelled) return;
+            el.scrollIntoView({
+              behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+              block: 'center',
+              inline: 'nearest',
+            });
+          });
+          settleTimer = setTimeout(() => {
+            if (!cancelled) {
+              const settled = measureTarget(step.target);
+              if (settled) {
+                applyGeometryDirect(settled);
+                setRect(settled);
+              }
+            }
+          }, prefersReducedMotion() ? 40 : 420);
+        } else if (initial) {
+          applyGeometryDirect(initial);
+        }
+      }
     };
 
-    attachAndMeasure();
-
-    const observer = new MutationObserver(() => {
+    observer = new MutationObserver(() => {
       if (!cancelled) attachAndMeasure();
     });
     observer.observe(document.body, { childList: true, subtree: true });
+    attachAndMeasure();
 
-    const onScrollOrResize = () => {
-      if (!cancelled) syncRect();
+    const onScroll = () => {
+      if (cancelled || scrollRafId) return;
+      scrollRafId = window.requestAnimationFrame(() => {
+        scrollRafId = 0;
+        if (cancelled) return;
+        const next = measureTarget(step.target);
+        if (next) applyGeometryDirect(next);
+      });
     };
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
+
+    const onResize = () => {
+      if (cancelled || scrollRafId) return;
+      scrollRafId = window.requestAnimationFrame(() => {
+        scrollRafId = 0;
+        if (!cancelled) syncState();
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
 
     return () => {
       cancelled = true;
-      window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(findRafId);
+      window.cancelAnimationFrame(scrollRafId);
+      window.cancelAnimationFrame(scrollStartRafId);
       if (settleTimer) clearTimeout(settleTimer);
-      observer.disconnect();
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
+      observer?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
     };
-  }, [activeRoute, step.id, step.route, step.target, syncRect]);
+  }, [onTarget, step.id, step.target, syncState, applyGeometryDirect]);
 
-  // Keep actual popover height measured for accurate desktop placement
+  // Measure actual popover height only when step or viewport width changes (never on scroll)
   useLayoutEffect(() => {
     if (popoverRef.current) {
       const h = popoverRef.current.getBoundingClientRect().height;
-      if (h > 0 && Math.abs(h - popoverHeight) > 4) {
+      if (h > 0 && Math.abs(h - popoverHeightRef.current) > 4) {
         setPopoverHeight(h);
       }
     }
-  }, [stepIndex, rect, viewport.w, popoverHeight]);
+  }, [stepIndex, viewport.w]);
 
   const isMobile = viewport.w < 640;
 
   const desktopStyle: React.CSSProperties | undefined = (() => {
     if (isMobile) return undefined;
-    const w = Math.min(POPOVER_W, viewport.w - VIEWPORT_MARGIN * 2);
-    const h = popoverHeight;
-
-    if (!rect) {
-      return {
-        width: w,
-        right: 24,
-        bottom: 24,
-      };
-    }
-
-    const clampLeft = (x: number) =>
-      Math.max(VIEWPORT_MARGIN, Math.min(viewport.w - w - VIEWPORT_MARGIN, x));
-    const clampTop = (y: number) =>
-      Math.max(VIEWPORT_MARGIN, Math.min(viewport.h - h - VIEWPORT_MARGIN, y));
-
-    const spaceBelow = viewport.h - (rect.top + rect.height);
-    const spaceAbove = rect.top;
-    const spaceRight = viewport.w - (rect.left + rect.width);
-    const spaceLeft = rect.left;
-
-    // 1. Prefer below target
-    if (spaceBelow >= h + 20) {
-      return {
-        width: w,
-        top: rect.top + rect.height + 14,
-        left: clampLeft(rect.left),
-      };
-    }
-    // 2. Try above target
-    if (spaceAbove >= h + 20) {
-      return {
-        width: w,
-        top: rect.top - h - 14,
-        left: clampLeft(rect.left),
-      };
-    }
-    // 3. Try right of target
-    if (spaceRight >= w + 24) {
-      return {
-        width: w,
-        top: clampTop(rect.top),
-        left: rect.left + rect.width + 16,
-      };
-    }
-    // 4. Try left of target
-    if (spaceLeft >= w + 24) {
-      return {
-        width: w,
-        top: clampTop(rect.top),
-        left: rect.left - w - 16,
-      };
-    }
-    // 5. Tall full-width target: pin cleanly at bottom-right
+    const coords = computeDesktopCoords(rect, viewport.w, viewport.h, popoverHeight);
     return {
-      width: w,
-      right: 24,
-      bottom: 24,
+      top: 0,
+      left: 0,
+      width: coords.width,
+      transform: `translate3d(${coords.x}px, ${coords.y}px, 0)`,
     };
   })();
 
@@ -324,31 +414,52 @@ export function GuidedTourOverlay({
       className="no-print fixed inset-0 z-50 pointer-events-none"
       aria-live="polite"
     >
-      {/* Subtle dimmed backdrop when target is still mounting */}
-      {!rect && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 bg-ink/40 transition-opacity duration-200"
+      {/* Lightweight SVG backdrop cutout (replaces 9999px box-shadow repaint) */}
+      <svg
+        aria-hidden="true"
+        className="fixed inset-0 h-full w-full"
+        preserveAspectRatio="none"
+      >
+        <defs>
+          <mask id={maskId}>
+            <rect width="100%" height="100%" fill="#FFFFFF" />
+            {rect && (
+              <rect
+                ref={maskRectRef}
+                x={rect.left}
+                y={rect.top}
+                width={rect.width}
+                height={rect.height}
+                rx={16}
+                ry={16}
+                fill="#000000"
+              />
+            )}
+          </mask>
+        </defs>
+        <rect
+          width="100%"
+          height="100%"
+          fill="rgba(8, 15, 30, 0.44)"
+          mask={`url(#${maskId})`}
         />
-      )}
+      </svg>
 
-      {/* Spotlight cutout + crisp #047857 focus ring */}
+      {/* Spotlight accent focus ring — positioned with GPU-composited translate3d */}
       {rect && (
         <div
+          ref={spotlightRef}
           aria-hidden="true"
-          className="fixed rounded-2xl border-2 border-accent transition-[top,left,width,height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          className="fixed left-0 top-0 rounded-2xl border-2 border-accent shadow-[0_0_0_4px_rgba(8,125,193,0.22)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           style={{
-            top: rect.top,
-            left: rect.left,
             width: rect.width,
             height: rect.height,
-            boxShadow:
-              '0 0 0 4px rgba(4, 120, 87, 0.22), 0 0 0 9999px rgba(15, 23, 42, 0.44)',
+            transform: `translate3d(${rect.left}px, ${rect.top}px, 0)`,
           }}
         />
       )}
 
-      {/* Editorial Popover Card (Desktop floating / Mobile bottom sheet) */}
+      {/* Editorial Popover Card (Desktop GPU-composited translate3d / Mobile bottom sheet) */}
       <div
         ref={popoverRef}
         role="dialog"
@@ -358,7 +469,7 @@ export function GuidedTourOverlay({
         className={
           isMobile
             ? 'pointer-events-auto fixed inset-x-3 bottom-3 max-h-[65dvh] overflow-y-auto rounded-2xl border border-(--hair-strong) bg-surface p-4 shadow-[0_20px_50px_-12px_rgb(15_23_42/0.45)]'
-            : 'pointer-events-auto fixed rounded-2xl border border-(--hair-strong) bg-surface p-5 shadow-[0_20px_50px_-12px_rgb(15_23_42/0.42)] transition-[top,left] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+            : 'pointer-events-auto fixed rounded-2xl border border-(--hair-strong) bg-surface p-5 shadow-[0_20px_50px_-12px_rgb(15_23_42/0.42)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
         }
       >
         {/* Header: step progress + close */}
