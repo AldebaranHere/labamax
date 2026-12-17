@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, Maximize2, Minimize2 } from 'lucide-react';
-import { SECTION_LABELS, slideTone, type DeckSection, type FeatureVisual, type PitchSlide, type PitchStat } from '../data/pitch-deck';
+import { SECTION_LABELS, SECTION_PILLS, slideTone, type DeckSection, type FeatureVisual, type PitchSlide, type PitchStat } from '../data/pitch-deck';
 
 export interface PitchDeckAction {
   label: string;
@@ -130,6 +130,7 @@ export function PitchDeck({ slides, actions = [] }: PitchDeckProps) {
         <p className="deck-count" aria-hidden="true">
           <span className="text-ink">{pad(index + 1)}</span> / {pad(total)}
           <span className="deck-count-label"> · {current.label}</span>
+          {current.section && <span className="deck-count-section"> · {SECTION_LABELS[current.section]}</span>}
         </p>
 
         <nav className="deck-sections" aria-label="Bagian presentasi">
@@ -223,7 +224,7 @@ function SlideBody({
       return (
         <div className="ds-cover">
           <div className="ds-fill">
-            <p className="ds-kicker">{slide.kicker}</p>
+            <SlidePills slide={slide} />
             <div className="ds-push">
               <h3 className="ds-hero">{slide.title}</h3>
               <p className="ds-tagline">{slide.tagline}</p>
@@ -251,7 +252,7 @@ function SlideBody({
     case 'keyissue':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           <div className="ds-issue ds-push">
             <div className="ds-issue-core">
@@ -284,7 +285,7 @@ function SlideBody({
     case 'arch':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           <div className="ds-push">
             <p className="ds-arch-frame" aria-hidden="true">
@@ -315,7 +316,7 @@ function SlideBody({
     case 'pipeline':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           <div className="ds-push">
             <ol className="ds-pipe">
@@ -348,7 +349,7 @@ function SlideBody({
     case 'points':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           {slide.lead && <p className="ds-lead">{slide.lead}</p>}
           <div className={`ds-cols ds-push${slide.big ? ' ds-big' : ''}`} style={{ '--cols': slide.points.length } as CSSProperties}>
@@ -363,7 +364,7 @@ function SlideBody({
     case 'quote':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           <div className="ds-split ds-push">
             <figure className="ds-quote">
@@ -384,7 +385,7 @@ function SlideBody({
     case 'timeline':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           {slide.lead && <p className="ds-lead">{slide.lead}</p>}
           <ol className="ds-timeline ds-push" style={{ '--cols': slide.events.length } as CSSProperties}>
@@ -407,7 +408,7 @@ function SlideBody({
     case 'bars':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           <div className="ds-split ds-push">
             <figure>
@@ -439,7 +440,7 @@ function SlideBody({
     case 'bridge':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           <div className="ds-bridge ds-push">
             <div className="ds-bridge-head" aria-hidden="true">
@@ -474,7 +475,7 @@ function SlideBody({
     case 'feature':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <div className="ds-feature ds-center">
             <div className="ds-feature-copy">
               <h3 className="ds-title ds-title-sm">{slide.title}</h3>
@@ -499,7 +500,7 @@ function SlideBody({
     case 'sources':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title ds-title-sm">{slide.title}</h3>
           <ol className="ds-sources ds-center">
             {slide.items.map((it) => (
@@ -512,10 +513,40 @@ function SlideBody({
         </div>
       );
 
+    case 'roadmap':
+      return (
+        <div className="ds-fill">
+          <SlidePills slide={slide} />
+          <h3 className="ds-title">{slide.title}</h3>
+          <div className="ds-road ds-push">
+            <div className="ds-road-now">
+              <span className="ds-road-dot" aria-hidden="true" />
+              <p className="ds-road-year">{slide.now.label}</p>
+              <p className="ds-small ds-muted">{slide.now.body}</p>
+            </div>
+            <ol className="ds-road-phases">
+              {slide.phases.map((ph) => (
+                <li key={ph.year}>
+                  <span className="ds-road-dot" aria-hidden="true" />
+                  <p className="ds-road-year">{ph.year}</p>
+                  <p className="ds-label">{ph.name}</p>
+                  <ul className="ds-road-items">
+                    {ph.items.map((it) => (
+                      <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          </div>
+          {slide.note && <p className="ds-note">{slide.note}</p>}
+        </div>
+      );
+
     case 'pillars':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           {slide.lead && <p className="ds-lead">{slide.lead}</p>}
           <ol className="ds-cols ds-push" style={{ '--cols': slide.pillars.length } as CSSProperties}>
@@ -533,7 +564,7 @@ function SlideBody({
     case 'flow':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           {slide.lead && <p className="ds-lead">{slide.lead}</p>}
           <ol className="ds-flow ds-push" style={{ '--cols': slide.steps.length } as CSSProperties}>
@@ -551,7 +582,7 @@ function SlideBody({
     case 'list':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <h3 className="ds-title">{slide.title}</h3>
           <ul className="ds-list ds-push">
             {slide.items.map((item) => (
@@ -572,7 +603,7 @@ function SlideBody({
     case 'closing':
       return (
         <div className="ds-fill">
-          <p className="ds-kicker">{slide.kicker}</p>
+          <SlidePills slide={slide} />
           <div className="ds-push">
             <h3 className="ds-hero ds-hero-sm">{slide.title}</h3>
             <p className="ds-body ds-measure mt-[calc(var(--u)*1.6)]">{slide.body}</p>
@@ -601,6 +632,21 @@ function SlideBody({
 }
 
 
+function SlidePills({ slide }: { slide: PitchSlide }) {
+  const main = slide.section ? SECTION_PILLS[slide.section] : slide.pill;
+  if (!main && !slide.kicker) return null;
+  return (
+    <p className="ds-pills">
+      {main && (
+        <span className="ds-pill" data-section={slide.section ?? 'none'}>
+          {main}
+        </span>
+      )}
+      {slide.kicker && <span className="ds-pill ds-pill-ghost">{slide.kicker}</span>}
+    </p>
+  );
+}
+
 function StatBlock({ stat }: { stat: PitchStat }) {
   return (
     <div className="ds-point">
@@ -623,7 +669,7 @@ function ContextSlide({ slide }: { slide: Extract<PitchSlide, { kind: 'context' 
   const c = 2 * Math.PI * r;
   return (
     <div className="ds-fill">
-      <p className="ds-kicker">{slide.kicker}</p>
+      <SlidePills slide={slide} />
       <h3 className="ds-title">{slide.title}</h3>
       <div className="ds-ctx ds-push">
         <figure className="ds-ctx-card ds-ctx-waffle">
@@ -685,7 +731,7 @@ function WaterfallSlide({ slide }: { slide: Extract<PitchSlide, { kind: 'waterfa
   const sum = (g: string) => slide.segments.filter((s) => s.group === g).reduce((a, s) => a + s.amount, 0);
   return (
     <div className="ds-fill">
-      <p className="ds-kicker">{slide.kicker}</p>
+      <SlidePills slide={slide} />
       <h3 className="ds-title">{slide.title}</h3>
       <div className="ds-push">
         <figure className="ds-wf">

@@ -21,13 +21,24 @@ import { formatCompactRp, formatPct } from '../lib/ui/status';
 export type SlideTone = 'light' | 'frost' | 'dark';
 
 /** Story sections shown in the deck's bottom navigation. */
-export type DeckSection = 'masalah' | 'solusi' | 'fitur' | 'development';
+export type DeckSection = 'problem' | 'solution' | 'features' | 'technical' | 'plan';
 
+/** Category pill at the top of each slide. */
+export const SECTION_PILLS: Record<DeckSection, string> = {
+  problem: 'Problem',
+  solution: 'Solution',
+  features: 'Features',
+  technical: 'Technical',
+  plan: 'Development Plan',
+};
+
+/** Shorter names for the bottom navigation. */
 export const SECTION_LABELS: Record<DeckSection, string> = {
-  masalah: 'Masalah',
-  solusi: 'Solusi',
-  fitur: 'Fitur',
-  development: 'Development',
+  problem: 'Problem',
+  solution: 'Solution',
+  features: 'Features',
+  technical: 'Technical',
+  plan: 'Dev Plan',
 };
 
 interface SlideBase {
@@ -38,6 +49,10 @@ interface SlideBase {
   tone?: SlideTone;
   /** Section in the bottom navigation; none for the cover and appendix. */
   section?: DeckSection;
+  /** Pill text for slides outside a section (cover, closing, references). */
+  pill?: string;
+  /** Optional second, outlined pill (e.g. the feature name). */
+  kicker?: string;
 }
 
 export interface PitchStat {
@@ -74,7 +89,6 @@ export type FeatureVisual =
 export type PitchSlide =
   | (SlideBase & {
       kind: 'cover';
-      kicker: string;
       title: string;
       tagline: string;
       tags: string[];
@@ -83,7 +97,6 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'context';
-      kicker: string;
       title: string;
       waffle: { pct: number; label: string; body: string };
       donut: { pct: number; stat: string; label: string; body: string };
@@ -93,7 +106,6 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'points';
-      kicker: string;
       title: string;
       lead?: string;
       points: PitchStat[];
@@ -103,7 +115,6 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'quote';
-      kicker: string;
       title: string;
       quote: string;
       cite: string;
@@ -112,7 +123,6 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'timeline';
-      kicker: string;
       title: string;
       lead?: string;
       events: Array<{ date: string; title: string; body: string; highlight?: boolean }>;
@@ -120,7 +130,6 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'waterfall';
-      kicker: string;
       title: string;
       lead?: string;
       total: number;
@@ -130,7 +139,6 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'bars';
-      kicker: string;
       title: string;
       caption: string;
       rows: Array<{ label: string; pct: number; highlight?: boolean }>;
@@ -139,7 +147,6 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'keyissue';
-      kicker: string;
       title: string;
       issue: string;
       issueBody: string;
@@ -149,13 +156,11 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'bridge';
-      kicker: string;
       title: string;
       rows: Array<{ problem: string; question: string; feature: string; n: string }>;
     })
   | (SlideBase & {
       kind: 'feature';
-      kicker: string;
       title: string;
       answers: string;
       bullets: string[];
@@ -164,40 +169,42 @@ export type PitchSlide =
     })
   | (SlideBase & {
       kind: 'arch';
-      kicker: string;
       title: string;
       layers: Array<{ name: string; tech: string; body: string }>;
       principles: string[];
     })
   | (SlideBase & {
       kind: 'pipeline';
-      kicker: string;
       title: string;
       steps: Array<{ name: string; body: string; checks?: string[] }>;
       stats: PitchStat[];
     })
   | (SlideBase & {
       kind: 'pillars';
-      kicker: string;
       title: string;
       lead?: string;
       pillars: Array<{ n: string; name: string; body: string }>;
     })
   | (SlideBase & {
       kind: 'flow';
-      kicker: string;
       title: string;
       lead?: string;
       steps: Array<{ label: string; value: string; note: string; tone?: 'warn' | 'good' | 'accent' }>;
     })
   | (SlideBase & {
       kind: 'list';
-      kicker: string;
       title: string;
       items: Array<{ title: string; body: string }>;
     })
-  | (SlideBase & { kind: 'closing'; kicker: string; title: string; body: string })
-  | (SlideBase & { kind: 'sources'; kicker: string; title: string; items: Array<{ ref: string; detail: string }> })
+  | (SlideBase & {
+      kind: 'roadmap';
+      title: string;
+      now: { label: string; body: string };
+      phases: Array<{ year: string; name: string; items: string[] }>;
+      note?: string;
+    })
+  | (SlideBase & { kind: 'closing'; title: string; body: string })
+  | (SlideBase & { kind: 'sources'; title: string; items: Array<{ ref: string; detail: string }> })
   | (SlideBase & { kind: 'image'; src: string; alt: string });
 
 /** Live numbers from the default demo product, computed by the landing page. */
@@ -260,7 +267,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'cover',
       id: 'cover',
       label: 'LABAMAX',
-      kicker: 'Techcomfest 2027 · Web Application',
+      pill: 'Techcomfest 2027 · Web Application',
       title: 'LABAMAX',
       tagline: 'Aplikasi web untuk UMKM: cek laba bersih tiap kanal, uji harga, dan hemat modal lewat patungan.',
       tags: ['SDG 8 · Pekerjaan layak & pertumbuhan ekonomi', 'Economy & Digital Empowerment'],
@@ -276,8 +283,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'context',
       id: 'konteks',
       label: 'Konteks',
-      section: 'masalah',
-      kicker: 'masalah · konteks',
+      section: 'problem',
       title: 'UMKM menyerap 97% tenaga kerja, jadi laba mereka ikut menentukan ekonomi.',
       waffle: { pct: 97, label: 'tenaga kerja di UMKM', body: '97 dari setiap 100 pekerja Indonesia bekerja di UMKM.' },
       donut: { pct: 61, stat: '61%', label: 'PDB nasional', body: 'Setara sekitar Rp 9.580 triliun per tahun.' },
@@ -289,8 +295,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'quote',
       id: 'paradoks',
       label: 'Paradoks',
-      section: 'masalah',
-      kicker: 'masalah · paradoks',
+      section: 'problem',
       title: 'Penjualan UMKM sudah pindah ke online, tapi kemampuan menghitung labanya tertinggal.',
       quote: 'Banyak UMKM mengalami peningkatan penjualan, tetapi tidak diikuti dengan peningkatan keuntungan.',
       cite: 'Ridwan Mahmudi, kolom Kompas.com, Mei 2026',
@@ -304,8 +309,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'timeline',
       id: 'potongan',
       label: 'Potongan',
-      section: 'masalah',
-      kicker: 'masalah · 2025–2026',
+      section: 'problem',
       title: 'Dalam 12 bulan, lima perubahan aturan dan tarif menggerus margin penjual online.',
       events: [
         { date: 'Jul 2025', title: 'PPh 22 dipungut marketplace', body: '0,5% dari omzet, langsung dipotong platform (PMK 37/2025).' },
@@ -320,9 +324,8 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'waterfall',
       id: 'rincian',
       label: 'Rincian',
-      section: 'masalah',
+      section: 'problem',
       tone: 'dark',
-      kicker: `masalah · ${f.productName.toLowerCase()} di ${f.channelName}`,
       title: `Dari ${rp(f.hargaJual)}, hanya ${rp(f.labaBersihPerUnit)} yang benar-benar jadi laba.`,
       total: f.hargaJual,
       segments: [
@@ -341,8 +344,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'bars',
       id: 'tekanan',
       label: 'Tekanan',
-      section: 'masalah',
-      kicker: 'masalah · tekanan biaya',
+      section: 'problem',
       title:
         f.shock.labaPerUnit < 0
           ? `Bahan baku naik ${f.shock.pct}% saja sudah cukup membuat produk ini rugi.`
@@ -367,9 +369,9 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'keyissue',
       id: 'key-issue',
       label: 'Key issue',
-      section: 'masalah',
+      section: 'problem',
       tone: 'frost',
-      kicker: 'key issue',
+      kicker: 'Key issue',
       title: 'UMKM memasang harga tanpa tahu berapa laba bersih yang tersisa.',
       issue: 'Harga ditebak, bukan dihitung.',
       issueBody: 'Tiga sebab menumpuk; kalkulator dan spreadsheet tidak menangkap ketiganya sekaligus.',
@@ -387,9 +389,8 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'bridge',
       id: 'jawaban',
       label: 'Jawaban',
-      section: 'solusi',
+      section: 'solution',
       tone: 'frost',
-      kicker: 'solusi',
       title: 'LABAMAX menjawab tiga pertanyaan penjual dengan tiga alat yang saling tersambung.',
       rows: [
         { n: '01', problem: 'Potongan berlapis, beda tiap kanal', question: 'Harga ini masih untung?', feature: 'Studio Harga' },
@@ -401,8 +402,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'flow',
       id: 'hasil',
       label: 'Hasil',
-      section: 'solusi',
-      kicker: `solusi · hasil pada ${f.productName.toLowerCase()}`,
+      section: 'solution',
       title: k
         ? `Lewat tiga alat itu, margin ${f.productName} naik dari ${formatPct(f.marginPct)} ke ${formatPct(k.marginAfterPct)}.`
         : `Lewat tiga alat itu, ${f.productName} menemukan harga yang aman dan paling untung.`,
@@ -422,8 +422,8 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'feature',
       id: 'studio',
       label: 'Studio Harga',
-      section: 'fitur',
-      kicker: '01 · studio harga',
+      section: 'features',
+      kicker: '01 · Studio Harga',
       title:
         best && worst && worst.labaPerUnit > 0 && best !== worst
           ? `Jual lewat ${best.name} memberi laba ${kali(best.labaPerUnit / worst.labaPerUnit)} kali lipat dibanding ${worst.name}.`
@@ -451,8 +451,8 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'feature',
       id: 'simulasi',
       label: 'Lab Simulasi',
-      section: 'fitur',
-      kicker: '02 · lab simulasi',
+      section: 'features',
+      kicker: '02 · Lab Simulasi',
       title:
         profitLift > 1
           ? `Naik harga ke ${rp(f.sim.optimal.harga)} justru membuat total laba ${kali(profitLift)} kali lebih besar.`
@@ -482,8 +482,8 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
             kind: 'feature' as const,
             id: 'patungan',
             label: 'Patungan Grosir',
-            section: 'fitur' as const,
-            kicker: '03 · patungan grosir',
+            section: 'features' as const,
+            kicker: '03 · Patungan Grosir',
             title: `Patungan sekecamatan memangkas harga bahan ${hematPct}% tanpa harus memenuhi MOQ sendirian.`,
             answers: 'Menjawab: bahan baku & MOQ',
             bullets: [
@@ -511,8 +511,8 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'arch',
       id: 'arsitektur',
       label: 'Arsitektur',
-      section: 'development',
-      kicker: 'development · arsitektur',
+      section: 'technical',
+      kicker: 'Arsitektur',
       title: 'Semua hitungan berjalan di browser, jadi data jualan tidak pernah meninggalkan perangkat.',
       layers: [
         { name: 'Data tarif', tech: 'JSON', body: 'Tarif 4 kanal 2026 dan katalog kloter, mudah diperbarui tanpa ubah kode.' },
@@ -526,8 +526,8 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'pipeline',
       id: 'kualitas',
       label: 'Kualitas',
-      section: 'development',
-      kicker: 'development · kualitas & rilis',
+      section: 'technical',
+      kicker: 'Kualitas & rilis',
       title: 'Setiap perubahan wajib lolos 85 tes otomatis sebelum sampai ke penjual.',
       steps: [
         { name: 'Branch fitur', body: 'Dikerjakan terpisah per anggota tim.' },
@@ -541,11 +541,52 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
         { stat: '0', label: 'server data', body: 'Disajikan sebagai aset statis.' },
       ],
     },
+
+    /* -------------------------------------------------- Development plan */
+    {
+      kind: 'roadmap',
+      id: 'rencana',
+      label: 'Development plan',
+      section: 'plan',
+      tone: 'frost',
+      title: 'Tiga tahun ke depan: dari alat hitung jadi teman usaha UMKM.',
+      now: { label: 'Sekarang', body: 'MVP web: Studio Harga, Lab Simulasi, Patungan Grosir, 4 kanal.' },
+      phases: [
+        {
+          year: '2027',
+          name: 'Validasi & pilot',
+          items: [
+            'Uji langsung dengan UMKM dan komunitas di Semarang',
+            'Tambah kanal: ShopeeFood, GrabFood, Lazada',
+            'Pembaruan tarif kanal rutin setiap ada perubahan',
+          ],
+        },
+        {
+          year: '2028',
+          name: 'Perluas jangkauan',
+          items: [
+            'Impor data pesanan dari file Seller Center (CSV)',
+            'Kloter patungan lintas kota dengan supplier terverifikasi',
+            'Pengingat saat tarif kanal berubah dan margin menipis',
+          ],
+        },
+        {
+          year: '2029',
+          name: 'Ekosistem UMKM',
+          items: [
+            'Laporan laba siap pakai untuk pengajuan KUR',
+            'Patokan harga dari data anonim, hanya jika pengguna setuju',
+            'Pembayaran DP kloter terintegrasi',
+          ],
+        },
+      ],
+      note: 'Rencana pengembangan tim; urutan dan target dapat menyesuaikan hasil pilot.',
+    },
     {
       kind: 'closing',
       id: 'penutup',
       label: 'Coba',
-      kicker: 'penutup',
+      pill: 'Closing',
       title: 'Cek dulu, baru pasang harga.',
       body: 'Coba dengan produkmu sendiri. Gratis, tanpa daftar.',
     },
@@ -553,7 +594,7 @@ export function buildPitchDeck(f: PitchFacts): PitchSlide[] {
       kind: 'sources',
       id: 'referensi',
       label: 'Referensi',
-      kicker: 'lampiran',
+      pill: 'References',
       title: 'Setiap angka di deck ini bisa ditelusuri ke sumbernya.',
       items: [
         { ref: 'Kemenko Perekonomian, siaran pers Juli 2024', detail: 'UMKM 60,5–61% PDB (± Rp 9.580 T), 97% tenaga kerja' },

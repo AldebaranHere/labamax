@@ -1795,3 +1795,77 @@ button.deck-section-label:hover { color: var(--ink-primary); }
   .ds-quote blockquote { font-size: calc(var(--u) * 1.9); }
 }
 .deck-section-label { overflow: visible; text-overflow: clip; position: relative; z-index: 1; }
+
+/* ---------------------------------------------------------------------------
+   Pitch deck v4: uniform 1,5 cm margin, category pills, roadmap
+   ------------------------------------------------------------------------- */
+/* 1,5 cm on a 33,867 cm (13,333 in) wide slide = 4,43% of its width, all sides */
+.deck-stage { --m: 4.43cqw; }
+.deck-slide { padding: var(--m); }
+.deck-slide[data-kind="image"] { padding: 0; }
+.ds-foot { margin-top: calc(var(--u) * 1.4); line-height: 1; }
+
+/* cover previews: fully opaque */
+.ds-shot, .ds-shot:nth-child(1), .ds-shot:nth-child(2) { opacity: 1; border: 1px solid #C9D6E6; background: #F5F7FA; }
+
+/* category pills */
+.ds-pills { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.6); }
+.ds-pill {
+  display: inline-flex; align-items: center; padding: calc(var(--u) * 0.45) calc(var(--u) * 1.2);
+  border-radius: 999px; font-size: calc(var(--u) * 1.15); font-weight: 600; line-height: 1.2; letter-spacing: 0.01em;
+  background: var(--frost); color: var(--electric);
+}
+.ds-pill[data-section="problem"] { background: var(--loss-wash); color: var(--loss-ink); }
+.ds-pill[data-section="solution"] { background: var(--profit-wash); color: var(--profit-ink); }
+.ds-pill[data-section="features"] { background: var(--frost); color: var(--electric); }
+.ds-pill[data-section="technical"] { background: #E3E8F2; color: var(--ocean); }
+.ds-pill[data-section="plan"] { background: var(--caution-wash); color: var(--caution-ink); }
+.ds-pill[data-section="none"] { background: var(--bg-subtle); color: var(--ink-primary); }
+.ds-pill-ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--ink-secondary); }
+[data-tone="dark"] .ds-pill { background: rgb(255 255 255 / 0.12); color: #FFFFFF; }
+[data-tone="dark"] .ds-pill[data-section="problem"] { background: rgb(226 85 99 / 0.22); color: #FFC2C8; }
+[data-tone="dark"] .ds-pill-ghost { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); color: rgb(255 255 255 / 0.75); }
+.ds-pills + .ds-title { margin-top: calc(var(--u) * 1.3); }
+.ds-feature .ds-title { margin-top: calc(var(--u) * 1.3); }
+
+/* development plan */
+.ds-road { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 3fr); gap: calc(var(--u) * 2); }
+.ds-road-now, .ds-road-phases > li { position: relative; padding-top: calc(var(--u) * 2.6); }
+.ds-road::before { content: ""; position: absolute; }
+.ds-road-now::before, .ds-road-phases > li::before { content: ""; position: absolute; top: calc(var(--u) * 0.55); left: 0; right: calc(var(--u) * -2); height: 2px; background: linear-gradient(90deg, var(--electric), var(--glacier)); }
+.ds-road-phases > li:last-child::before { right: 0; }
+.ds-road-dot { position: absolute; top: 0; left: 0; z-index: 1; width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); border-radius: 50%; background: #FFFFFF; border: 3px solid var(--electric); }
+.ds-road-now .ds-road-dot { background: var(--electric); box-shadow: 0 0 0 calc(var(--u) * 0.5) rgb(8 125 193 / 0.18); }
+.ds-road-year { font-family: var(--font-heading); font-weight: 800; font-size: calc(var(--u) * 2.6); letter-spacing: -0.02em; line-height: 1.1; color: var(--electric); }
+.ds-road-now .ds-road-year { font-size: calc(var(--u) * 1.8); color: var(--ink-primary); margin-bottom: calc(var(--u) * 0.5); }
+.ds-road-phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 2); }
+.ds-road-phases .ds-label { margin-block: calc(var(--u) * 0.3) calc(var(--u) * 1); }
+.ds-road-items { display: grid; gap: calc(var(--u) * 0.7); padding: calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.4); background: #FFFFFF; border: 1px solid var(--border-subtle); box-shadow: 0 18px 40px -32px rgb(23 44 88 / 0.5); }
+.ds-road-items li { position: relative; padding-left: calc(var(--u) * 1.6); font-size: calc(var(--u) * 1.3); line-height: 1.35; }
+.ds-road-items li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: calc(var(--u) * 0.6); height: calc(var(--u) * 0.6); border-radius: 2px; background: var(--glacier); }
+
+@container (max-width: 600px) {
+  .ds-pill { font-size: calc(var(--u) * 1.15); }
+  .ds-road { grid-template-columns: 1fr; gap: calc(var(--u) * 1.2); }
+  .ds-road-phases { grid-template-columns: 1fr; gap: calc(var(--u) * 1.2); }
+  .ds-road-now::before, .ds-road-phases > li::before { display: none; }
+  .ds-road-now, .ds-road-phases > li { padding-top: 0; padding-left: calc(var(--u) * 2.4); }
+  .ds-road-dot { top: calc(var(--u) * 0.6); }
+  .ds-road-year { font-size: calc(var(--u) * 2.2); }
+  .ds-road-items { padding: calc(var(--u) * 1); gap: calc(var(--u) * 0.4); box-shadow: none; }
+  .ds-road-items li { font-size: calc(var(--u) * 1.25); }
+}
+.ds-ctx-card { padding: calc(var(--u) * 1.7); }
+.ds-waffle { width: calc(var(--u) * 11.5); }
+.ds-takeaway { padding-block: calc(var(--u) * 1.1); }
+.ds-quote blockquote { font-size: calc(var(--u) * 2.05); }
+.ds-pipe-stats { margin-top: calc(var(--u) * 1.6); }
+.ds-pipe-stats .ds-stat { font-size: calc(var(--u) * 3.2); }
+.ds-stack .ds-stat { font-size: calc(var(--u) * 3.2); }
+.ds-meter { margin-block: calc(var(--u) * 0.5) calc(var(--u) * 0.4); }
+.ds-pipe-checks { margin-top: calc(var(--u) * 0.7); }
+.deck-count-section { display: none; }
+@media (max-width: 639px) {
+  .deck-section-label { display: none; }
+  .deck-count-section { display: inline; color: var(--electric); font-weight: 600; }
+}
