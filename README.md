@@ -55,9 +55,9 @@ Tur interaktif 6 langkah juga tersedia: klik **Lihat cara pakainya** di halaman 
 
 | Nama | Peran | Institusi |
 |---|---|---|
-| [TBD — nama anggota 1] | [TBD] | [TBD] |
-| [TBD — nama anggota 2] | [TBD] | [TBD] |
-| [TBD — nama anggota 3] | [TBD] | [TBD] |
+| Aldebaran Rahman Adhitya | Backend and DevOps Engineer | Universitas Indonesia |
+| Grivinie Gwynneth Agustin | Business Analyst | Universitas Indonesia |
+| Fabian Alvaro Muhammad | UI/UX Researcher | Universitas Indonesia |
 
 ---
 
