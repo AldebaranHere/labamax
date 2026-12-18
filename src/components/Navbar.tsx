@@ -22,7 +22,7 @@ const NAV_ITEMS: Array<{ id: NavRoute; label: string; short: string; icon: Lucid
 ];
 
 /** Thin-line logomark: a rising margin line over a baseline. */
-export function BrandMark({ size = 32 }: { size?: number }) {
+export function BrandMark({ size = 84 }: { size?: number }) {
   return (
     <img
       src={labamaxLogo}

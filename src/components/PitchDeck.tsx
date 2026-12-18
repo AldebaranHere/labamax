@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import labamaxTypeLogo from '../Labamax Type.svg';
 import { ArrowLeft, ArrowRight, Check, Maximize2, Minimize2 } from 'lucide-react';
 import { SECTION_LABELS, SECTION_PILLS, slideTone, type DeckSection, type FeatureVisual, type PitchSlide, type PitchStat } from '../data/pitch-deck';
 
@@ -258,7 +259,11 @@ function SlideBody({
               <p className="mb-1.5 text-sm font-bold tracking-wide text-white/85 sm:text-base">
                 Yuk kenalan sama
               </p>
-              <h3 className="ds-hero">{slide.title}</h3>
+              <img
+                src={labamaxTypeLogo}
+                alt={slide.title}
+                className="my-2 h-20 max-w-full w-auto object-contain brightness-0 invert sm:h-28"
+              />
               <p className="ds-tagline">{slide.tagline}</p>
             </div>
             <ul className="ds-tags">

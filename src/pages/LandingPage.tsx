@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUpRight, Calculator, Compass, Presentation } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { PitchDeck } from '../components/PitchDeck';
+import labamaxTypeLogo from '../Labamax Type.svg';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { ScrollRevealText } from '../components/ScrollRevealText';
 import { simulateBuyers } from '../lib/core/buyer-simulator';
@@ -513,13 +514,18 @@ export function LandingPage({
         <div className="overflow-hidden text-center">
           <h2
             id="meet-title"
-            className={`display text-[clamp(1.625rem,3.4svh,2.5rem)] leading-[1.06] text-ink transition-all duration-300 ease-out ${
+            className={`display inline-flex flex-wrap items-center justify-center gap-3 text-[clamp(1.625rem,3.4svh,2.5rem)] leading-[1.06] text-ink transition-all duration-300 ease-out ${
               activeSlideIndex === 0
                 ? 'pointer-events-none translate-y-4 opacity-0'
                 : 'translate-y-0 opacity-100'
             }`}
           >
-            Kenalan sama <span className="hl-mark hl-mark-late">LABAMAX</span>.
+            <span>Kenalan sama</span>
+            <img
+              src={labamaxTypeLogo}
+              alt="LABAMAX"
+              className="inline-block h-[3.2em] w-auto object-contain"
+            />
           </h2>
         </div>
         <div className="mt-4 sm:mt-5">
