@@ -51,3 +51,6 @@ Desktop.ini
 
 # AI artifacts
 Claude outputs/
+
+# Rendered videos (large binaries; keep out of git)
+video/out/
