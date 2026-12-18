@@ -1,12 +1,63 @@
 # LABAMAX
 
-**Zero-Login Pre-Publish Profit Firewall & Collective MOQ Studio untuk UMKM dan Ekonomi Kreatif Indonesia**
+**Bukan kalkulator HPP biasa.** LABAMAX adalah **Pre-Publish Profit Firewall** tertutup (Promo Stack + PPh 22 + SAPA UMKM −50% + ROAS Floor + Audit CSV banyak SKU) **plus Patungan Grosir MOQ** kolektif per kecamatan.
+Promo yang bikin rugi diblokir *sebelum* tayang, lalu HPP diturunkan lewat beli grosir bersama, **tanpa menaikkan harga jual ke pembeli**.
 
-> Dikembangkan untuk **Techcomfest 2027 — Web Application Competition (Sub-Theme 2: Economy & Digital Empowerment · SDG 8: Decent Work & Economic Growth)**.
+> **Techcomfest 2027 — Web Application Competition** · Sub-Tema 2: Economy & Digital Empowerment · **SDG 8** (Decent Work & Economic Growth)
 
-- **Live Demo:** https://labamax.aldebaran26adhitya.workers.dev
-- **Arsitektur:** 100% Client-Side Static Edge App (Cloudflare Workers Static Assets · zero login wall, zero backend failure surface, zero LLM hallucination)
-- **Unit Test Terverifikasi:** **85 / 85 Vitest tests passing** (`npm run test`) · **0 TypeScript strict errors** (`npx tsc --noEmit`) · **Lighthouse 100 / 100 / 100** (Performance, Accessibility, Best Practices)
+| | |
+|---|---|
+| **Live demo** | https://labamax.aldebaran26adhitya.workers.dev |
+| **Video demo** | https://drive.google.com/file/d/1eFVPg8hHgn6JK9osE9Bhelmc92RN2RMg/view?usp=drivesdk |
+| **Akses** | Tanpa login, tanpa backend. 100% client-side static app di Cloudflare Workers Static Assets. |
+| **Kualitas terverifikasi** | **149 Vitest tests lulus dalam 23 suite** (`npm run test:coverage`, coverage gate aktif) · **0 error** TypeScript strict (`npx tsc --noEmit`) · build produksi bersih |
+
+<table>
+  <tr>
+    <td width="33%"><img src="public/pitch/app-studio.webp" alt="Studio Harga: laba bersih per kanal, guardrail anti-rugi, dan ROAS Floor" /></td>
+    <td width="33%"><img src="public/pitch/app-simulasi.webp" alt="Lab Simulasi: efek domino bahan baku dan simulasi 300 pembeli" /></td>
+    <td width="33%"><img src="public/pitch/app-kloter.webp" alt="Patungan Grosir: kuota MOQ per kecamatan dan DP 30%" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Studio Harga</b><br/><sub>Firewall laba sebelum promo tayang</sub></td>
+    <td align="center"><b>Lab Simulasi</b><br/><sub>Efek domino bahan baku & 300 pembeli</sub></td>
+    <td align="center"><b>Patungan Grosir</b><br/><sub>Tembus MOQ pabrik bersama UMKM sekecamatan</sub></td>
+  </tr>
+</table>
+
+---
+
+## Panduan Uji Juri (2 Menit)
+
+Buka **https://labamax.aldebaran26adhitya.workers.dev**. Klik **Reset demo** (kanan atas) sebelum mulai agar data kembali ke kondisi awal.
+
+1. **Studio Harga — promo yang diam-diam rugi** (`#/studio/4`)
+   Produk awal: *Kemeja / Kain Batik Tulis Lokal*, Rp 90.000 di Tokopedia, margin **4,4% (Kuning, tipis)**.
+   Pada langkah **4 · Promo**, pilih **Diskon coret 20%** dan isi **Komisi affiliate 5%**.
+   → Status berubah menjadi **Rugi (−10,3%)** dan batas iklan menjadi **"Belum layak iklan"** (ROAS Floor tidak mungkin dicapai).
+   → Klik **Lanjut ke hasil**: guardrail fail-closed menampilkan **Harga aman** dan tombol **Potong modal**.
+   Opsional: aktifkan **SAPA UMKM (−50% biaya layanan)** di langkah **2 · Kanal**, atau klik **Audit banyak produk (CSV)** → **Muat contoh 12 SKU** untuk melihat triase Merah / Kuning / Hijau dan **Unduh CSV harga baru aman**.
+
+2. **Lab Simulasi — efek domino & 300 pembeli** (`#/simulasi`)
+   Naikkan **Susu UHT Full Cream** (mis. +15%) di simulator bahan baku → menu yang jebol duluan langsung ditandai, dengan tautan ke kloter terkait.
+   Gulir ke simulasi **300 pembeli** dan **1.000 percobaan Monte Carlo** (P10 Hari Sepi / P50 Normal / P90 Ramai) serta kurva **Harga optimal**.
+
+3. **Patungan Grosir — tutup lingkarannya** (`#/kloter`)
+   Pada kartu **Kain Primisima & Pewarna Batik (Kec. Banyumanik)**, klik **Gabung kloter** → **Konfirmasi Gabung (DP 30%)**. Porsi 40 meter menggenapkan kuota 200/200 → **Kuota penuh**.
+   Buka **Bagikan** untuk QR Code offline dan pesan **Bagikan ke Grup WA UMKM**.
+   Klik **Terapkan HPP Patungan ke Studio Harga** → modal turun dari Rp 62.000 ke **Rp 46.500**, margin naik dari **4,4% (Kuning) ke 23,6% (Hijau, aman)**, dan **harga jual tetap Rp 90.000**.
+
+Tur interaktif 6 langkah juga tersedia: klik **Lihat cara pakainya** di halaman Ringkasan (navigasi dengan ← / →, tutup dengan Esc).
+
+---
+
+## Tim
+
+| Nama | Peran | Institusi |
+|---|---|---|
+| Aldebaran Rahman Adhitya | Backend and DevOps Engineer | Universitas Indonesia |
+| Grivinie Gwynneth Agustin | Business Analyst | Universitas Indonesia |
+| Fabian Alvaro Muhammad | UI/UX Researcher | Universitas Indonesia |
 
 ---
 
@@ -56,11 +107,12 @@ src/
 │   │   ├── bulk-audit.ts    # RFC4180 CSV / Excel TSV / semicolon parser & batch audit
 │   │   ├── material-shock.ts # 5-menu shared-ingredient cost-shock ripple engine
 │   │   ├── csv-export.ts    # RFC4180 strategy CSV exporter
-│   │   └── __tests__/       # 85 deterministic Vitest unit tests (8 suites)
+│   │   └── __tests__/       # Vitest unit tests untuk mesin finansial murni
 │   └── storage/             # localStorage (labamax_v1) + in-memory fallback + download helpers
 ├── data/                    # 2026 channel rules, 3 UMKM presets, 4 Semarang kloters, 12-SKU CSV
 ├── components/              # Custom Tailwind v4 UI, native <dialog> modals, HiDPI Canvas, Recharts
-└── pages/                   # LandingPage, MarginStudioPage, BuyerSimPage, KloterPage
+├── pages/                   # LandingPage, MarginStudioPage, BuyerSimPage, KloterPage, NotFoundPage
+└── __tests__/               # Vitest UI & integration tests (jsdom + Testing Library)
 ```
 
 ---
@@ -73,8 +125,8 @@ Prasyarat: **Node.js ≥ 22.18** dan **npm**.
 # 1. Instal dependensi
 npm install
 
-# 2. Jalankan seluruh 85 unit test deterministik
-npm run test
+# 2. Jalankan seluruh test + coverage gate (sama seperti CI)
+npm run test:coverage
 
 # 3. Verifikasi TypeScript strict (0 errors)
 npx tsc --noEmit
@@ -82,8 +134,8 @@ npx tsc --noEmit
 # 4. Jalankan mode pengembangan lokal
 npm run dev
 
-# 5. Build produksi & pratinjau lokal
-npm run build
+# 5. Build produksi (sama seperti CI) & pratinjau lokal
+CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT=true npx vite build
 npm run preview -- --port 4173
 ```
 
@@ -103,7 +155,7 @@ npm run build && cf deploy
 
 - **Tarif Kanal & Regulasi:** Tarif bawaan merefleksikan struktur biaya publik marketplace Indonesia 2026 (termasuk pemungutan PPh Pasal 22 0,5% atas transaksi PMSE [4]) dan dapat diubah sepenuhnya oleh pengguna melalui panel *Edit Tarif Kanal*. Opsi diskon 50% biaya layanan variabel merujuk pada **Insentif SAPA UMKM (Permen UMKM No. 3 Tahun 2026)** [3].
 - **Sifat Simulasi:** Mesin 300 pembeli, 1.000 percobaan Monte Carlo (`P10/P50/P90`), dan efek domino kenaikan bahan baku bersifat *deterministic sensitivity stress-test* untuk mendukung keputusan penetapan harga — bukan jaminan volume penjualan aktual.
-- **Transparansi Pengembangan Berbantuan AI:** Sebagian proses perancangan spesifikasi, perancah antarmuka, dan penulisan unit test dilakukan dengan bantuan asisten pengkodean AI, sementara seluruh rumus finansial integer-Rupiah, batas arsitektur, dan perilaku aplikasi diverifikasi melalui 85 unit test deterministik, pemeriksaan TypeScript ketat, audit browser lintas ukuran layar, dan audit performa Lighthouse.
+- **Transparansi Pengembangan Berbantuan AI:** Sebagian proses perancangan spesifikasi, perancah antarmuka, dan penulisan unit test dilakukan dengan bantuan asisten pengkodean AI, sementara seluruh rumus finansial integer-Rupiah, batas arsitektur, dan perilaku aplikasi diverifikasi melalui 149 Vitest test (23 suite) dengan coverage gate, pemeriksaan TypeScript ketat, dan audit browser lintas ukuran layar (1440 px dan 375 px).
 
 ---
 

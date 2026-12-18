@@ -1241,8 +1241,9 @@ header.sticky { view-transition-name: site-header; }
 @media (min-width: 768px) {
   .deck:not(:fullscreen) {
     display: grid;
-    grid-template-columns: 10.5rem minmax(0, 1fr) 3rem;
+    grid-template-columns: minmax(6rem, 10.5rem) minmax(0, 1fr) minmax(6rem, 10.5rem);
     align-items: center;
+    justify-content: center;
     gap: 1.25rem;
     width: min(100%, calc(16rem + (100svh - 10.5rem) * 16 / 9));
     margin-inline: auto;
@@ -1253,7 +1254,9 @@ header.sticky { view-transition-name: site-header; }
     gap: 0.75rem;
     min-width: 0;
     align-self: stretch;
+    align-items: flex-end;
     justify-content: center;
+    text-align: right;
   }
   .deck:not(:fullscreen) .deck-count {
     display: flex;
@@ -1852,12 +1855,12 @@ header.sticky { view-transition-name: site-header; }
 .deck-sections { display: flex; flex: 1; gap: 10px; min-width: 0; }
 .deck-section { display: flex; flex-direction: column; flex-basis: 0; min-width: 0; }
 .deck-section:not([data-labelled]) { flex-grow: 0 !important; flex-basis: 22px; }
-.deck-section-label { height: 18px; padding: 0; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--ink-secondary); transition: color 0.2s ease; }
+.deck-section-label { height: 18px; padding: 0; overflow: hidden; text-align: right; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--ink-secondary); transition: color 0.2s ease; }
 button.deck-section-label:hover { color: var(--ink-primary); }
 .deck-section[data-active] .deck-section-label { color: var(--electric); font-weight: 600; }
 .deck-section .deck-progress { display: flex; gap: 3px; }
 .deck-buttons { display: flex; flex-shrink: 0; align-items: center; gap: 0.375rem; }
-.deck-count { align-self: center; }
+.deck-count { align-self: flex-end; text-align: right; }
 .deck:fullscreen .deck-section-label { color: rgb(255 255 255 / 0.55); }
 .deck:fullscreen .deck-section[data-active] .deck-section-label { color: var(--ice); }
 @media (max-width: 639px) {
@@ -2136,3 +2139,38 @@ button.deck-section-label:hover { color: var(--ink-primary); }
 .testi-photo { aspect-ratio: auto; height: 100%; min-height: 16rem; }
 .testi-photo img { position: absolute; inset: 0; }
 @media (max-width: 639px) { .testi-photo { aspect-ratio: 4 / 3; height: auto; min-height: 0; } }
+
+
+/* ── Guided tour: target ring + card entrance ─────────────────────────
+   The ring is an outline on the real element, so it follows scroll,
+   zoom and layout shifts without any JavaScript measuring. */
+[data-tour-active="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 20px;
+  scroll-margin-top: 96px;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-tour-active="true"] {
+    transition: outline-color 200ms ease, box-shadow 200ms ease;
+  }
+  .tour-card-in {
+    animation: tour-card-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes tour-card-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* The title takes programmatic focus on every step for screen readers; the card already shows where focus is. */
+[data-tour-card] .tour-title:focus,
+[data-tour-card] .tour-title:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+html.tour-open body {
+  padding-bottom: min(60dvh, 28rem);
+}

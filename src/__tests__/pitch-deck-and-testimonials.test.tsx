@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { PitchDeck } from '../components/PitchDeck';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { slideTone, type PitchSlide } from '../data/pitch-deck';
-import { TESTIMONIALS } from '../data/testimonials';
+import { TESTIMONIALS, TESTIMONIALS_ARE_PLACEHOLDER } from '../data/testimonials';
 import App from '../App';
 import { resetDemo } from '../lib/storage/demo-store';
 
@@ -134,6 +134,24 @@ describe('PitchDeck DFSM navigation, keyboard, swipe, fullscreen & closing actio
   });
 });
 
+describe('TestimonialsSection placeholder gate', () => {
+  it('renders nothing while the quotes are placeholders', () => {
+    expect(TESTIMONIALS_ARE_PLACEHOLDER).toBe(true);
+    const { container } = render(<TestimonialsSection />);
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByRole('region', { name: 'Testimoni pengguna' })).not.toBeInTheDocument();
+  });
+
+  it('keeps placeholder quotes off the live landing page', () => {
+    window.history.replaceState(null, '', '/#/');
+    render(<App />);
+    expect(screen.queryByRole('region', { name: 'Testimoni pengguna' })).not.toBeInTheDocument();
+    for (const t of TESTIMONIALS) {
+      expect(screen.queryByText(t.quote)).not.toBeInTheDocument();
+    }
+  });
+});
+
 describe('TestimonialsSection carousel navigation, wrap-around, swipe & autoplay', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -142,7 +160,7 @@ describe('TestimonialsSection carousel navigation, wrap-around, swipe & autoplay
 
   it('starts on slide 2, wraps prev/next, jumps via dots & side cards, and handles touch swipe', async () => {
     const user = userEvent.setup();
-    render(<TestimonialsSection />);
+    render(<TestimonialsSection allowPlaceholder />);
 
     const region = screen.getByRole('region', { name: 'Testimoni pengguna' });
     const slides = region.querySelectorAll<HTMLElement>('.testi-slide');
@@ -179,7 +197,7 @@ describe('TestimonialsSection carousel navigation, wrap-around, swipe & autoplay
 
   it('auto-advances after 6.5s and pauses on hover/focus', () => {
     vi.useFakeTimers();
-    render(<TestimonialsSection />);
+    render(<TestimonialsSection allowPlaceholder />);
 
     const region = screen.getByRole('region', { name: 'Testimoni pengguna' });
     const slides = region.querySelectorAll<HTMLElement>('.testi-slide');

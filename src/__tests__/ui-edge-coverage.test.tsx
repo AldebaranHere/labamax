@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, waitFor, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { GuidedTourOverlay } from '../components/GuidedTourOverlay';
@@ -70,7 +70,7 @@ describe('Targeted UI edge-case coverage (Tooltips, GuidedTour placement, Swarm,
     expect(screen.getByText('Rp 115.000')).toBeInTheDocument();
   });
 
-  it('exercises GuidedTourOverlay desktop placements (below, above, right, left, fallback), mobile bottom-sheet, Kembali, and Lewati', async () => {
+  it('GuidedTourOverlay: marks the target ring, steps with arrows, ignores arrows in form controls, and falls back when a target is missing', async () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
     const onClose = vi.fn();
@@ -78,66 +78,68 @@ describe('Targeted UI edge-case coverage (Tooltips, GuidedTour placement, Swarm,
     const anchor = document.createElement('div');
     anchor.setAttribute('data-tour', 'studio-controls');
     document.body.appendChild(anchor);
-
-    const mockRect = (top: number, left: number, width: number, height: number) => {
-      vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
-        top,
-        left,
-        width,
-        height,
-        right: left + width,
-        bottom: top + height,
-        x: left,
-        y: top,
-        toJSON: () => ({}),
-      });
-    };
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    document.body.appendChild(slider);
+    const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 
     try {
-      // 1. Desktop below target
-      Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true, writable: true });
-      Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true, writable: true });
-      mockRect(40, 100, 400, 120);
-
-      const { rerender } = render(
+      render(
         <GuidedTourOverlay activeRoute="studio" activeStudioStep={1} onNavigate={onNavigate} onClose={onClose} />
       );
+
+      // Step 1 target is present: ring attribute set, docked card, no navigation needed.
+      await waitFor(() => expect(anchor.getAttribute('data-tour-active')).toBe('true'));
+      expect(document.querySelector('[data-tour-card="docked"]')).not.toBeNull();
+      expect(onNavigate).not.toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: /Input HPP/i })).toHaveFocus();
+
+      // A re-render that swaps the target node keeps the ring on the new node.
+      const replacement = document.createElement('div');
+      replacement.setAttribute('data-tour', 'studio-controls');
+      anchor.removeAttribute('data-tour');
+      document.body.appendChild(replacement);
+      await waitFor(() => expect(replacement.getAttribute('data-tour-active')).toBe('true'));
+      replacement.remove();
+      anchor.setAttribute('data-tour', 'studio-controls');
+
+      // Arrows inside a form control belong to the control, not the tour.
+      slider.focus();
+      fireEvent.keyDown(slider, { key: 'ArrowRight' });
       expect(screen.getByText('Langkah 1 dari 6')).toBeInTheDocument();
 
-      // 2. Above target (near bottom)
-      mockRect(700, 100, 400, 120);
-      fireEvent(window, new Event('resize'));
-
-      // 3. Right of target (tall left column)
-      mockRect(100, 40, 400, 720);
-      fireEvent(window, new Event('scroll'));
-
-      // 4. Left of target (tall right column)
-      mockRect(100, 760, 460, 720);
-      fireEvent(window, new Event('resize'));
-
-      // 5. Full-width tall target (bottom-right fallback)
-      mockRect(60, 40, 1200, 780);
-      fireEvent(window, new Event('resize'));
-
-      // 6. Step forward then Kembali (prev)
-      await user.click(screen.getByRole('button', { name: /^Lanjut$/i }));
+      // ArrowRight on the page moves on. Step 2 lives on Studio step 3, so the tour asks to navigate.
+      fireEvent.keyDown(document.body, { key: 'ArrowRight' });
       expect(screen.getByText('Langkah 2 dari 6')).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: /Kembali/i }));
+      expect(onNavigate).toHaveBeenCalledWith('studio', 3);
+      expect(anchor.hasAttribute('data-tour-active')).toBe(false);
+
+      // ArrowLeft goes back; ArrowLeft on the first step stays put.
+      fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
+      expect(screen.getByText('Langkah 1 dari 6')).toBeInTheDocument();
+      fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
       expect(screen.getByText('Langkah 1 dari 6')).toBeInTheDocument();
 
-      // 7. Mobile bottom-sheet (< 640px)
-      Object.defineProperty(window, 'innerWidth', { value: 375, configurable: true, writable: true });
-      fireEvent(window, new Event('resize'));
-      rerender(
-        <GuidedTourOverlay activeRoute="studio" activeStudioStep={1} onNavigate={onNavigate} onClose={onClose} />
-      );
+      // Modifier + arrow is ignored.
+      fireEvent.keyDown(document.body, { key: 'ArrowRight', ctrlKey: true });
+      expect(screen.getByText('Langkah 1 dari 6')).toBeInTheDocument();
 
-      // 8. Close via Lewati
+      // Remove the target: after the search window the card centers with an explanation.
+      anchor.remove();
+      await user.click(screen.getByRole('button', { name: /^Lanjut$/i }));
+      await user.click(screen.getByRole('button', { name: /Kembali/i }));
+      await waitFor(
+        () => expect(document.querySelector('[data-tour-card="center"]')).not.toBeNull(),
+        { timeout: 3000 }
+      );
+      expect(screen.getByRole('status')).toHaveTextContent(/belum tampil/i);
+
       await user.click(screen.getByRole('button', { name: /Lewati/i }));
       expect(onClose).toHaveBeenCalledTimes(1);
     } finally {
-      document.body.removeChild(anchor);
+      scrollSpy.mockRestore();
+      if (anchor.isConnected) anchor.remove();
+      slider.remove();
     }
   });
 

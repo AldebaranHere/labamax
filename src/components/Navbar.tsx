@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import labamaxLogo from '../Labamax.svg';
 import { Calculator, FlaskConical, Home, PackagePlus, RotateCcw, Tag } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AppRoute } from '../lib/core/router';
@@ -21,24 +22,15 @@ const NAV_ITEMS: Array<{ id: NavRoute; label: string; short: string; icon: Lucid
 ];
 
 /** Thin-line logomark: a rising margin line over a baseline. */
-export function BrandMark({ size = 32 }: { size?: number }) {
+export function BrandMark({ size = 84 }: { size?: number }) {
   return (
-    <span
-      style={{ width: size, height: size, borderRadius: size * 0.3 }}
-      className="surface-ocean inline-flex shrink-0 items-center justify-center"
+    <img
+      src={labamaxLogo}
+      alt=""
       aria-hidden="true"
-    >
-      <svg viewBox="0 0 32 32" width={size * 0.78} height={size * 0.78} fill="none">
-        <path
-          d="M7 21 L12.5 15 L16.5 18.5 L24.5 10"
-          stroke="#C5F3F8"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path d="M7 25 H25" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    </span>
+      style={{ width: size, height: size }}
+      className="shrink-0 object-contain"
+    />
   );
 }
 
