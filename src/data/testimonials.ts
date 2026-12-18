@@ -3,8 +3,8 @@
  *
  * PLACEHOLDER DATA: the entries below are dummy content until the user
  * survey comes back. While `TESTIMONIALS_ARE_PLACEHOLDER` is true the
- * section shows a "data contoh" badge so nobody mistakes them for real
- * quotes. Replace the entries with survey answers (with each person's
+ * section renders nothing on the site (TestimonialsSection returns null),
+ * so no invented quote ever reaches a visitor or a judge. Replace the entries with survey answers (with each person's
  * permission), add photos, then set the flag to false.
  *
  * Photos: put portrait images (3:4, at least 300×400) in `public/testimonials/`

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUpRight, Calculator, Compass, Presentation } from 'lucide-react';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { PitchDeck } from '../components/PitchDeck';
+import labamaxTypeLogo from '../Labamax Type.svg';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { ScrollRevealText } from '../components/ScrollRevealText';
 import { simulateBuyers } from '../lib/core/buyer-simulator';
@@ -76,6 +78,8 @@ export function LandingPage({
   const kloter = kloters.find((k) => k.linkedPresetId === preset.id) ?? kloters[0];
 
   // "Meet LABAMAX" deck: same engines, same demo product, so numbers agree with the app
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [receiptFocused, setReceiptFocused] = useState(false);
   const deck = useMemo(() => {
     const kloterEv = kloter ? evaluateChannel(applyKloterToSku(base, kloter), tokpedRule) : null;
     const shockPct = 10;
@@ -216,7 +220,7 @@ export function LandingPage({
         {/* Stage: glacier panel with the receipt standing in it */}
         <div
           id="nota"
-          className="rise relative mx-auto mt-14 max-w-6xl scroll-mt-24 px-3 pt-8 sm:mt-20 sm:px-8 sm:pt-12"
+          className="rise relative mx-auto mt-14 max-w-6xl scroll-mt-24 overflow-visible px-3 pt-8 sm:mt-20 sm:px-8 sm:pt-12"
           style={delay(320)}
         >
           <div
@@ -227,20 +231,81 @@ export function LandingPage({
             <div className="beams absolute inset-0 rounded-[inherit]" />
           </div>
 
-          {/* Side annotations (desktop) */}
-          <div data-depth="18" className="pointer-events-none absolute bottom-52 left-16 hidden text-white lg:block">
-            <p className="mono text-white/70">harga jual</p>
-            <p className="metric mt-2 text-4xl">{rp(ev.hargaKotorOrder)}</p>
-          </div>
-          <div data-depth="-18" className="pointer-events-none absolute bottom-52 right-16 hidden text-right text-white lg:block">
-            <p className="mono text-white/70">masuk rekening</p>
-            <p className="metric mt-2 text-4xl">
-              <AnimatedNumber value={masukRekening} format={(n) => rp(n)} />
-            </p>
-          </div>
+          {receiptFocused &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                onClick={() => setReceiptFocused(false)}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              >
+                <article
+                  aria-label="Contoh rincian penghasilan satu pesanan (fokus)"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setReceiptFocused(false);
+                  }}
+                  className="receipt w-full max-w-[420px] cursor-pointer rotate-0 scale-100 px-6 pb-7 pt-6 shadow-[0_32px_80px_-16px_rgb(0_0_0/0.55)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-7"
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="mono text-ink-muted">nota penghasilan</p>
+                    <p className="mono text-ink-muted">tokopedia</p>
+                  </div>
+                  <p className="heading mt-3 text-lg text-ink">Kemeja batik tulis, 1 pcs</p>
+                  <div className="receipt-rule mt-4" />
+                  <dl className="mt-1 text-sm">
+                    <div className="kv">
+                      <dt>Harga produk</dt>
+                      <dd>{rp(ev.hargaKotorOrder)}</dd>
+                    </div>
+                    {diskonRp > 0 && (
+                      <div className="kv">
+                        <dt>Diskon toko {promoPct}%</dt>
+                        <dd>−{rp(diskonRp)}</dd>
+                      </div>
+                    )}
+                    {ev.breakdown.map((item) => (
+                      <div key={item.id} className="kv">
+                        <dt>{item.label}</dt>
+                        <dd className={item.isSavings ? '!text-safe-fg' : ''}>
+                          {item.amountRp < 0 ? `+${rp(Math.abs(item.amountRp))}` : `−${rp(item.amountRp)}`}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="receipt-rule mt-1" />
+                  <dl className="text-sm">
+                    <div className="kv">
+                      <dt className="font-medium !text-ink">Masuk ke rekening</dt>
+                      <dd>{rp(masukRekening)}</dd>
+                    </div>
+                    <div className="kv">
+                      <dt>Modal</dt>
+                      <dd>−{rp(ev.effectiveHpp)}</dd>
+                    </div>
+                  </dl>
+                  <div className="receipt-rule mt-1" />
+                  <div className="mt-5 flex items-end justify-between gap-4">
+                    <div>
+                      <p className="mono text-ink-muted">laba bersih</p>
+                      <p className={`metric mt-2 text-[2.5rem] ${ev.labaBersih <= 0 ? 'text-danger-fg' : 'text-ink'}`}>
+                        {rp(ev.labaBersihPerUnit)}
+                      </p>
+                    </div>
+                    <p className="mono pb-1 text-right text-ink-muted">
+                      margin {formatPct(ev.marginPct)}
+                      <br />
+                      target {base.targetMarginPct}%
+                    </p>
+                  </div>
+                </article>
+              </div>,
+              document.body
+            )}
 
-          <div data-depth="10" className="relative mx-auto w-full max-w-[380px]">
-            <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+          <div className="relative mx-auto flex max-w-5xl flex-col items-center justify-between gap-10 px-4 sm:px-8 lg:flex-row lg:items-start">
+            {/* Left column: diskon | sapa HStack + tilted receipt */}
+            <div data-depth="10" className="relative flex w-full max-w-[440px] flex-col items-center lg:items-start">
+              <div className="mb-5 flex w-fit max-w-full flex-nowrap items-center justify-center gap-2 overflow-x-auto lg:justify-start">
               <div className="flex gap-1 rounded-full bg-white/90 p-1 shadow-sm backdrop-blur" role="group" aria-label="Diskon toko">
                 {PROMO_STEPS.map((pct) => (
                   <button
@@ -267,7 +332,13 @@ export function LandingPage({
               </label>
             </div>
 
-            <article aria-label="Contoh rincian penghasilan satu pesanan" className="receipt -rotate-[1.5deg] px-6 pb-7 pt-6 transition-transform duration-500 hover:rotate-0 sm:px-7">
+            <article
+              aria-label="Contoh rincian penghasilan satu pesanan"
+              onClick={() => setReceiptFocused(true)}
+              className={`receipt w-full max-w-[380px] cursor-pointer -rotate-[1.5deg] px-6 pb-7 pt-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:rotate-0 sm:px-7 ${
+                receiptFocused ? 'pointer-events-none opacity-0' : 'opacity-100'
+              }`}
+            >
               <div className="flex items-baseline justify-between gap-3">
                 <p className="mono text-ink-muted">nota penghasilan</p>
                 <p className="mono text-ink-muted">tokopedia</p>
@@ -322,6 +393,21 @@ export function LandingPage({
                 </p>
               </div>
             </article>
+            </div>
+
+            {/* Right column: harga jual & masuk rekening stacked vertically, right-aligned */}
+            <div data-depth="-14" className="pointer-events-none hidden flex-col items-end gap-8 pt-16 text-right text-white lg:flex">
+              <div>
+                <p className="mono text-white/70">harga jual</p>
+                <p className="metric mt-2 text-5xl">{rp(ev.hargaKotorOrder)}</p>
+              </div>
+              <div>
+                <p className="mono text-white/70">masuk rekening</p>
+                <p className="metric mt-2 text-5xl">
+                  <AnimatedNumber value={masukRekening} format={(n) => rp(n)} />
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -425,23 +511,27 @@ export function LandingPage({
         aria-labelledby="meet-title"
         className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-7xl scroll-mt-16 flex-col justify-center px-5 pb-12 pt-5 sm:px-8 sm:pb-14 sm:pt-6"
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-          <div>
-            <p className="mono text-ink-muted">meet labamax</p>
-            <h2
-              id="meet-title"
-              className="display mt-1 text-[clamp(1.625rem,3.4svh,2.5rem)] leading-[1.06] text-ink"
-            >
-              Kenalan sama <span className="hl-mark hl-mark-late">LABAMAX</span>.
-            </h2>
-          </div>
-          <p className="max-w-sm text-xs leading-relaxed text-ink-muted sm:text-right sm:text-sm">
-            Dari data UMKM dan potongan marketplace, ke tiga alat yang menjawabnya. Geser slide, atau buka layar penuh untuk presentasi.
-          </p>
+        <div className="overflow-hidden text-center">
+          <h2
+            id="meet-title"
+            className={`display inline-flex flex-wrap items-center justify-center gap-3 text-[clamp(1.625rem,3.4svh,2.5rem)] leading-[1.06] text-ink transition-all duration-300 ease-out ${
+              activeSlideIndex === 0
+                ? 'pointer-events-none translate-y-4 opacity-0'
+                : 'translate-y-0 opacity-100'
+            }`}
+          >
+            <span>Kenalan sama</span>
+            <img
+              src={labamaxTypeLogo}
+              alt="LABAMAX"
+              className="inline-block h-[3.2em] w-auto object-contain"
+            />
+          </h2>
         </div>
         <div className="mt-4 sm:mt-5">
           <PitchDeck
             slides={deck}
+            onSlideChange={setActiveSlideIndex}
             actions={[
               { label: 'Hitung labaku', onClick: onOpenStudio, primary: true },
               ...(onStartTour ? [{ label: 'Lihat cara pakainya', onClick: onStartTour }] : []),

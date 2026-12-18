@@ -51,3 +51,11 @@ Desktop.ini
 
 # AI artifacts
 Claude outputs/
+
+# Internal
+INTERNAL/
+
+# AI harness (local only)
+.claude/
+skills-lock.json
+.redline/
