@@ -178,7 +178,7 @@ Video hasil render **belum ada suaranya**. Tambahkan:
 ```bash
 npm run dev                                  # lalu buka http://localhost:5173/video/promo-1/
 ```
-- Preview: Spasi untuk play/pause, ←/→ untuk loncat 1 detik, dan slider untuk scrub.
+- Preview: Spasi untuk play/pause, ←/→ untuk loncat 1 detik, slider untuk scrub, dan **F** atau tombol ⛶ untuk layar penuh. Kontrol otomatis hilang saat video diputar.
 - **Mengubah timing**: tiap `<section class="scene">` punya `data-s` (mulai) dan `data-e` (selesai) dalam detik. Elemen di dalamnya memakai `--d` (delay relatif terhadap awal scene).
 - **Mengubah teks**: langsung edit di HTML. Angka berjalan ada di atribut `data-count="dari,ke"`.
 

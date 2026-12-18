@@ -40,10 +40,9 @@ html, body { height: 100%; background: #05080F; overflow: hidden; }
 body { font-family: 'Poppins', system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
 *, *::before, *::after { animation-play-state: paused !important; }
 
-#viewport { position: fixed; inset: 0; display: grid; place-items: center; }
-#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #000; transform: scale(var(--fit, 1)); transform-origin: center; flex-shrink: 0; }
-body.render #viewport { place-items: start; }
-body.render #stage { transform: none; }
+#viewport { position: fixed; inset: 0; overflow: hidden; background: #000; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden; background: #000; transform: translate(-50%, -50%) scale(var(--fit, 1)); transform-origin: center; }
+body.render #stage { left: 0; top: 0; transform: none; }
 
 /* --------------------------------------------------------------- scenes */
 .scene {
@@ -259,6 +258,10 @@ body.render #stage { transform: none; }
 #ctrl { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 999px; background: rgb(20 26 40 / 0.92); color: #FFFFFF; font: 500 13px/1 'Poppins', sans-serif; z-index: 10; }
 #ctrl button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #FFFFFF; color: #000; font-weight: 700; cursor: pointer; }
 #ctrl input { width: 46vw; }
+#clock { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#ctrl { transition: opacity .3s; }
+body.idle #ctrl { opacity: 0; }
+body.idle { cursor: none; }
 body.render #ctrl { display: none; }
 </style>
 </head>
@@ -550,7 +553,7 @@ body.render #ctrl { display: none; }
 
 </div></div>
 
-<div id="ctrl"><button id="play" type="button">▶</button><input id="scrub" type="range" min="0" step="0.0333" /><span id="clock">0.0s</span></div>
+<div id="ctrl"><button id="play" type="button">▶</button><input id="scrub" type="range" min="0" step="0.0333" /><span id="clock">0.0s</span><button id="fs" type="button" title="Layar penuh (F)">⛶</button></div>
 
 <script>
 const FPS = 30;
@@ -693,8 +696,17 @@ const scrub = document.getElementById('scrub'), clock = document.getElementById(
 scrub.max = DURATION;
 let playing = false, last = 0;
 function loop(now) { if (!playing) return; const dt = (now - last) / 1000; last = now; seek(T + dt >= DURATION ? 0 : T + dt); requestAnimationFrame(loop); }
-function toggle() { playing = !playing; playBtn.textContent = playing ? '❚❚' : '▶'; if (playing) { last = performance.now(); requestAnimationFrame(loop); } }
+function toggle() { playing = !playing; playBtn.textContent = playing ? '❚❚' : '▶'; if (playing) { last = performance.now(); requestAnimationFrame(loop); } wake(); }
 playBtn.onclick = toggle;
+// Fullscreen (button or F) and controls that hide while the video plays
+const fsBtn = document.getElementById('fs');
+function toggleFs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+fsBtn.onclick = toggleFs;
+addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') toggleFs(); });
+let idleTimer;
+function wake() { document.body.classList.remove('idle'); clearTimeout(idleTimer); idleTimer = setTimeout(() => playing && document.body.classList.add('idle'), 1800); }
+addEventListener('mousemove', wake); addEventListener('keydown', wake);
+document.addEventListener('fullscreenchange', fit);
 scrub.oninput = () => seek(parseFloat(scrub.value));
 addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); toggle(); } if (e.key === 'ArrowRight') seek(T + 1); if (e.key === 'ArrowLeft') seek(T - 1); });
 function fit() { stage.style.setProperty('--fit', Math.min(innerWidth / 1920, innerHeight / 1080)); }
