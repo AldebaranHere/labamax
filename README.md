@@ -8,7 +8,7 @@ Promo yang bikin rugi diblokir *sebelum* tayang, lalu HPP diturunkan lewat beli 
 | | |
 |---|---|
 | **Live demo** | https://labamax.aldebaran26adhitya.workers.dev |
-| **Video demo** | [TBD — tautan Google Drive menyusul sebelum pengumpulan] |
+| **Video demo** | https://drive.google.com/file/d/1eFVPg8hHgn6JK9osE9Bhelmc92RN2RMg/view?usp=drivesdk |
 | **Akses** | Tanpa login, tanpa backend. 100% client-side static app di Cloudflare Workers Static Assets. |
 | **Kualitas terverifikasi** | **149 Vitest tests lulus dalam 23 suite** (`npm run test:coverage`, coverage gate aktif) · **0 error** TypeScript strict (`npx tsc --noEmit`) · build produksi bersih |
 
